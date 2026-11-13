@@ -1,7 +1,6 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { AppError } from '../errors';
-import { requireAuth } from '../middleware/auth';
 import { getTagBySlug, listTags, popularTags, publicTag } from './service';
 
 const listQuerySchema = z.object({
@@ -41,7 +40,7 @@ tagsRouter.get('/', async (req, res) => {
   res.json({ data: rows.map(publicTag) });
 });
 
-tagsRouter.get('/all', requireAuth, async (req, res) => {
+tagsRouter.get('/all', async (req, res) => {
   const query = allTagsQuerySchema.parse(req.query);
   const rows = await listTags({
     q: query.q,
