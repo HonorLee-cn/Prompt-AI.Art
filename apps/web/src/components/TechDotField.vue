@@ -10,6 +10,7 @@ const props = withDefaults(
   },
 );
 
+const root = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
 
 let ctx: CanvasRenderingContext2D | null = null;
@@ -20,6 +21,7 @@ let dpr = 1;
 let time = 0;
 let lastFrame = 0;
 let dotImgs: HTMLCanvasElement[] = [];
+let resizeObserver: ResizeObserver | null = null;
 
 const SPACING = 12;
 const DOT_RADIUS = 3;
@@ -78,9 +80,10 @@ function resize(): void {
   const surface = canvas.value;
   if (!surface) return;
 
+  const rect = root.value?.getBoundingClientRect();
+  width = Math.max(1, Math.round(rect?.width ?? 0));
+  height = Math.max(1, Math.round(rect?.height ?? 0));
   dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  width = window.innerWidth;
-  height = window.innerHeight;
   surface.width = Math.floor(width * dpr);
   surface.height = Math.floor(height * dpr);
   surface.style.width = `${width}px`;
@@ -220,17 +223,22 @@ onMounted(() => {
   raf = window.requestAnimationFrame(frame);
   window.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', onVisibility);
+  if (root.value) {
+    resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(root.value);
+  }
 });
 
 onBeforeUnmount(() => {
   window.cancelAnimationFrame(raf);
   window.removeEventListener('resize', onResize);
   document.removeEventListener('visibilitychange', onVisibility);
+  resizeObserver?.disconnect();
 });
 </script>
 
 <template>
-  <div class="pointer-events-none relative h-full w-full overflow-hidden">
-    <canvas ref="canvas" class="block h-full w-full" :data-density="props.density" />
+  <div ref="root" class="pointer-events-none relative h-full w-full overflow-hidden">
+    <canvas ref="canvas" class="absolute inset-0 block h-full w-full" :data-density="props.density" />
   </div>
 </template>
