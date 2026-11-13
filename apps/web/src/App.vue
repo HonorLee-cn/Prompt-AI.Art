@@ -19,6 +19,10 @@ onMounted(() => {
     <div class="pointer-events-none fixed inset-0 z-0">
       <TechDotField />
     </div>
+    <div
+      class="pointer-events-none fixed inset-0 z-[1] bg-gradient-to-b from-white/[0.025] via-transparent to-white/[0.015] backdrop-blur-[4px] backdrop-saturate-150"
+      aria-hidden="true"
+    />
     <SiteHeader />
     <main class="relative z-10 flex-1">
       <RouterView />
