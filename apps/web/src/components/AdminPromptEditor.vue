@@ -263,24 +263,24 @@ onMounted(() => {
   <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          role="switch"
-          :aria-checked="form.publicVisible"
-          class="flex h-9 items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 text-xs text-neutral-400 transition hover:border-white/20"
-          @click="form.publicVisible = !form.publicVisible"
-        >
-          <span
-            class="relative inline-flex h-4 w-7 items-center rounded-full transition"
-            :class="form.publicVisible ? 'bg-emerald-500' : 'bg-neutral-700'"
+        <div class="flex h-9 items-center rounded-full border border-white/10 bg-neutral-900/80 p-0.5" aria-label="公开状态">
+          <button
+            type="button"
+            class="h-8 rounded-full px-3 text-[11px] transition"
+            :class="form.publicVisible ? 'bg-emerald-500/15 text-emerald-200' : 'text-neutral-500 hover:text-neutral-300'"
+            @click="form.publicVisible = true"
           >
-            <span
-              class="absolute h-3 w-3 rounded-full bg-white shadow transition"
-              :class="form.publicVisible ? 'translate-x-3.5' : 'translate-x-0.5'"
-            />
-          </span>
-          {{ form.publicVisible ? '公开' : '非公开' }}
-        </button>
+            公开
+          </button>
+          <button
+            type="button"
+            class="h-8 rounded-full px-3 text-[11px] transition"
+            :class="!form.publicVisible ? 'bg-white/10 text-neutral-200' : 'text-neutral-500 hover:text-neutral-300'"
+            @click="form.publicVisible = false"
+          >
+            非公开
+          </button>
+        </div>
 
         <div class="flex items-center gap-2">
           <span class="text-[11px] uppercase tracking-[0.16em] text-neutral-500">NSFW</span>
