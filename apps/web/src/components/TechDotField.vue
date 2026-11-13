@@ -23,6 +23,10 @@ let lastMove = 0;
 let pointerX = 0;
 let pointerY = 0;
 let dpr = 1;
+let columns = 0;
+let rows = 0;
+let phases: Float32Array | null = null;
+let speeds: Float32Array | null = null;
 const reducedMotion =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -48,24 +52,42 @@ function draw(now: number): void {
   ctx.globalCompositeOperation = 'lighter';
   ctx.beginPath();
 
+  let row = 0;
   for (let y = spacing / 2; y < total; y += spacing) {
+    let column = 0;
     for (let x = spacing / 2; x < total; x += spacing) {
       const dx = x - center;
       const dy = y - center;
       const distance = Math.hypot(dx, dy);
-      if (distance > radius) continue;
+      if (distance <= radius) {
+        const index = row * columns + column;
+        const phase = phases?.[index] ?? 0;
+        const speed = speeds?.[index] ?? 1;
+        const falloff = Math.pow(1 - distance / radius, 2);
+        const waveA = Math.sin(
+          distance * 0.065 - now * 0.0048 * speed + phase * Math.PI * 2,
+        );
+        const waveB = Math.sin(
+          dx * 0.015 +
+            dy * 0.012 +
+            distance * 0.032 -
+            now * 0.0032 * speed +
+            phase * Math.PI * 4,
+        );
+        const energy = waveA * 0.62 + waveB * 0.38;
+        const strength = falloff * (0.64 + 0.36 * energy);
 
-      const falloff = Math.pow(1 - distance / radius, 2);
-      const wave = Math.sin(distance * 0.075 - now * 0.0055);
-      const strength = falloff * (0.64 + 0.36 * wave);
-      if (strength <= 0.015) continue;
-
-      const angle = Math.atan2(dy, dx);
-      const hue = (angle * 180) / Math.PI + now * 0.035 + distance * 0.55 + 205;
-      ctx.fillStyle = `hsla(${hue}, 92%, 67%, ${Math.min(0.92, 0.1 + strength * 0.8)})`;
-      ctx.moveTo(x + 0.7 + strength * 2.4, y);
-      ctx.arc(x, y, 0.7 + strength * 2.4, 0, Math.PI * 2);
+        if (strength > 0.015) {
+          const hue = (phase * 360 + now * 0.025 + distance * 0.5 + waveA * 18 + 360) % 360;
+          const dotRadius = 0.7 + strength * 2.6;
+          ctx.fillStyle = `hsla(${hue}, 92%, 67%, ${Math.min(0.92, 0.08 + strength * 0.82)})`;
+          ctx.moveTo(x + dotRadius, y);
+          ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
+        }
+      }
+      column += 1;
     }
+    row += 1;
   }
 
   ctx.fill();
@@ -147,6 +169,15 @@ function setupCanvas(): void {
   ctx = surface.getContext('2d');
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  columns = Math.ceil(size.value / Math.max(12, props.density)) + 1;
+  rows = columns;
+  phases = new Float32Array(columns * rows);
+  speeds = new Float32Array(columns * rows);
+  for (let index = 0; index < phases.length; index += 1) {
+    phases[index] = Math.random();
+    speeds[index] = 0.8 + Math.random() * 0.6;
+  }
 }
 
 onMounted(() => {
