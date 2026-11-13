@@ -536,22 +536,6 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
 
           <div class="space-y-2">
             <button
-              type="button"
-              class="w-full rounded-xl bg-sky-500 py-2.5 text-sm font-medium text-neutral-950 hover:bg-sky-400 disabled:opacity-50"
-              :disabled="saving"
-              @click="save(false)"
-            >
-              {{ saving ? t('me.saving') : t('me.save') }}
-            </button>
-            <button
-              type="button"
-              class="w-full rounded-xl border border-emerald-400/30 py-2.5 text-sm text-emerald-200 hover:bg-emerald-500/10 disabled:opacity-50"
-              :disabled="saving"
-              @click="save(true)"
-            >
-              {{ t('me.saveAndPublish') }}
-            </button>
-            <button
               v-if="prompt && (prompt.isPublic || prompt.review?.status === 'pending')"
               type="button"
               class="w-full rounded-xl border border-amber-400/20 py-2.5 text-sm text-amber-200 hover:bg-amber-500/10"
@@ -562,6 +546,25 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
             <p class="pt-1 text-xs leading-5 text-neutral-600">{{ t('me.publicHint') }}</p>
           </div>
         </aside>
+      </div>
+
+      <div class="mt-6 flex flex-col-reverse gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-end">
+        <button
+          type="button"
+          class="w-full rounded-xl bg-sky-500 px-6 py-2.5 text-sm font-medium text-neutral-950 transition hover:bg-sky-400 disabled:opacity-50 sm:w-auto"
+          :disabled="saving"
+          @click="save(false)"
+        >
+          {{ saving ? t('me.saving') : t('me.save') }}
+        </button>
+        <button
+          type="button"
+          class="w-full rounded-xl border border-emerald-400/30 px-6 py-2.5 text-sm text-emerald-200 transition hover:bg-emerald-500/10 disabled:opacity-50 sm:w-auto"
+          :disabled="saving"
+          @click="save(true)"
+        >
+          {{ t('me.saveAndPublish') }}
+        </button>
       </div>
     </template>
   </MeLayout>
