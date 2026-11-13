@@ -64,9 +64,10 @@
         </linearGradient>
 
         <linearGradient id="hero-fade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.52" stop-color="#0a0a0a" stop-opacity="0" />
-          <stop offset="0.76" stop-color="#0a0a0a" stop-opacity="0.22" />
-          <stop offset="0.9" stop-color="#0a0a0a" stop-opacity="0.62" />
+          <stop offset="0.46" stop-color="#0a0a0a" stop-opacity="0" />
+          <stop offset="0.56" stop-color="#0a0a0a" stop-opacity="0.18" />
+          <stop offset="0.63" stop-color="#0a0a0a" stop-opacity="0.65" />
+          <stop offset="0.68" stop-color="#0a0a0a" stop-opacity="1" />
           <stop offset="1" stop-color="#0a0a0a" stop-opacity="1" />
         </linearGradient>
 

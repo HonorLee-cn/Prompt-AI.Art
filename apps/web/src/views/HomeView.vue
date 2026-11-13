@@ -302,6 +302,10 @@ watch(
   <section class="relative mx-auto w-full px-4 pb-20 pt-0 sm:px-6 lg:px-8 2xl:px-12">
     <div class="pointer-events-none absolute inset-x-0 top-0 z-0 h-[500px] overflow-hidden">
       <HeroArtBackground />
+      <div
+        class="absolute inset-x-0 top-[200px] h-[140px] bg-gradient-to-b from-transparent via-[#0a0a0a]/45 to-[#0a0a0a]"
+        aria-hidden="true"
+      />
     </div>
 
     <div class="relative z-10 pt-10">
