@@ -300,16 +300,18 @@ watch(
 
 <template>
   <section class="relative mx-auto w-full px-4 pb-20 pt-10 sm:px-6 lg:px-8 2xl:px-12">
-    <div
-      class="pointer-events-none absolute inset-x-0 -top-[50px] z-0 h-[400px] overflow-hidden"
-      :style="{
-        maskImage: 'linear-gradient(to bottom, black 0%, black 72%, transparent 100%)',
-        WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 72%, transparent 100%)',
-      }"
-    >
-      <TechDotField />
+    <div class="pointer-events-none absolute inset-x-0 -top-[50px] z-0 h-[400px] overflow-hidden">
       <div
-        class="absolute inset-0 bg-gradient-to-b from-white/[0.01] via-transparent to-transparent backdrop-blur-[6px]"
+        class="absolute inset-0"
+        :style="{
+          maskImage: 'linear-gradient(to bottom, black 0%, black 72%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 72%, transparent 100%)',
+        }"
+      >
+        <TechDotField />
+      </div>
+      <div
+        class="absolute inset-0 bg-white/[0.015] backdrop-blur-[2px] backdrop-saturate-150"
         aria-hidden="true"
       />
     </div>
