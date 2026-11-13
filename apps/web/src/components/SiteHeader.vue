@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { localePath, switchLocalePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
+import TechDotField from './TechDotField.vue';
 
 const { t, locale } = useI18n();
 const route = useRoute();
@@ -48,6 +49,10 @@ async function logout(): Promise<void> {
   <header
     class="sticky top-0 z-40 border-b border-white/5 bg-neutral-950/75 backdrop-blur-xl"
   >
+    <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+      <TechDotField :density="18" :radius="130" />
+    </div>
+
     <div class="site-head-fx" aria-hidden="true">
       <div class="site-head-grid" />
       <div class="site-head-orb site-head-orb-left" />
