@@ -27,6 +27,27 @@ const activeText = computed(() =>
   activeLanguage.value === 'zh' ? props.prompt.promptZh : props.prompt.promptEn,
 );
 
+const authorWebsite = computed(() => {
+  const raw = props.prompt.author.website?.trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+});
+
+const authorWebsiteLabel = computed(() => {
+  if (!authorWebsite.value) return '';
+  try {
+    return new URL(authorWebsite.value).hostname.replace(/^www\./, '');
+  } catch {
+    return authorWebsite.value;
+  }
+});
+
 const published = computed(() => {
   const value = props.prompt.publishedAt ?? props.prompt.createdAt;
   try {
@@ -95,6 +116,32 @@ async function copyText(value: string | null | undefined): Promise<void> {
           </svg>
         </button>
       </div>
+
+      <a
+        v-if="authorWebsite"
+        :href="authorWebsite"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex max-w-full items-center gap-1.5 text-xs text-sky-300/80 transition hover:text-sky-200"
+        :title="t('detail.website')"
+        :aria-label="`${t('detail.website')}: ${authorWebsiteLabel}`"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-3.5 w-3.5 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+        </svg>
+        <span class="truncate">{{ authorWebsiteLabel }}</span>
+        <span class="text-[10px] text-neutral-600">↗</span>
+      </a>
 
       <div v-if="prompt.tags.length > 0" class="flex flex-wrap gap-2">
         <RouterLink

@@ -83,6 +83,7 @@ async function getOwner(userId: string | null) {
       username: users.username,
       nickname: users.nickname,
       avatarMediaId: users.avatarMediaId,
+      website: users.website,
     })
     .from(users)
     .where(eq(users.id, userId))
@@ -120,6 +121,7 @@ async function serializeMany(
           username: users.username,
           nickname: users.nickname,
           avatarMediaId: users.avatarMediaId,
+          website: users.website,
         })
         .from(users)
         .where(inArray(users.id, ownerIds))

@@ -563,6 +563,7 @@ const promptAuthor = z.object({
   username: z.string(),
   nickname: z.string().nullable(),
   avatarMediaId: z.string().uuid().nullable(),
+  website: z.string().nullable(),
 });
 
 const promptMedia = z.object({

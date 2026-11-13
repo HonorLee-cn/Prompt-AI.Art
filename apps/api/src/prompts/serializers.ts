@@ -10,6 +10,7 @@ export interface PromptAuthor {
   username: string;
   nickname: string | null;
   avatarMediaId: string | null;
+  website: string | null;
 }
 
 export interface ViewerContext {
@@ -23,6 +24,7 @@ const SYSTEM_AUTHOR: PromptAuthor = {
   username: 'system',
   nickname: 'Prompt-AI.ART',
   avatarMediaId: null,
+  website: null,
 };
 
 export function effectiveNsfw(row: PromptRow): number {
@@ -59,6 +61,7 @@ export function authorOf(
     username: string;
     nickname: string | null;
     avatarMediaId: string | null;
+    website: string | null;
   } | null,
 ): PromptAuthor {
   if (!owner) return SYSTEM_AUTHOR;
@@ -67,6 +70,7 @@ export function authorOf(
     username: owner.username,
     nickname: owner.nickname,
     avatarMediaId: owner.avatarMediaId,
+    website: owner.website,
   };
 }
 

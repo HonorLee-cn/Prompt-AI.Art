@@ -27,6 +27,7 @@ export interface PromptAuthor {
   nickname: string | null;
   avatarMediaId: string | null;
   avatarUrl: string | null;
+  website: string | null;
 }
 
 export interface PromptReview {
