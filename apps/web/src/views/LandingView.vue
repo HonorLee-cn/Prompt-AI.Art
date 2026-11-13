@@ -8,10 +8,30 @@ const { t, locale } = useI18n();
 const route = useRoute();
 
 const links = [
-  { index: '01', label: t('landing.gallery'), to: localePath('/gallery') },
-  { index: '02', label: t('landing.reverse'), to: localePath('/me/reverse') },
-  { index: '03', label: t('landing.chrome'), to: localePath('/chrome-extension') },
-  { index: '04', label: t('landing.comfyui'), to: localePath('/comfyui') },
+  {
+    index: '01',
+    label: t('landing.gallery'),
+    caption: 'CURATED LIBRARY',
+    to: localePath('/gallery'),
+  },
+  {
+    index: '02',
+    label: t('landing.reverse'),
+    caption: 'IMAGE TO PROMPT',
+    to: localePath('/me/reverse'),
+  },
+  {
+    index: '03',
+    label: t('landing.chrome'),
+    caption: 'WEB COLLECTOR',
+    to: localePath('/chrome-extension'),
+  },
+  {
+    index: '04',
+    label: t('landing.comfyui'),
+    caption: 'NODE PLUGIN',
+    to: localePath('/comfyui'),
+  },
 ];
 
 function toggleLanguage(): void {
@@ -71,14 +91,25 @@ function toggleLanguage(): void {
           v-for="link in links"
           :key="link.index"
           :to="link.to"
-          class="group flex min-h-28 flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left backdrop-blur-sm transition hover:border-sky-400/40 hover:bg-sky-400/[0.06]"
+          class="group relative flex min-h-36 flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-left backdrop-blur-sm transition hover:border-sky-400/40 hover:bg-sky-400/[0.06]"
         >
-          <span class="flex items-center justify-between">
-            <span class="font-mono text-[10px] text-sky-300/60">{{ link.index }}</span>
-            <span class="text-neutral-600 transition group-hover:translate-x-1 group-hover:text-sky-300">→</span>
+          <span class="relative z-10 flex items-center justify-between">
+            <span class="font-mono text-[10px] tracking-[0.18em] text-sky-300/60">{{ link.index }}</span>
+            <span class="text-sm text-neutral-600 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-sky-300">↗</span>
           </span>
-          <span class="text-sm text-neutral-300 transition group-hover:text-white">
-            {{ link.label }}
+
+          <span class="relative z-10 mt-8 block">
+            <span class="mb-3 block h-px w-8 bg-sky-300/30 transition-all duration-300 group-hover:w-14 group-hover:bg-sky-300/70" />
+            <span class="block text-lg font-medium leading-snug tracking-[0.1em] text-neutral-100 transition group-hover:text-white">
+              {{ link.label }}
+            </span>
+            <span class="mt-2 block font-mono text-[9px] uppercase tracking-[0.26em] text-neutral-600 transition group-hover:text-sky-300/60">
+              {{ link.caption }}
+            </span>
+          </span>
+
+          <span class="pointer-events-none absolute -bottom-7 -right-1 text-7xl font-semibold tracking-tighter text-white/[0.025]">
+            {{ link.index }}
           </span>
         </RouterLink>
       </nav>
