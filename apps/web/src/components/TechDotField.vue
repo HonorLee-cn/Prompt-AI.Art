@@ -77,7 +77,7 @@ const dotStyle = computed(() => ({
     #f472b6 62%,
     transparent 82%
   );
-  animation: tech-wave-a 7s linear infinite;
+  animation: tech-wave-a 4s linear infinite;
 }
 
 .tech-wave-b {
@@ -90,7 +90,7 @@ const dotStyle = computed(() => ({
     transparent 80%
   );
   opacity: 0.55;
-  animation: tech-wave-b 11s linear infinite;
+  animation: tech-wave-b 6.5s linear infinite;
 }
 
 @keyframes tech-wave-a {
@@ -111,13 +111,4 @@ const dotStyle = computed(() => ({
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tech-wave-a {
-    animation-duration: 12s;
-  }
-
-  .tech-wave-b {
-    animation-duration: 18s;
-  }
-}
 </style>
