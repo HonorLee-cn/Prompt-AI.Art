@@ -16,7 +16,6 @@ const links = [
 
 function toggleLanguage(): void {
   const next = locale.value === 'en' ? 'zh-CN' : 'en';
-  void route;
   window.location.assign(switchLocalePath(route.path, next));
 }
 </script>
@@ -25,57 +24,69 @@ function toggleLanguage(): void {
   <div class="relative flex min-h-screen flex-col overflow-hidden">
     <div class="pointer-events-none absolute inset-0">
       <HeroArtBackground />
-      <div class="absolute inset-0 bg-gradient-to-b from-neutral-950/30 via-transparent to-neutral-950/80" />
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(2,6,23,0.12)_0%,rgba(2,6,23,0.72)_78%,#05070d_100%)]" />
     </div>
 
-    <div class="relative z-10 flex min-h-screen flex-col px-6 py-8 sm:px-10 lg:px-16">
-      <header class="flex items-start justify-between gap-4">
-        <div>
-          <p class="text-xs uppercase tracking-[0.3em] text-sky-300/80">PROMPT-AI.ART</p>
-          <h1 class="mt-4 text-3xl font-semibold tracking-[0.08em] text-neutral-100 sm:text-4xl">
-            {{ t('landing.title') }}
-          </h1>
-          <p class="mt-3 max-w-xl text-sm leading-7 text-neutral-400">
-            {{ t('landing.subtitle') }}
-          </p>
-        </div>
-        <button
-          type="button"
-          class="shrink-0 rounded-full border border-white/15 bg-black/20 px-3 py-1.5 text-xs text-neutral-300 transition hover:border-sky-400/50 hover:text-white"
-          @click="toggleLanguage"
-        >
-          {{ locale === 'en' ? '中文' : 'EN' }}
-        </button>
-      </header>
+    <div
+      class="pointer-events-none absolute inset-0 opacity-[0.16] [background-image:radial-gradient(circle,rgba(148,163,184,0.5)_1px,transparent_1px)] [background-size:26px_26px] [mask-image:radial-gradient(ellipse_at_center,black_0%,transparent_68%)]"
+      aria-hidden="true"
+    />
 
-      <div class="mt-auto pt-16">
-        <p class="mb-4 text-[11px] uppercase tracking-[0.24em] text-neutral-500">
-          {{ t('landing.enter') }}
-        </p>
-        <nav class="grid gap-3 sm:grid-cols-2">
-          <RouterLink
-            v-for="link in links"
-            :key="link.index"
-            :to="link.to"
-            class="group flex items-center justify-between rounded-2xl border border-white/10 bg-black/20 px-5 py-5 backdrop-blur-sm transition hover:border-sky-400/40 hover:bg-sky-400/[0.06]"
-          >
-            <span class="flex items-baseline gap-4">
-              <span class="font-mono text-[10px] text-sky-300/60">{{ link.index }}</span>
-              <span class="text-base text-neutral-200 transition group-hover:text-white">
-                {{ link.label }}
-              </span>
-            </span>
-            <span class="text-neutral-600 transition group-hover:translate-x-1 group-hover:text-sky-300">
-              →
-            </span>
-          </RouterLink>
-        </nav>
+    <div class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" aria-hidden="true">
+      <div class="h-[34rem] w-[34rem] rounded-full border border-sky-300/[0.08] sm:h-[44rem] sm:w-[44rem]" />
+      <div class="absolute left-1/2 top-1/2 h-[24rem] w-[24rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-violet-300/[0.08] sm:h-[32rem] sm:w-[32rem]" />
+      <div class="absolute left-1/2 top-1/2 h-px w-[72vw] max-w-[64rem] -translate-x-1/2 bg-gradient-to-r from-transparent via-sky-300/20 to-transparent" />
+    </div>
+
+    <header class="relative z-20 flex items-center justify-between px-6 py-6 sm:px-10 lg:px-16">
+      <div class="flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-neutral-500">
+        <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,.8)]" />
+        SYSTEM ONLINE
       </div>
+      <button
+        type="button"
+        class="rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-xs text-neutral-400 transition hover:border-sky-400/40 hover:text-white"
+        @click="toggleLanguage"
+      >
+        {{ locale === 'en' ? '中文' : 'EN' }}
+      </button>
+    </header>
 
-      <footer class="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-[11px] text-neutral-600">
-        <span>PROMPT-AI.ART</span>
-        <span>{{ new Date().getFullYear() }}</span>
-      </footer>
-    </div>
+    <main class="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
+      <p class="text-[10px] uppercase tracking-[0.42em] text-sky-300/70">AI PROMPT SYSTEM</p>
+
+      <h1
+        class="mt-7 text-5xl font-semibold leading-none tracking-[-0.05em] text-neutral-100 sm:text-7xl lg:text-8xl"
+      >
+        PROMPT<span class="mx-1.5 text-sky-400 sm:mx-3">/</span>AI<span class="text-neutral-500">.ART</span>
+      </h1>
+
+      <p class="mt-6 max-w-xl text-sm leading-7 text-neutral-400">
+        {{ t('landing.title') }}<br class="sm:hidden" />
+        <span class="text-neutral-600"> · </span>{{ t('landing.subtitle') }}
+      </p>
+
+      <nav class="mt-14 grid w-full max-w-5xl grid-cols-2 gap-3 lg:grid-cols-4">
+        <RouterLink
+          v-for="link in links"
+          :key="link.index"
+          :to="link.to"
+          class="group flex min-h-28 flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left backdrop-blur-sm transition hover:border-sky-400/40 hover:bg-sky-400/[0.06]"
+        >
+          <span class="flex items-center justify-between">
+            <span class="font-mono text-[10px] text-sky-300/60">{{ link.index }}</span>
+            <span class="text-neutral-600 transition group-hover:translate-x-1 group-hover:text-sky-300">→</span>
+          </span>
+          <span class="text-sm text-neutral-300 transition group-hover:text-white">
+            {{ link.label }}
+          </span>
+        </RouterLink>
+      </nav>
+    </main>
+
+    <footer class="relative z-10 flex items-center justify-between px-6 pb-5 text-[10px] uppercase tracking-[0.2em] text-neutral-700 sm:px-10 lg:px-16">
+      <span>PROMPT-AI.ART</span>
+      <span>EST. 2026</span>
+    </footer>
   </div>
 </template>
