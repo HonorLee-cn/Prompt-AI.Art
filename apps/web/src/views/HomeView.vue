@@ -16,6 +16,7 @@ import type { Prompt, PromptListParams, Tag } from '../types';
 
 type SortMode = 'newest' | 'popular' | 'random';
 type LayoutMode = 'grid' | 'masonry';
+type CardSize = 's' | 'm' | 'l';
 
 const props = defineProps<{ initialTag?: string }>();
 const { t, locale } = useI18n();
@@ -34,6 +35,13 @@ const sort = ref<SortMode>(
 );
 const layout = ref<LayoutMode>(
   localStorage.getItem('promptai.layout') === 'grid' ? 'grid' : 'masonry',
+);
+const cardSize = ref<CardSize>(
+  (['s', 'm', 'l'] as const).includes(
+    localStorage.getItem('promptai.cardSize') as CardSize,
+  )
+    ? (localStorage.getItem('promptai.cardSize') as CardSize)
+    : 'm',
 );
 const seed = ref<string | undefined>(queryString(route.query.seed) || undefined);
 const tags = ref<Tag[]>([]);
@@ -74,6 +82,29 @@ const selectedTagObjects = computed(() =>
       },
   ),
 );
+const cardLayoutClass = computed(() => {
+  const gap = cardSize.value === 's' ? 'gap-3' : cardSize.value === 'l' ? 'gap-5' : 'gap-4';
+  if (layout.value === 'masonry') {
+    if (cardSize.value === 's') return `columns-3 ${gap} md:columns-4 xl:columns-6 2xl:columns-7`;
+    if (cardSize.value === 'l') return `columns-1 ${gap} sm:columns-2 xl:columns-3 2xl:columns-4`;
+    return `columns-2 ${gap} md:columns-3 xl:columns-4 2xl:columns-5`;
+  }
+
+  if (cardSize.value === 's') {
+    return `grid grid-cols-3 ${gap} md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7`;
+  }
+  if (cardSize.value === 'l') {
+    return `grid grid-cols-1 ${gap} sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4`;
+  }
+  return `grid grid-cols-2 ${gap} md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5`;
+});
+
+const loadingGridClass = computed(() => {
+  if (cardSize.value === 's') return 'grid grid-cols-3 gap-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7';
+  if (cardSize.value === 'l') return 'grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4';
+  return 'grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5';
+});
+
 const tagOptions = computed(() => {
   const merged = new Map(tags.value.map((tag) => [tag.slug, tag]));
   for (const tag of selectedTagObjects.value) merged.set(tag.slug, tag);
@@ -205,6 +236,13 @@ function setLayout(value: LayoutMode): void {
   const scrollY = window.scrollY;
   layout.value = value;
   localStorage.setItem('promptai.layout', value);
+  void nextTick(() => window.scrollTo({ top: scrollY }));
+}
+
+function setCardSize(value: CardSize): void {
+  const scrollY = window.scrollY;
+  cardSize.value = value;
+  localStorage.setItem('promptai.cardSize', value);
   void nextTick(() => window.scrollTo({ top: scrollY }));
 }
 
@@ -341,7 +379,7 @@ watch(
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <select
             :value="sort"
             class="rounded-2xl border border-white/10 bg-neutral-900 px-3 py-3 text-sm text-neutral-300 outline-none focus:border-sky-400/50"
@@ -370,6 +408,19 @@ watch(
               {{ t('home.masonry') }}
             </button>
           </div>
+
+          <div class="flex rounded-2xl border border-white/10 p-1" aria-label="Card size">
+            <button
+              v-for="size in (['s', 'm', 'l'] as const)"
+              :key="size"
+              type="button"
+              class="rounded-xl px-2.5 py-1.5 text-xs uppercase transition"
+              :class="cardSize === size ? 'bg-white/10 text-white' : 'text-neutral-500 hover:text-neutral-300'"
+              @click="setCardSize(size)"
+            >
+              {{ size }}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -379,7 +430,7 @@ watch(
         </div>
     </div>
 
-    <div v-if="loading" class="relative z-10 mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+    <div v-if="loading" class="relative z-10 mt-8" :class="loadingGridClass">
       <div
         v-for="index in 10"
         :key="index"
@@ -418,11 +469,7 @@ watch(
     <div
       v-else
       class="relative z-10 mt-8"
-      :class="
-        layout === 'masonry'
-          ? 'columns-2 gap-4 md:columns-3 xl:columns-4 2xl:columns-5'
-          : 'grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
-      "
+      :class="cardLayoutClass"
     >
       <div
         v-for="(prompt, index) in items"
