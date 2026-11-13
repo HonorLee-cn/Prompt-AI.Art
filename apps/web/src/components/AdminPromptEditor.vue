@@ -17,6 +17,7 @@ const form = reactive({
   promptEn: '',
   negativePrompt: '',
   nsfwLevel: 0,
+  publicVisible: false,
   featured: false,
 });
 const media = ref<EditorMedia[]>([]);
@@ -72,6 +73,7 @@ function hydrate(prompt: Prompt): void {
   form.promptEn = prompt.promptEn ?? '';
   form.negativePrompt = prompt.negativePrompt ?? '';
   form.nsfwLevel = prompt.nsfwLevel;
+  form.publicVisible = prompt.isPublic;
   selectedTags.value = prompt.tags.map((tag) => tag.nameZh);
   tagDraft.value = '';
   tagFilter.value = '';
@@ -143,18 +145,23 @@ function body(): Record<string, unknown> {
   };
 }
 
-async function save(publish: boolean): Promise<void> {
+async function save(): Promise<void> {
   saving.value = true;
   message.value = '';
   try {
+    const shouldPublish = form.publicVisible;
     const response = await adminApi.updatePrompt(props.prompt.id, {
       ...body(),
-      ...(publish ? { publish: true } : {}),
+      ...(shouldPublish ? { publish: true } : {}),
     });
-    message.value = publish ? '已保存并公开' : '已保存';
-    hydrate(response.prompt);
+    let updated = response.prompt;
+    if (!shouldPublish && props.prompt.isPublic) {
+      updated = (await adminApi.unpublishPrompt(props.prompt.id)).prompt;
+    }
+    message.value = shouldPublish ? '已保存并公开' : '已保存';
+    hydrate(updated);
     await loadRevisions();
-    emit('updated', response.prompt);
+    emit('updated', updated);
   } catch {
     message.value = '保存失败';
   } finally {
@@ -256,6 +263,25 @@ onMounted(() => {
   <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          role="switch"
+          :aria-checked="form.publicVisible"
+          class="flex h-9 items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 text-xs text-neutral-400 transition hover:border-white/20"
+          @click="form.publicVisible = !form.publicVisible"
+        >
+          <span
+            class="relative inline-flex h-4 w-7 items-center rounded-full transition"
+            :class="form.publicVisible ? 'bg-emerald-500' : 'bg-neutral-700'"
+          >
+            <span
+              class="absolute h-3 w-3 rounded-full bg-white shadow transition"
+              :class="form.publicVisible ? 'translate-x-3.5' : 'translate-x-0.5'"
+            />
+          </span>
+          {{ form.publicVisible ? '公开' : '非公开' }}
+        </button>
+
         <div class="flex items-center gap-2">
           <span class="text-[11px] uppercase tracking-[0.16em] text-neutral-500">NSFW</span>
           <div class="flex h-9 items-center rounded-full border border-white/10 bg-neutral-900/80 p-0.5">
@@ -313,18 +339,9 @@ onMounted(() => {
           type="button"
           class="rounded-full bg-sky-500 px-3 py-1.5 font-medium text-neutral-950 disabled:opacity-50"
           :disabled="saving"
-          @click="save(false)"
+          @click="save"
         >
           保存
-        </button>
-        <button
-          v-if="!prompt.deletedAt"
-          type="button"
-          class="rounded-full bg-emerald-500 px-3 py-1.5 font-medium text-neutral-950 disabled:opacity-50"
-          :disabled="saving"
-          @click="save(true)"
-        >
-          保存并公开
         </button>
         <button
           v-if="!prompt.deletedAt && !prompt.review?.blockedAt"

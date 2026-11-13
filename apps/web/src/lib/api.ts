@@ -439,6 +439,12 @@ export const adminApi = {
     });
   },
 
+  unpublishPrompt(id: string) {
+    return request<{ prompt: Prompt }>(`/prompts/${id}/unpublish`, {
+      method: 'POST',
+    });
+  },
+
   publishPrompt(id: string, note?: string) {
     return request<{ prompt: Prompt }>(`/admin/prompts/${id}/publish`, {
       method: 'POST',
