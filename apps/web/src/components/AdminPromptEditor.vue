@@ -381,8 +381,8 @@ onMounted(() => {
           />
         </div>
 
-        <div class="grid gap-3 sm:grid-cols-2">
-          <div class="sm:col-span-2">
+        <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem]">
+          <div>
             <label class="text-xs text-neutral-500">标签</label>
             <div class="mt-1 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
               <div class="flex flex-wrap items-center gap-1.5 border-b border-white/5 p-2">
@@ -438,58 +438,58 @@ onMounted(() => {
               </div>
             </div>
           </div>
-        </div>
 
-        <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-          <div>
-            <label class="text-xs text-neutral-500">NSFW 等级</label>
-            <div class="mt-1 inline-flex h-10 items-center rounded-xl border border-white/10 bg-neutral-900/80 p-1">
-              <button
-                v-for="level in ([0, 1, 2] as const)"
-                :key="level"
-                type="button"
-                class="h-8 rounded-lg px-3 text-xs transition"
-                :class="
-                  Number(form.nsfwLevel) === level
-                    ? level === 2
-                      ? 'bg-rose-500/15 text-rose-200'
-                      : level === 1
-                        ? 'bg-amber-500/15 text-amber-200'
-                        : 'bg-emerald-500/15 text-emerald-200'
-                    : 'text-neutral-500 hover:text-neutral-300'
-                "
-                @click="form.nsfwLevel = level"
-              >
-                {{ level === 0 ? 'SFW' : level === 1 ? 'Suggestive' : 'NSFW' }}
-              </button>
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs text-neutral-500">NSFW 等级</label>
+              <div class="mt-1 flex h-10 items-center rounded-xl border border-white/10 bg-neutral-900/80 p-1">
+                <button
+                  v-for="level in ([0, 1, 2] as const)"
+                  :key="level"
+                  type="button"
+                  class="h-8 flex-1 rounded-lg px-1 text-[11px] transition"
+                  :class="
+                    Number(form.nsfwLevel) === level
+                      ? level === 2
+                        ? 'bg-rose-500/15 text-rose-200'
+                        : level === 1
+                          ? 'bg-amber-500/15 text-amber-200'
+                          : 'bg-emerald-500/15 text-emerald-200'
+                      : 'text-neutral-500 hover:text-neutral-300'
+                  "
+                  @click="form.nsfwLevel = level"
+                >
+                  {{ level === 0 ? 'SFW' : level === 1 ? 'Suggestive' : 'NSFW' }}
+                </button>
+              </div>
             </div>
-          </div>
 
-          <label class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-xs text-neutral-400 transition hover:border-white/20">
-            <input v-model="form.featured" type="checkbox" class="peer sr-only" />
-            <span
-              class="flex h-4 w-4 items-center justify-center rounded border transition"
-              :class="
-                form.featured
-                  ? 'border-sky-400 bg-sky-500 text-neutral-950'
-                  : 'border-white/20 bg-transparent text-transparent'
-              "
-            >
-              <svg
-                viewBox="0 0 24 24"
-                class="h-3 w-3"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
+            <label class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-xs text-neutral-400 transition hover:border-white/20">
+              <input v-model="form.featured" type="checkbox" class="peer sr-only" />
+              <span
+                class="flex h-4 w-4 items-center justify-center rounded border transition"
+                :class="
+                  form.featured
+                    ? 'border-sky-400 bg-sky-500 text-neutral-950'
+                    : 'border-white/20 bg-transparent text-transparent'
+                "
               >
-                <path d="m5 12 4 4L19 6" />
-              </svg>
-            </span>
-            推荐到首页
-          </label>
+                <svg
+                  viewBox="0 0 24 24"
+                  class="h-3 w-3"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
+              </span>
+              推荐到首页
+            </label>
+          </div>
         </div>
 
         <div
