@@ -161,7 +161,7 @@ function discardDraft(): void {
 
 async function loadTags(): Promise<void> {
   try {
-    availableTags.value = (await api.getTags({ limit: 200 })).data;
+    availableTags.value = (await api.getAllTags({ limit: 500 })).data;
   } catch {
     availableTags.value = [];
   }

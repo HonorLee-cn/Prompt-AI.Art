@@ -117,6 +117,10 @@ export const api = {
     return request<{ data: Tag[] }>(`/tags${buildQuery(params)}`);
   },
 
+  getAllTags(params: { q?: string; category?: string; limit?: number } = {}) {
+    return request<{ data: Tag[] }>(`/tags/all${buildQuery(params)}`);
+  },
+
   getPopularTags(limit = 24) {
     return request<{ data: Tag[] }>(`/tags/popular${buildQuery({ limit })}`);
   },
@@ -483,7 +487,7 @@ export const adminApi = {
   },
 
   tags(q?: string) {
-    return request<{ data: Tag[] }>(`/admin/tags${buildQuery({ q, limit: 200 })}`);
+    return request<{ data: Tag[] }>(`/admin/tags${buildQuery({ q, limit: 500 })}`);
   },
 
   createTag(input: { nameZh: string; nameEn?: string | null; category?: string | null }) {

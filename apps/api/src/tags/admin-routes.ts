@@ -34,7 +34,7 @@ const mergeTagSchema = z.object({
 const listQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   category: z.string().trim().max(50).optional(),
-  limit: z.coerce.number().int().min(1).max(200).default(100),
+  limit: z.coerce.number().int().min(1).max(500).default(500),
 });
 
 export const adminTagsRouter = Router();
