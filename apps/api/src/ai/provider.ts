@@ -8,7 +8,8 @@ export interface AiConfig {
   baseUrl: string | null;
   apiKey: string | null;
   model: string | null;
-  systemPrompt: string | null;
+  reversePrompt: string | null;
+  translationPrompt: string | null;
 }
 
 export interface ChatMessage {
@@ -29,7 +30,8 @@ export async function getAiConfig(): Promise<AiConfig> {
     baseUrl,
     apiKey,
     model,
-    systemPrompt: settings.systemPrompt,
+    reversePrompt: settings.reversePrompt,
+    translationPrompt: settings.translationPrompt,
   };
 }
 

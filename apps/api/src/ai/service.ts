@@ -61,7 +61,7 @@ async function reverseImage(imageDataUrl: string): Promise<ReverseResult> {
   if (!ai.enabled) throw new AppError('AI_NOT_CONFIGURED');
 
   const messages: ChatMessage[] = [
-    { role: 'system', content: ai.systemPrompt || SYSTEM_PROMPT },
+    { role: 'system', content: ai.reversePrompt || SYSTEM_PROMPT },
     {
       role: 'user',
       content: [

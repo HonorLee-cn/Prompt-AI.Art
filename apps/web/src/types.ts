@@ -201,7 +201,8 @@ export interface AdminSettings {
   aiBaseUrl: string | null;
   aiModel: string | null;
   aiApiKeyMasked: string | null;
-  systemPrompt: string | null;
+  reversePrompt: string | null;
+  translationPrompt: string | null;
 }
 
 export interface ReverseResult {

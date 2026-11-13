@@ -977,7 +977,8 @@ const adminSettings = z.object({
   aiBaseUrl: z.string().nullable(),
   aiModel: z.string().nullable(),
   aiApiKeyMasked: z.string().nullable(),
-  systemPrompt: z.string().nullable(),
+  reversePrompt: z.string().nullable(),
+  translationPrompt: z.string().nullable(),
 });
 
 const aiJob = z.object({
@@ -1485,7 +1486,8 @@ registry.registerPath({
             aiModel: z.string().nullable().optional(),
             aiApiKey: z.string().optional(),
             clearAiApiKey: z.boolean().optional(),
-            systemPrompt: z.string().nullable().optional(),
+            reversePrompt: z.string().nullable().optional(),
+            translationPrompt: z.string().nullable().optional(),
           }),
         },
       },

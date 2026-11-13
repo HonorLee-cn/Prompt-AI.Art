@@ -21,7 +21,8 @@ const form = reactive({
   aiProvider: 'none' as 'none' | 'openai-compatible',
   aiBaseUrl: '',
   aiModel: '',
-  systemPrompt: '',
+  reversePrompt: '',
+  translationPrompt: '',
 });
 
 function apply(settings: AdminSettings): void {
@@ -32,7 +33,8 @@ function apply(settings: AdminSettings): void {
   form.aiProvider = settings.aiProvider;
   form.aiBaseUrl = settings.aiBaseUrl ?? '';
   form.aiModel = settings.aiModel ?? '';
-  form.systemPrompt = settings.systemPrompt ?? '';
+  form.reversePrompt = settings.reversePrompt ?? '';
+  form.translationPrompt = settings.translationPrompt ?? '';
   masked.value = settings.aiApiKeyMasked;
   aiApiKey.value = '';
   clearAiApiKey.value = false;
@@ -73,7 +75,8 @@ async function save(): Promise<void> {
       aiProvider: form.aiProvider,
       aiBaseUrl: form.aiBaseUrl.trim() || null,
       aiModel: form.aiModel.trim() || null,
-      systemPrompt: form.systemPrompt.trim() || null,
+      reversePrompt: form.reversePrompt.trim() || null,
+      translationPrompt: form.translationPrompt.trim() || null,
       ...(aiApiKey.value ? { aiApiKey: aiApiKey.value } : {}),
       clearAiApiKey: clearAiApiKey.value,
     });
@@ -185,15 +188,37 @@ onMounted(() => void load());
             </button>
             <span v-if="testMessage" class="text-xs text-neutral-400">{{ testMessage }}</span>
           </div>
-          <label class="space-y-1.5 text-xs text-neutral-500 sm:col-span-2">
-            系统提示词
-            <textarea
-              v-model="form.systemPrompt"
-              rows="4"
-              placeholder="用于反推/翻译的系统提示词"
-              class="w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
-            />
-          </label>
+          <div class="space-y-4 sm:col-span-2">
+            <div class="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+              <label class="space-y-1.5 text-xs text-neutral-500">
+                反推提示词
+                <textarea
+                  v-model="form.reversePrompt"
+                  rows="4"
+                  placeholder="留空使用系统默认反推提示词"
+                  class="w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+                />
+              </label>
+              <p class="mt-2 text-[11px] leading-5 text-neutral-600">
+                用于图片反推提示词；留空时使用内置默认提示词。
+              </p>
+            </div>
+
+            <div class="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+              <label class="space-y-1.5 text-xs text-neutral-500">
+                翻译提示词
+                <textarea
+                  v-model="form.translationPrompt"
+                  rows="4"
+                  placeholder="留空使用系统默认翻译提示词"
+                  class="w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+                />
+              </label>
+              <p class="mt-2 text-[11px] leading-5 text-neutral-600">
+                用于中英文互译；留空时使用内置翻译指令。
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 

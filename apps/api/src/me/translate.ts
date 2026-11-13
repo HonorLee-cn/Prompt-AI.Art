@@ -1,3 +1,4 @@
+import { getSiteSettings } from '../admin/settings';
 import { config } from '../config/env';
 import { AppError } from '../errors';
 
@@ -22,6 +23,15 @@ export async function translateText(input: TranslateInput): Promise<string> {
         ? 'Simplified Chinese'
         : 'English';
 
+  const settings = await getSiteSettings();
+  const instruction =
+    'You are a translation engine. Translate the user text from ' +
+    `${source} to ${target}. Preserve line breaks and prompt keywords. ` +
+    'Return only the translated text, without quotes or explanations.';
+  const systemContent = settings.translationPrompt
+    ? `${settings.translationPrompt}\n\n${instruction}`
+    : instruction;
+
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -32,13 +42,7 @@ export async function translateText(input: TranslateInput): Promise<string> {
       model,
       temperature: 0,
       messages: [
-        {
-          role: 'system',
-          content:
-            'You are a translation engine. Translate the user text from ' +
-            `${source} to ${target}. Preserve line breaks and prompt keywords. ` +
-            'Return only the translated text, without quotes or explanations.',
-        },
+        { role: 'system', content: systemContent },
         { role: 'user', content: input.text },
       ],
     }),

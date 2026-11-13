@@ -16,7 +16,8 @@ export interface SiteSettings {
   aiBaseUrl: string | null;
   aiModel: string | null;
   aiApiKeyEnc: string | null;
-  systemPrompt: string | null;
+  reversePrompt: string | null;
+  translationPrompt: string | null;
 }
 
 export interface PublicSiteSettings {
@@ -28,7 +29,8 @@ export interface PublicSiteSettings {
   aiBaseUrl: string | null;
   aiModel: string | null;
   aiApiKeyMasked: string | null;
-  systemPrompt: string | null;
+  reversePrompt: string | null;
+  translationPrompt: string | null;
 }
 
 export const defaultSettings: SiteSettings = {
@@ -40,7 +42,8 @@ export const defaultSettings: SiteSettings = {
   aiBaseUrl: null,
   aiModel: null,
   aiApiKeyEnc: null,
-  systemPrompt: null,
+  reversePrompt: null,
+  translationPrompt: null,
 };
 
 export async function getSiteSettings(): Promise<SiteSettings> {
@@ -49,8 +52,15 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   if (!row) return { ...defaultSettings };
 
   try {
-    const parsed = JSON.parse(row.value) as Partial<SiteSettings>;
-    return { ...defaultSettings, ...parsed };
+    const parsed = JSON.parse(row.value) as Partial<SiteSettings> & {
+      systemPrompt?: string | null;
+    };
+    const { systemPrompt, ...rest } = parsed;
+    const merged = { ...defaultSettings, ...rest };
+    if (!merged.reversePrompt && systemPrompt) {
+      merged.reversePrompt = systemPrompt;
+    }
+    return merged;
   } catch {
     return { ...defaultSettings };
   }
@@ -72,7 +82,8 @@ function publicSettings(settings: SiteSettings): PublicSiteSettings {
     aiBaseUrl: settings.aiBaseUrl,
     aiModel: settings.aiModel,
     aiApiKeyMasked: masked,
-    systemPrompt: settings.systemPrompt,
+    reversePrompt: settings.reversePrompt,
+    translationPrompt: settings.translationPrompt,
   };
 }
 
@@ -96,7 +107,8 @@ export async function updateSiteSettings(
   if (patch.aiProvider !== undefined) next.aiProvider = patch.aiProvider;
   if (patch.aiBaseUrl !== undefined) next.aiBaseUrl = patch.aiBaseUrl;
   if (patch.aiModel !== undefined) next.aiModel = patch.aiModel;
-  if (patch.systemPrompt !== undefined) next.systemPrompt = patch.systemPrompt;
+  if (patch.reversePrompt !== undefined) next.reversePrompt = patch.reversePrompt;
+  if (patch.translationPrompt !== undefined) next.translationPrompt = patch.translationPrompt;
 
   if (patch.clearAiApiKey) {
     next.aiApiKeyEnc = null;

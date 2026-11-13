@@ -36,7 +36,8 @@ const settingsSchema = z
     aiModel: z.string().trim().max(100).nullable().optional(),
     aiApiKey: z.string().trim().min(1).max(500).optional(),
     clearAiApiKey: z.boolean().optional(),
-    systemPrompt: z.string().trim().max(5000).nullable().optional(),
+    reversePrompt: z.string().trim().max(5000).nullable().optional(),
+    translationPrompt: z.string().trim().max(5000).nullable().optional(),
   })
   .refine((value) => Object.values(value).some((item) => item !== undefined), {
     message: 'At least one field is required.',
@@ -190,15 +191,20 @@ adminSettingsRouter.patch(
     const input = req.body as {
       aiBaseUrl?: string | null;
       aiModel?: string | null;
-      systemPrompt?: string | null;
+      reversePrompt?: string | null;
+      translationPrompt?: string | null;
     } & Record<string, unknown>;
 
     const settings = await updateSiteSettings(actor.user.id, {
       ...(input as object),
       aiBaseUrl: input.aiBaseUrl === '' || input.aiBaseUrl === null ? null : input.aiBaseUrl,
       aiModel: input.aiModel === '' || input.aiModel === null ? null : input.aiModel,
-      systemPrompt:
-        input.systemPrompt === '' || input.systemPrompt === null ? null : input.systemPrompt,
+      reversePrompt:
+        input.reversePrompt === '' || input.reversePrompt === null ? null : input.reversePrompt,
+      translationPrompt:
+        input.translationPrompt === '' || input.translationPrompt === null
+          ? null
+          : input.translationPrompt,
     } as Partial<SiteSettings> & { aiApiKey?: string; clearAiApiKey?: boolean });
 
     res.json({ settings });
