@@ -1,215 +1,30 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 
 const props = withDefaults(
   defineProps<{
     density?: number;
-    radius?: number;
   }>(),
   {
     density: 18,
-    radius: 180,
   },
 );
 
-const root = ref<HTMLElement | null>(null);
-const glow = ref<HTMLElement | null>(null);
-const canvas = ref<HTMLCanvasElement | null>(null);
-const active = ref(false);
-
-let ctx: CanvasRenderingContext2D | null = null;
-let frameId = 0;
-let lastMove = 0;
-let pointerX = 0;
-let pointerY = 0;
-let dpr = 1;
-let columns = 0;
-let rows = 0;
-let phases: Float32Array | null = null;
-let speeds: Float32Array | null = null;
-const reducedMotion =
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const size = computed(() => props.radius * 2);
-const glowStyle = computed(() => ({
-  width: `${size.value}px`,
-  height: `${size.value}px`,
-}));
 const dotStyle = computed(() => ({
   backgroundSize: `${props.density}px ${props.density}px`,
 }));
-
-function draw(now: number): void {
-  if (!ctx) return;
-
-  const total = size.value;
-  const radius = props.radius;
-  const spacing = Math.max(12, props.density);
-  const center = radius;
-
-  ctx.clearRect(0, 0, total, total);
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.beginPath();
-
-  let row = 0;
-  for (let y = spacing / 2; y < total; y += spacing) {
-    let column = 0;
-    for (let x = spacing / 2; x < total; x += spacing) {
-      const dx = x - center;
-      const dy = y - center;
-      const distance = Math.hypot(dx, dy);
-      if (distance <= radius) {
-        const index = row * columns + column;
-        const phase = phases?.[index] ?? 0;
-        const speed = speeds?.[index] ?? 1;
-        const falloff = Math.pow(1 - distance / radius, 2);
-        const waveA = Math.sin(
-          distance * 0.065 - now * 0.0048 * speed + phase * Math.PI * 2,
-        );
-        const waveB = Math.sin(
-          dx * 0.015 +
-            dy * 0.012 +
-            distance * 0.032 -
-            now * 0.0032 * speed +
-            phase * Math.PI * 4,
-        );
-        const energy = waveA * 0.62 + waveB * 0.38;
-        const strength = falloff * (0.64 + 0.36 * energy);
-
-        if (strength > 0.015) {
-          const hue = (phase * 360 + now * 0.025 + distance * 0.5 + waveA * 18 + 360) % 360;
-          const dotRadius = 0.7 + strength * 2.6;
-          ctx.fillStyle = `hsla(${hue}, 92%, 67%, ${Math.min(0.92, 0.08 + strength * 0.82)})`;
-          ctx.moveTo(x + dotRadius, y);
-          ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
-        }
-      }
-      column += 1;
-    }
-    row += 1;
-  }
-
-  ctx.fill();
-  ctx.restore();
-}
-
-function updatePosition(): void {
-  if (!glow.value) return;
-  glow.value.style.transform = `translate3d(${pointerX - props.radius}px, ${pointerY - props.radius}px, 0)`;
-}
-
-function frame(now: number): void {
-  frameId = 0;
-  updatePosition();
-  draw(now);
-  if (now - lastMove < 380) frameId = window.requestAnimationFrame(frame);
-}
-
-function kick(): void {
-  if (reducedMotion) {
-    updatePosition();
-    draw(performance.now());
-    return;
-  }
-  lastMove = performance.now();
-  if (frameId === 0) frameId = window.requestAnimationFrame(frame);
-}
-
-function stop(): void {
-  if (frameId !== 0) {
-    window.cancelAnimationFrame(frameId);
-    frameId = 0;
-  }
-  if (ctx) ctx.clearRect(0, 0, size.value, size.value);
-}
-
-function onPointerMove(event: PointerEvent): void {
-  const element = root.value;
-  if (!element) return;
-
-  const rect = element.getBoundingClientRect();
-  const x = event.clientX - rect.left;
-  const y = event.clientY - rect.top;
-  const inside = x >= 0 && x <= rect.width && y >= 0 && y <= rect.height;
-
-  if (!inside) {
-    if (active.value) {
-      active.value = false;
-      stop();
-    }
-    return;
-  }
-
-  pointerX = x;
-  pointerY = y;
-  active.value = true;
-  kick();
-}
-
-function hide(): void {
-  active.value = false;
-  stop();
-}
-
-function onVisibilityChange(): void {
-  if (document.visibilityState !== 'visible') hide();
-}
-
-function setupCanvas(): void {
-  const surface = canvas.value;
-  if (!surface) return;
-
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-  surface.width = Math.round(size.value * dpr);
-  surface.height = Math.round(size.value * dpr);
-  surface.style.width = `${size.value}px`;
-  surface.style.height = `${size.value}px`;
-
-  ctx = surface.getContext('2d');
-  if (!ctx) return;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  columns = Math.ceil(size.value / Math.max(12, props.density)) + 1;
-  rows = columns;
-  phases = new Float32Array(columns * rows);
-  speeds = new Float32Array(columns * rows);
-  for (let index = 0; index < phases.length; index += 1) {
-    phases[index] = Math.random();
-    speeds[index] = 0.8 + Math.random() * 0.6;
-  }
-}
-
-onMounted(() => {
-  setupCanvas();
-  window.addEventListener('pointermove', onPointerMove, { passive: true });
-  window.addEventListener('blur', hide);
-  document.addEventListener('visibilitychange', onVisibilityChange);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener('pointermove', onPointerMove);
-  window.removeEventListener('blur', hide);
-  document.removeEventListener('visibilitychange', onVisibilityChange);
-  stop();
-});
 </script>
 
 <template>
   <div
-    ref="root"
     class="tech-dot-field pointer-events-none relative h-full w-full overflow-hidden"
+    :style="{ '--dot-gap': `${density}px` }"
   >
     <div class="tech-dot-base absolute inset-0" :style="dotStyle" aria-hidden="true" />
 
-    <div
-      ref="glow"
-      class="tech-dot-glow"
-      :class="{ 'is-active': active }"
-      :style="glowStyle"
-      aria-hidden="true"
-    >
-      <canvas ref="canvas" />
+    <div class="tech-dot-wave absolute inset-0" aria-hidden="true">
+      <div class="tech-wave tech-wave-a" />
+      <div class="tech-wave tech-wave-b" />
     </div>
   </div>
 </template>
@@ -225,24 +40,73 @@ onBeforeUnmount(() => {
   opacity: 0.72;
 }
 
-.tech-dot-glow {
+.tech-dot-wave {
+  overflow: hidden;
+  opacity: 0.82;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(circle, #000 1px, transparent 1.35px);
+  mask-image: radial-gradient(circle, #000 1px, transparent 1.35px);
+  -webkit-mask-size: var(--dot-gap) var(--dot-gap);
+  mask-size: var(--dot-gap) var(--dot-gap);
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.tech-wave {
   position: absolute;
-  top: 0;
-  left: 0;
-  opacity: 0;
-  pointer-events: none;
-  will-change: transform, opacity;
-  transform: translate3d(-1000px, -1000px, 0);
-  transition: opacity 160ms ease-out;
+  top: -30%;
+  left: -30%;
+  width: 160%;
+  height: 160%;
+  will-change: transform;
+  opacity: 0.9;
 }
 
-.tech-dot-glow.is-active {
-  opacity: 1;
+.tech-wave-a {
+  background:
+    radial-gradient(circle at 24% 38%, rgba(34, 211, 238, 0.95), transparent 26%),
+    radial-gradient(circle at 62% 52%, rgba(167, 139, 250, 0.9), transparent 28%),
+    radial-gradient(circle at 42% 28%, rgba(244, 114, 182, 0.55), transparent 22%),
+    radial-gradient(circle at 78% 72%, rgba(56, 189, 248, 0.5), transparent 25%);
+  animation: tech-wave-a 19s ease-in-out infinite alternate;
 }
 
-.tech-dot-glow canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
+.tech-wave-b {
+  background:
+    radial-gradient(circle at 72% 32%, rgba(34, 211, 238, 0.7), transparent 24%),
+    radial-gradient(circle at 28% 68%, rgba(217, 70, 239, 0.72), transparent 26%),
+    radial-gradient(circle at 55% 82%, rgba(129, 140, 248, 0.6), transparent 22%);
+  animation: tech-wave-b 27s ease-in-out -7s infinite alternate-reverse;
+}
+
+@keyframes tech-wave-a {
+  0% {
+    transform: translate3d(-8%, -5%, 0) rotate(-4deg) scale(1);
+  }
+  50% {
+    transform: translate3d(7%, 4%, 0) rotate(10deg) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-2%, 8%, 0) rotate(-7deg) scale(1.03);
+  }
+}
+
+@keyframes tech-wave-b {
+  0% {
+    transform: translate3d(6%, -6%, 0) rotate(6deg) scale(1.04);
+  }
+  55% {
+    transform: translate3d(-7%, 5%, 0) rotate(-9deg) scale(1);
+  }
+  100% {
+    transform: translate3d(3%, 9%, 0) rotate(5deg) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tech-wave-a,
+  .tech-wave-b {
+    animation: none;
+  }
 }
 </style>

@@ -50,7 +50,7 @@ async function logout(): Promise<void> {
     class="sticky top-0 z-40 border-b border-white/5 bg-neutral-950/75 backdrop-blur-xl"
   >
     <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-      <TechDotField :density="14" :radius="140" />
+      <TechDotField :density="14" />
     </div>
 
     <div class="site-head-fx" aria-hidden="true">
