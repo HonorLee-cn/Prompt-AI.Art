@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { adminApi, api } from '../lib/api';
-import type { Prompt, PromptRevision } from '../types';
+import type { Prompt, PromptRevision, Tag } from '../types';
 
 const props = defineProps<{ prompt: Prompt }>();
 const emit = defineEmits<{ updated: [Prompt] }>();
@@ -18,11 +18,14 @@ const form = reactive({
   negativePrompt: '',
   nsfwLevel: 0,
   adminNsfwLevel: '' as '' | 0 | 1 | 2,
-  tagsText: '',
   reviewNote: '',
   featured: false,
 });
 const media = ref<EditorMedia[]>([]);
+const availableTags = ref<Tag[]>([]);
+const selectedTags = ref<string[]>([]);
+const tagFilter = ref('');
+const tagDraft = ref('');
 const revisions = ref<PromptRevision[]>([]);
 const saving = ref(false);
 const uploading = ref(false);
@@ -45,6 +48,35 @@ function changed(field: string, value: unknown): boolean {
   return JSON.stringify(previous.value[field] ?? null) !== JSON.stringify(value ?? null);
 }
 
+const tagOptions = computed(() => {
+  const map = new Map<string, Tag>();
+  for (const tag of availableTags.value) map.set(tag.nameZh, tag);
+  for (const name of selectedTags.value) {
+    if (!map.has(name)) {
+      map.set(name, {
+        id: `new:${name}`,
+        slug: name,
+        nameZh: name,
+        nameEn: null,
+        category: null,
+        status: 'active',
+        usageCount: 0,
+      });
+    }
+  }
+  return [...map.values()].sort((a, b) => a.nameZh.localeCompare(b.nameZh, 'zh-CN'));
+});
+
+const filteredTags = computed(() => {
+  const query = tagFilter.value.trim().toLowerCase();
+  if (!query) return tagOptions.value;
+  return tagOptions.value.filter(
+    (tag) =>
+      tag.nameZh.toLowerCase().includes(query) ||
+      (tag.nameEn ?? '').toLowerCase().includes(query),
+  );
+});
+
 function hydrate(prompt: Prompt): void {
   form.title = prompt.title ?? '';
   form.promptZh = prompt.promptZh ?? '';
@@ -52,13 +84,54 @@ function hydrate(prompt: Prompt): void {
   form.negativePrompt = prompt.negativePrompt ?? '';
   form.nsfwLevel = prompt.nsfwLevel;
   form.adminNsfwLevel = (prompt.review?.adminNsfwLevel ?? '') as '' | 0 | 1 | 2;
-  form.tagsText = prompt.tags.map((tag) => tag.nameZh).join(', ');
+  selectedTags.value = prompt.tags.map((tag) => tag.nameZh);
+  tagDraft.value = '';
+  tagFilter.value = '';
   form.reviewNote = prompt.review?.note ?? '';
   form.featured = prompt.featured;
   media.value = prompt.media.map((item) => ({
     id: item.id,
     url: item.variants['m'] ?? item.variants['s'] ?? item.url,
   }));
+}
+
+async function loadTags(): Promise<void> {
+  try {
+    const response = await adminApi.tags();
+    availableTags.value = response.data;
+  } catch {
+    availableTags.value = [];
+  }
+}
+
+function toggleTag(name: string): void {
+  selectedTags.value = selectedTags.value.includes(name)
+    ? selectedTags.value.filter((item) => item !== name)
+    : [...selectedTags.value, name];
+}
+
+function addTag(): void {
+  const name = tagDraft.value.trim().replace(/^#/, '');
+  if (!name) return;
+  if (!selectedTags.value.includes(name)) selectedTags.value = [...selectedTags.value, name];
+  tagDraft.value = '';
+}
+
+function selectAllTags(): void {
+  selectedTags.value = [...new Set([...selectedTags.value, ...tagOptions.value.map((tag) => tag.nameZh)])];
+}
+
+function invertTags(): void {
+  const next = new Set(selectedTags.value);
+  for (const tag of filteredTags.value) {
+    if (next.has(tag.nameZh)) next.delete(tag.nameZh);
+    else next.add(tag.nameZh);
+  }
+  selectedTags.value = [...next];
+}
+
+function clearTags(): void {
+  selectedTags.value = [];
 }
 
 async function loadRevisions(): Promise<void> {
@@ -77,10 +150,7 @@ function body(): Record<string, unknown> {
     negativePrompt: form.negativePrompt.trim() || null,
     nsfwLevel: Number(form.nsfwLevel),
     adminNsfwLevel: form.adminNsfwLevel === '' ? null : Number(form.adminNsfwLevel),
-    tags: form.tagsText
-      .split(/[,，]/)
-      .map((value) => value.trim())
-      .filter(Boolean),
+    tags: selectedTags.value,
     mediaIds: media.value.map((item) => item.id),
     reviewNote: form.reviewNote.trim() || null,
     featured: form.featured,
@@ -191,6 +261,7 @@ watch(
 
 onMounted(() => {
   hydrate(props.prompt);
+  void loadTags();
   void loadRevisions();
 });
 </script>
@@ -316,12 +387,61 @@ onMounted(() => {
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">
-          <div>
+          <div class="sm:col-span-2">
             <label class="text-xs text-neutral-500">标签</label>
-            <input
-              v-model="form.tagsText"
-              class="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
-            />
+            <div class="mt-1 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+              <div class="flex flex-wrap items-center gap-1.5 border-b border-white/5 p-2">
+                <span
+                  v-for="name in selectedTags"
+                  :key="name"
+                  class="inline-flex items-center gap-1 rounded-full border border-sky-400/20 bg-sky-400/10 px-2 py-0.5 text-[11px] text-sky-100"
+                >
+                  #{{ name }}
+                  <button type="button" class="text-sky-300/70 hover:text-white" @click="toggleTag(name)">
+                    ×
+                  </button>
+                </span>
+                <input
+                  v-model="tagDraft"
+                  class="min-w-[9rem] flex-1 bg-transparent px-1 py-1 text-sm text-neutral-200 outline-none placeholder:text-neutral-600"
+                  placeholder="输入新标签，回车加入"
+                  @keydown.enter.prevent="addTag"
+                />
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 border-b border-white/5 px-2 py-1.5">
+                <input
+                  v-model="tagFilter"
+                  class="min-w-[8rem] flex-1 bg-transparent px-1 py-1 text-xs text-neutral-300 outline-none placeholder:text-neutral-600"
+                  placeholder="筛选标签…"
+                />
+                <button type="button" class="text-[11px] text-neutral-400 hover:text-white" @click="selectAllTags">全选</button>
+                <button type="button" class="text-[11px] text-neutral-400 hover:text-white" @click="invertTags">反选</button>
+                <button type="button" class="text-[11px] text-neutral-500 hover:text-rose-300" @click="clearTags">清空</button>
+              </div>
+
+              <div class="max-h-36 overflow-y-auto p-2">
+                <div v-if="filteredTags.length === 0" class="px-1 py-2 text-xs text-neutral-600">
+                  没有匹配标签
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    v-for="tag in filteredTags"
+                    :key="tag.id"
+                    type="button"
+                    class="rounded-full border px-2.5 py-1 text-[11px] transition"
+                    :class="
+                      selectedTags.includes(tag.nameZh)
+                        ? 'border-sky-400/30 bg-sky-400/10 text-sky-100'
+                        : 'border-white/10 text-neutral-400 hover:border-white/25 hover:text-neutral-200'
+                    "
+                    @click="toggleTag(tag.nameZh)"
+                  >
+                    #{{ tag.nameZh }}
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
           <div>
             <label class="text-xs text-neutral-500">审核备注</label>
