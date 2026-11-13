@@ -370,7 +370,7 @@ watch(
       <HeroArtBackground />
     </div>
 
-    <div class="relative z-10 pt-10">
+    <div class="relative z-20 pt-10">
       <header class="max-w-3xl">
           <p class="text-xs uppercase tracking-[0.3em] text-sky-300/80">PROMPT-AI.ART</p>
           <h1 class="mt-3 text-4xl font-semibold text-neutral-100 sm:text-5xl">
