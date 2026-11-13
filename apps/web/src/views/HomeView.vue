@@ -471,11 +471,11 @@ watch(
             </Transition>
           </div>
 
-          <div class="flex h-11 rounded-2xl border border-white/10 p-[3px]">
+          <div class="flex h-11 rounded-2xl border border-white/10 bg-neutral-900/80 p-[3px]">
             <button
               type="button"
               class="h-9 rounded-xl px-3 text-xs transition"
-              :class="layout === 'grid' ? 'bg-black text-white shadow-sm' : 'text-neutral-500'"
+              :class="layout === 'grid' ? 'bg-sky-400/10 text-sky-100' : 'text-neutral-400 hover:bg-white/5 hover:text-neutral-200'"
               @click="setLayout('grid')"
             >
               {{ t('home.grid') }}
@@ -483,20 +483,20 @@ watch(
             <button
               type="button"
               class="h-9 rounded-xl px-3 text-xs transition"
-              :class="layout === 'masonry' ? 'bg-black text-white shadow-sm' : 'text-neutral-500'"
+              :class="layout === 'masonry' ? 'bg-sky-400/10 text-sky-100' : 'text-neutral-400 hover:bg-white/5 hover:text-neutral-200'"
               @click="setLayout('masonry')"
             >
               {{ t('home.masonry') }}
             </button>
           </div>
 
-          <div class="flex h-11 rounded-2xl border border-white/10 p-[3px]" aria-label="Card size">
+          <div class="flex h-11 rounded-2xl border border-white/10 bg-neutral-900/80 p-[3px]" aria-label="Card size">
             <button
               v-for="size in (['s', 'm', 'l'] as const)"
               :key="size"
               type="button"
               class="h-9 rounded-xl px-2.5 text-xs uppercase transition"
-              :class="cardSize === size ? 'bg-black text-white shadow-sm' : 'text-neutral-500 hover:text-neutral-300'"
+              :class="cardSize === size ? 'bg-sky-400/10 text-sky-100' : 'text-neutral-400 hover:bg-white/5 hover:text-neutral-200'"
               @click="setCardSize(size)"
             >
               {{ size }}
