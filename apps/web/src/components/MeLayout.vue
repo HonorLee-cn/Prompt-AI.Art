@@ -37,7 +37,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-7xl px-6 py-8">
+  <section class="mx-auto w-full px-4 py-8 sm:px-6 lg:px-8 2xl:px-12">
     <div class="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
       <aside class="space-y-4">
         <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-4">

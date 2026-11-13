@@ -46,7 +46,7 @@ onBeforeUnmount(() => window.clearInterval(timer));
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-7xl px-6 py-8">
+  <section class="mx-auto w-full px-4 py-8 sm:px-6 lg:px-8 2xl:px-12">
     <div v-if="denied" class="rounded-2xl border border-rose-400/20 bg-rose-500/5 p-10 text-center">
       <h1 class="text-xl text-rose-200">无权访问</h1>
       <p class="mt-2 text-sm text-neutral-500">该页面仅管理员可用。</p>

@@ -88,7 +88,7 @@ watch(
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-7xl px-6 py-10">
+  <section class="mx-auto w-full px-4 py-10 sm:px-6 lg:px-8 2xl:px-12">
     <RouterLink
       :to="localePath('/')"
       class="text-xs text-neutral-500 transition hover:text-neutral-300"
@@ -117,7 +117,7 @@ watch(
       </RouterLink>
     </div>
 
-    <div v-else class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(22rem,1fr)]">
+    <div v-else class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(24rem,0.9fr)]">
       <PromptMedia :prompt="prompt" variant="l" />
       <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
         <PromptInfo

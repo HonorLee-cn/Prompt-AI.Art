@@ -57,7 +57,7 @@ async function logout(): Promise<void> {
     </div>
 
     <div
-      class="relative z-10 mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-6"
+      class="relative z-10 mx-auto flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-8 2xl:px-12"
     >
       <RouterLink :to="localePath('/')" class="flex items-center gap-2">
         <span class="h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_12px_2px_rgba(56,189,248,.7)]" />

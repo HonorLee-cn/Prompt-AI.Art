@@ -298,7 +298,7 @@ watch(
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-7xl px-6 pb-20 pt-10">
+  <section class="mx-auto w-full px-4 pb-20 pt-10 sm:px-6 lg:px-8 2xl:px-12">
     <header class="max-w-3xl">
       <p class="text-xs uppercase tracking-[0.3em] text-sky-300/80">PROMPT-AI.ART</p>
       <h1 class="mt-3 text-4xl font-semibold text-neutral-100 sm:text-5xl">
@@ -372,9 +372,9 @@ watch(
       <p v-if="!auth.user" class="text-xs text-neutral-600">{{ t('home.nsfwHint') }}</p>
     </div>
 
-    <div v-if="loading" class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+    <div v-if="loading" class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
       <div
-        v-for="index in 8"
+        v-for="index in 10"
         :key="index"
         class="animate-pulse rounded-2xl border border-white/5 bg-white/[0.03]"
       >
@@ -413,8 +413,8 @@ watch(
       class="mt-8"
       :class="
         layout === 'masonry'
-          ? 'columns-2 gap-4 md:columns-3 xl:columns-4'
-          : 'grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4'
+          ? 'columns-2 gap-4 md:columns-3 xl:columns-4 2xl:columns-5'
+          : 'grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
       "
     >
       <div

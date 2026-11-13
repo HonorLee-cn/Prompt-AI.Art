@@ -11,5 +11,5 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-7xl px-6 py-16 text-sm text-neutral-500">…</div>
+  <div class="mx-auto w-full px-4 py-16 text-sm text-neutral-500 sm:px-6 lg:px-8 2xl:px-12">…</div>
 </template>
