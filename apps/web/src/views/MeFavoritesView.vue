@@ -2,8 +2,9 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import MeLayout from '../components/MeLayout.vue';
+import PromptLightbox from '../components/PromptLightbox.vue';
+import ReportDialog from '../components/ReportDialog.vue';
 import { api } from '../lib/api';
-import { localePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
 import type { FavoriteFolder, Prompt } from '../types';
@@ -18,6 +19,12 @@ const selectedFolder = ref('');
 const newFolderName = ref('');
 const cursor = ref<string | null>(null);
 const loading = ref(false);
+const selectedIndex = ref<number | null>(null);
+const reportTarget = ref<string | null>(null);
+
+const selectedPrompt = computed(() =>
+  selectedIndex.value === null ? null : (items.value[selectedIndex.value] ?? null),
+);
 
 const currentFolderName = computed(
   () =>
@@ -103,9 +110,38 @@ async function remove(promptId: string): Promise<void> {
   try {
     await api.unfavorite(promptId);
     items.value = items.value.filter((item) => item.id !== promptId);
+    selectedIndex.value = null;
     await loadFolders();
   } catch {
     toast.push(t('auth.genericError'), 'error');
+  }
+}
+
+function openAt(index: number): void {
+  selectedIndex.value = index;
+}
+
+function closeLightbox(): void {
+  selectedIndex.value = null;
+}
+
+function previousPrompt(): void {
+  if (selectedIndex.value !== null && selectedIndex.value > 0) selectedIndex.value -= 1;
+}
+
+function nextPrompt(): void {
+  if (selectedIndex.value !== null && selectedIndex.value < items.value.length - 1) {
+    selectedIndex.value += 1;
+  }
+}
+
+async function sharePrompt(prompt: Prompt): Promise<void> {
+  const url = `${window.location.origin}/i/${prompt.shortCode}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.push(t('detail.shareCopied'));
+  } catch {
+    toast.push(url);
   }
 }
 
@@ -214,17 +250,11 @@ watch(selectedFolder, () => void loadFavorites(true));
 
         <div v-else class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <article
-            v-for="prompt in items"
+            v-for="(prompt, index) in items"
             :key="prompt.id"
             class="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]"
           >
-            <RouterLink
-              :to="
-                prompt.isOwner
-                  ? localePath(`/me/prompts/${prompt.id}/edit`)
-                  : localePath(`/p/${prompt.slug}`)
-              "
-            >
+            <button type="button" class="block w-full text-left" @click="openAt(index)">
               <img
                 v-if="prompt.media[0]"
                 :src="prompt.media[0].variants['m'] ?? prompt.media[0].url"
@@ -238,19 +268,19 @@ watch(selectedFolder, () => void loadFavorites(true));
               >
                 {{ prompt.title || prompt.promptZh }}
               </div>
-            </RouterLink>
+            </button>
 
             <div class="space-y-3 p-4">
-              <div>
+              <button type="button" class="block w-full text-left" @click="openAt(index)">
                 <h3 class="truncate text-sm text-neutral-200">
                   {{ prompt.title || prompt.promptZh || prompt.promptEn }}
                 </h3>
                 <p class="mt-1 truncate text-xs text-neutral-500">
                   {{ prompt.author.nickname || prompt.author.username }}
                 </p>
-              </div>
+              </button>
 
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2" @click.stop>
                 <select
                   class="min-w-0 flex-1 rounded-lg border border-white/10 bg-neutral-900 px-2 py-1.5 text-xs text-neutral-300"
                   :value="prompt.favoriteFolderId ?? ''"
@@ -284,5 +314,25 @@ watch(selectedFolder, () => void loadFavorites(true));
         </div>
       </div>
     </div>
+
+    <PromptLightbox
+      v-if="selectedPrompt"
+      :prompt="selectedPrompt"
+      :has-prev="(selectedIndex ?? 0) > 0"
+      :has-next="(selectedIndex ?? 0) < items.length - 1"
+      @close="closeLightbox"
+      @prev="previousPrompt"
+      @next="nextPrompt"
+      @favorite="remove(selectedPrompt.id)"
+      @share="sharePrompt(selectedPrompt)"
+      @report="reportTarget = selectedPrompt.id"
+    />
+
+    <ReportDialog
+      v-if="reportTarget"
+      :prompt-id="reportTarget"
+      @close="reportTarget = null"
+      @submitted="reportTarget = null"
+    />
   </MeLayout>
 </template>
