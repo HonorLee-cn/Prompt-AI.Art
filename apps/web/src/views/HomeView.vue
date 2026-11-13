@@ -386,7 +386,7 @@ watch(
             v-model="q"
             type="search"
             :placeholder="t('home.searchPlaceholder')"
-            class="w-full rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+            class="h-11 w-full rounded-2xl border border-white/10 bg-white/[0.03] px-4 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
             @input="handleSearchInput"
             @focus="showSuggestions = suggestions.length > 0"
           />
@@ -411,7 +411,7 @@ watch(
           <div ref="sortRef" class="relative">
             <button
               type="button"
-              class="flex min-w-[7.5rem] items-center justify-between gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 px-3 py-3 text-sm text-neutral-300 outline-none transition hover:border-white/20 hover:text-white focus-visible:border-sky-400/60"
+              class="flex h-11 min-w-[7.5rem] items-center justify-between gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 px-3 text-sm text-neutral-300 outline-none transition hover:border-white/20 hover:text-white focus-visible:border-sky-400/60"
               aria-haspopup="listbox"
               :aria-expanded="sortOpen"
               @click="sortOpen = !sortOpen"
@@ -471,10 +471,10 @@ watch(
             </Transition>
           </div>
 
-          <div class="flex rounded-2xl border border-white/10 p-1">
+          <div class="flex h-11 rounded-2xl border border-white/10 p-[3px]">
             <button
               type="button"
-              class="rounded-xl px-3 py-1.5 text-xs transition"
+              class="h-9 rounded-xl px-3 text-xs transition"
               :class="layout === 'grid' ? 'bg-white/10 text-white' : 'text-neutral-500'"
               @click="setLayout('grid')"
             >
@@ -482,7 +482,7 @@ watch(
             </button>
             <button
               type="button"
-              class="rounded-xl px-3 py-1.5 text-xs transition"
+              class="h-9 rounded-xl px-3 text-xs transition"
               :class="layout === 'masonry' ? 'bg-white/10 text-white' : 'text-neutral-500'"
               @click="setLayout('masonry')"
             >
@@ -495,7 +495,7 @@ watch(
               v-for="size in (['s', 'm', 'l'] as const)"
               :key="size"
               type="button"
-              class="rounded-xl px-2.5 py-1.5 text-xs uppercase transition"
+              class="h-9 rounded-xl px-2.5 text-xs uppercase transition"
               :class="cardSize === size ? 'bg-white/10 text-white' : 'text-neutral-500 hover:text-neutral-300'"
               @click="setCardSize(size)"
             >
