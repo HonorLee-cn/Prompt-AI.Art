@@ -94,33 +94,44 @@ async function copyText(value: string | null | undefined): Promise<void> {
 
     <div
       v-if="languages.length > 0"
-      class="mt-4 flex shrink-0 items-center gap-1 self-start rounded-full border border-white/10 bg-black/20 p-1"
+      class="mt-4 flex shrink-0 items-center justify-between gap-3"
     >
+      <div class="flex items-center gap-1 rounded-full border border-white/10 bg-black/20 p-1">
+        <button
+          v-if="prompt.promptZh"
+          type="button"
+          class="rounded-full px-3 py-1 text-xs transition"
+          :class="
+            activeLanguage === 'zh'
+              ? 'bg-sky-400/20 text-sky-100'
+              : 'text-neutral-500 hover:text-neutral-300'
+          "
+          @click="activeLanguage = 'zh'"
+        >
+          {{ t('detail.langZh') }}
+        </button>
+        <button
+          v-if="prompt.promptEn"
+          type="button"
+          class="rounded-full px-3 py-1 text-xs transition"
+          :class="
+            activeLanguage === 'en'
+              ? 'bg-sky-400/20 text-sky-100'
+              : 'text-neutral-500 hover:text-neutral-300'
+          "
+          @click="activeLanguage = 'en'"
+        >
+          {{ t('detail.langEn') }}
+        </button>
+      </div>
+
       <button
-        v-if="prompt.promptZh"
+        v-if="activeText"
         type="button"
-        class="rounded-full px-3 py-1 text-xs transition"
-        :class="
-          activeLanguage === 'zh'
-            ? 'bg-sky-400/20 text-sky-100'
-            : 'text-neutral-500 hover:text-neutral-300'
-        "
-        @click="activeLanguage = 'zh'"
+        class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-sky-300 transition hover:border-sky-400/40 hover:text-sky-200"
+        @click="copyText(activeText)"
       >
-        {{ t('detail.langZh') }}
-      </button>
-      <button
-        v-if="prompt.promptEn"
-        type="button"
-        class="rounded-full px-3 py-1 text-xs transition"
-        :class="
-          activeLanguage === 'en'
-            ? 'bg-sky-400/20 text-sky-100'
-            : 'text-neutral-500 hover:text-neutral-300'
-        "
-        @click="activeLanguage = 'en'"
-      >
-        {{ t('detail.langEn') }}
+        {{ t('detail.copy') }}
       </button>
     </div>
 
@@ -133,18 +144,9 @@ async function copyText(value: string | null | undefined): Promise<void> {
       "
     >
       <section v-if="activeText" class="space-y-2">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs uppercase tracking-[0.2em] text-neutral-500">
-            {{ activeLanguage === 'zh' ? t('detail.promptZh') : t('detail.promptEn') }}
-          </h2>
-          <button
-            type="button"
-            class="text-xs text-sky-300 hover:text-sky-200"
-            @click="copyText(activeText)"
-          >
-            {{ t('detail.copy') }}
-          </button>
-        </div>
+        <h2 class="text-xs uppercase tracking-[0.2em] text-neutral-500">
+          {{ activeLanguage === 'zh' ? t('detail.promptZh') : t('detail.promptEn') }}
+        </h2>
         <p class="whitespace-pre-wrap break-words text-sm leading-7 text-neutral-200">
           {{ activeText }}
         </p>
