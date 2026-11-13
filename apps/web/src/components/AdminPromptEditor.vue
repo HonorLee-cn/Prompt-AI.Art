@@ -348,7 +348,7 @@ onMounted(() => {
           class="rounded-full border border-white/10 px-3 py-1.5 text-neutral-400"
           @click="remove"
         >
-          软删除
+          删除
         </button>
         <button
           v-else
