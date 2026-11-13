@@ -229,17 +229,24 @@ export async function refreshPromptSearchTextBatch(promptIds: string[]): Promise
   }
 }
 
-const publicUsageCount = sql<number>`(
-  select count(*)::int
-  from prompt_tags pt
-  join prompts p on p.id = pt.prompt_id
-  where pt.tag_id = ${sql.raw('"tags"."id"')}
-    and p.visibility = 'public'
-    and p.review_status = 'approved'
-    and p.blocked_at is null
-    and p.deleted_at is null
-    and p.content_hash = p.reviewed_hash
-)`;
+function publicUsageCount(nsfwAllowed: boolean) {
+  const nsfwCondition = nsfwAllowed
+    ? sql``
+    : sql`and greatest(p.nsfw_level, coalesce(p.admin_nsfw_level, 0)) = 0`;
+
+  return sql<number>`(
+    select count(*)::int
+    from prompt_tags pt
+    join prompts p on p.id = pt.prompt_id
+    where pt.tag_id = ${sql.raw('"tags"."id"')}
+      and p.visibility = 'public'
+      and p.review_status = 'approved'
+      and p.blocked_at is null
+      and p.deleted_at is null
+      and p.content_hash = p.reviewed_hash
+      ${nsfwCondition}
+  )`;
+}
 
 export async function listTags(input: {
   q?: string;
@@ -247,6 +254,7 @@ export async function listTags(input: {
   limit: number;
   includeHidden?: boolean;
   publicOnly?: boolean;
+  nsfwAllowed?: boolean;
 }): Promise<TagRecord[]> {
   const conditions = [];
 
@@ -266,13 +274,14 @@ export async function listTags(input: {
   }
 
   if (input.publicOnly) {
-    conditions.push(sql`${publicUsageCount} > 0`);
+    const usage = publicUsageCount(input.nsfwAllowed ?? false);
+    conditions.push(sql`${usage} > 0`);
 
     const rows = await db
-      .select({ tag: tags, publicCount: publicUsageCount })
+      .select({ tag: tags, publicCount: usage })
       .from(tags)
       .where(conditions.length > 0 ? and(...conditions) : undefined)
-      .orderBy(desc(publicUsageCount), asc(tags.nameZh))
+      .orderBy(desc(usage), asc(tags.nameZh))
       .limit(input.limit);
 
     return rows.map(({ tag, publicCount }) => ({
@@ -289,13 +298,19 @@ export async function listTags(input: {
     .limit(input.limit);
 }
 
-export async function popularTags(limit: number): Promise<TagRecord[]> {
-  return listTags({ limit, publicOnly: true });
+export async function popularTags(limit: number, nsfwAllowed = false): Promise<TagRecord[]> {
+  return listTags({ limit, publicOnly: true, nsfwAllowed });
 }
 
-export async function getTagBySlug(slug: string, publicOnly = true): Promise<TagRecord> {
+export async function getTagBySlug(
+  slug: string,
+  publicOnly = true,
+  nsfwAllowed = false,
+): Promise<TagRecord> {
   const conditions = [eq(tags.slug, slug), eq(tags.status, 'active')];
-  if (publicOnly) conditions.push(sql`${publicUsageCount} > 0`);
+  if (publicOnly) {
+    conditions.push(sql`${publicUsageCount(nsfwAllowed)} > 0`);
+  }
 
   const [row] = await db
     .select()
@@ -455,29 +470,42 @@ export async function mergeTags(sourceId: string, targetId: string): Promise<Tag
   return updated;
 }
 
-export async function searchSuggestions(q: string): Promise<{
+export async function searchSuggestions(
+  q: string,
+  nsfwAllowed = false,
+): Promise<{
   tags: PublicTag[];
   prompts: Array<{ id: string; slug: string; title: string | null }>;
 }> {
   const query = q.trim();
   if (!query) return { tags: [], prompts: [] };
 
-  const tagRows = await listTags({ q: query, limit: 5, publicOnly: true });
+  const tagRows = await listTags({
+    q: query,
+    limit: 5,
+    publicOnly: true,
+    nsfwAllowed,
+  });
   const like = `%${normalizeTagKey(query)}%`;
+
+  const promptConditions = [
+    eq(prompts.visibility, 'public'),
+    eq(prompts.reviewStatus, 'approved'),
+    isNull(prompts.blockedAt),
+    isNull(prompts.deletedAt),
+    sql`${prompts.contentHash} = ${prompts.reviewedHash}`,
+    sql`${prompts.searchText} ilike ${like}`,
+  ];
+  if (!nsfwAllowed) {
+    promptConditions.push(
+      sql`greatest(${prompts.nsfwLevel}, coalesce(${prompts.adminNsfwLevel}, 0)) = 0`,
+    );
+  }
 
   const promptRows = await db
     .select({ id: prompts.id, slug: prompts.slug, title: prompts.title })
     .from(prompts)
-    .where(
-      and(
-        eq(prompts.visibility, 'public'),
-        eq(prompts.reviewStatus, 'approved'),
-        isNull(prompts.blockedAt),
-        isNull(prompts.deletedAt),
-        sql`${prompts.contentHash} = ${prompts.reviewedHash}`,
-        sql`${prompts.searchText} ilike ${like}`,
-      ),
-    )
+    .where(and(...promptConditions))
     .orderBy(desc(prompts.publishedAt))
     .limit(5);
 

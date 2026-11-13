@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { AppError } from '../errors';
 import { getTagBySlug, listTags, popularTags, publicTag } from './service';
@@ -14,6 +14,11 @@ const suggestQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });
 
+function canSeeNsfw(req: Request): boolean {
+  const user = req.auth?.user;
+  return Boolean(user && (user.role === 'admin' || user.nsfwPref));
+}
+
 export const tagsRouter = Router();
 
 tagsRouter.get('/', async (req, res) => {
@@ -23,6 +28,7 @@ tagsRouter.get('/', async (req, res) => {
     category: query.category,
     limit: query.limit,
     publicOnly: true,
+    nsfwAllowed: canSeeNsfw(req),
   });
 
   res.json({ data: rows.map(publicTag) });
@@ -30,7 +36,7 @@ tagsRouter.get('/', async (req, res) => {
 
 tagsRouter.get('/popular', async (req, res) => {
   const limit = z.coerce.number().int().min(1).max(100).default(20).parse(req.query['limit']);
-  const rows = await popularTags(limit);
+  const rows = await popularTags(limit, canSeeNsfw(req));
   res.json({ data: rows.map(publicTag) });
 });
 
@@ -41,7 +47,12 @@ tagsRouter.get('/suggest', async (req, res) => {
     return;
   }
 
-  const rows = await listTags({ q: query.q, limit: query.limit, publicOnly: true });
+  const rows = await listTags({
+    q: query.q,
+    limit: query.limit,
+    publicOnly: true,
+    nsfwAllowed: canSeeNsfw(req),
+  });
   res.json({ data: rows.map(publicTag) });
 });
 
@@ -50,6 +61,6 @@ tagsRouter.get('/:slug', async (req, res) => {
   const slug = Array.isArray(raw) ? raw[0] : raw;
   if (!slug) throw new AppError('NOT_FOUND');
 
-  const tag = await getTagBySlug(slug);
+  const tag = await getTagBySlug(slug, true, canSeeNsfw(req));
   res.json({ tag: publicTag(tag) });
 });

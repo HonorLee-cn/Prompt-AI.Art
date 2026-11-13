@@ -285,3 +285,48 @@ describe('public tag visibility', () => {
     expect(adminTags.body.data[0].usageCount).toBe(1);
   });
 });
+
+describe('NSFW public tag gate', () => {
+  it('hides NSFW-only tags and suggestions until NSFW preference is enabled', async () => {
+    const author = await registerUser({ username: 'nsfw-tag-author' });
+    const admin = await adminSession();
+
+    const created = await createPrompt(author.agent, author.csrf, {
+      title: 'Adult only',
+      promptZh: '成人内容测试',
+      tags: ['adult-only'],
+      nsfwLevel: 2,
+    }).expect(201);
+    await makePublic(author, admin, created.body.prompt.id);
+
+    const anonymousTags = await createAgent().get('/api/v1/tags').expect(200);
+    expect(anonymousTags.body.data.some((tag: { slug: string }) => tag.slug === 'adult-only')).toBe(
+      false,
+    );
+
+    await createAgent().get('/api/v1/tags/adult-only').expect(404);
+
+    const anonymousSearch = await createAgent()
+      .get(`/api/v1/search/suggest?q=${encodeURIComponent('adult')}`)
+      .expect(200);
+    expect(anonymousSearch.body.tags).toHaveLength(0);
+    expect(anonymousSearch.body.prompts).toHaveLength(0);
+
+    await author.agent
+      .patch('/api/v1/me')
+      .set('x-csrf-token', author.csrf)
+      .send({ nsfwPref: true })
+      .expect(200);
+
+    const enabledTags = await author.agent.get('/api/v1/tags').expect(200);
+    const adult = enabledTags.body.data.find((tag: { slug: string }) => tag.slug === 'adult-only');
+    expect(adult.usageCount).toBe(1);
+    await author.agent.get('/api/v1/tags/adult-only').expect(200);
+
+    const enabledSearch = await author.agent
+      .get(`/api/v1/search/suggest?q=${encodeURIComponent('adult')}`)
+      .expect(200);
+    expect(enabledSearch.body.tags.length).toBeGreaterThan(0);
+    expect(enabledSearch.body.prompts.length).toBeGreaterThan(0);
+  });
+});
