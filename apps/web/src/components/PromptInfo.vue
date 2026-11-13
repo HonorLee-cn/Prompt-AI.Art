@@ -124,7 +124,14 @@ async function copyText(value: string | null | undefined): Promise<void> {
       </button>
     </div>
 
-    <div class="mt-4 space-y-5" :class="modal ? 'min-h-0 flex-1 overflow-y-auto pr-1' : ''">
+    <div
+      class="mt-4 space-y-5"
+      :class="
+        modal
+          ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 [contain:paint] [scrollbar-gutter:stable]'
+          : ''
+      "
+    >
       <section v-if="activeText" class="space-y-2">
         <div class="flex items-center justify-between">
           <h2 class="text-xs uppercase tracking-[0.2em] text-neutral-500">

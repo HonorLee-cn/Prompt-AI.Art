@@ -53,13 +53,13 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <div
-      class="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 p-2 backdrop-blur-xl sm:p-6"
+      class="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-2 sm:p-6"
       @click.self="emit('close')"
       @touchstart.passive="onTouchStart"
       @touchend.passive="onTouchEnd"
     >
       <div
-        class="flex h-[94vh] max-h-[94vh] w-full max-w-[1500px] flex-col overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-br from-white/[0.09] via-neutral-900/70 to-neutral-950/80 shadow-[0_30px_120px_rgba(0,0,0,0.65)] ring-1 ring-white/10 backdrop-blur-2xl"
+        class="flex h-[94vh] max-h-[94vh] w-full max-w-[1500px] flex-col overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-br from-neutral-900/95 via-neutral-950/95 to-black/95 shadow-[0_30px_120px_rgba(0,0,0,0.65)] ring-1 ring-white/10"
         @click.stop
       >
         <div
