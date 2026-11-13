@@ -160,12 +160,13 @@ function draw(): void {
   if (!ctx) return;
   ctx.clearRect(0, 0, width, height);
 
-  const columns = Math.ceil(width / SPACING) + 2;
+  const columns = Math.ceil(width / SPACING) + 3;
   const rows = Math.ceil(height / SPACING) + 2;
 
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
-      const baseX = column * SPACING - SPACING;
+      const stagger = row % 2 === 1 ? SPACING / 2 : 0;
+      const baseX = column * SPACING - SPACING + stagger;
       const baseY = row * SPACING - SPACING;
       const nx = baseX / width;
       const ny = baseY / height;
