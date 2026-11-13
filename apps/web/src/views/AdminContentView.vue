@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AdminLayout from '../components/AdminLayout.vue';
 import AdminPromptDialog from '../components/AdminPromptDialog.vue';
 import { adminApi } from '../lib/api';
@@ -7,6 +7,8 @@ import type { Prompt } from '../types';
 
 const q = ref('');
 const status = ref('');
+const statusOpen = ref(false);
+const statusRef = ref<HTMLElement | null>(null);
 const items = ref<Prompt[]>([]);
 const nextCursor = ref<string | null>(null);
 const pageIndex = ref(0);
@@ -15,6 +17,20 @@ const loading = ref(false);
 const selectedPrompt = ref<Prompt | null>(null);
 const dialogOpen = ref(false);
 let timer: number | undefined;
+
+const statusOptions = [
+  { value: '', label: '全部（未删除）' },
+  { value: 'pending', label: '待审核' },
+  { value: 'public', label: '已公开' },
+  { value: 'private', label: '私有' },
+  { value: 'blocked', label: '已下架' },
+  { value: 'deleted', label: '已删除' },
+  { value: 'all', label: '全部（含删除）' },
+];
+
+const statusFilterLabel = computed(
+  () => statusOptions.find((option) => option.value === status.value)?.label ?? '全部',
+);
 
 function statusLabel(prompt: Prompt): string {
   if (prompt.deletedAt) return '已删除';
@@ -73,7 +89,27 @@ function openPrompt(prompt: Prompt): void {
   dialogOpen.value = true;
 }
 
-onMounted(() => void resetPage());
+function setStatus(value: string): void {
+  status.value = value;
+  statusOpen.value = false;
+}
+
+function onDocumentPointerDown(event: PointerEvent): void {
+  if (!statusOpen.value) return;
+  const target = event.target;
+  if (target instanceof Node && statusRef.value?.contains(target)) return;
+  statusOpen.value = false;
+}
+
+function onDocumentKeyDown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') statusOpen.value = false;
+}
+
+onMounted(() => {
+  void resetPage();
+  document.addEventListener('pointerdown', onDocumentPointerDown);
+  document.addEventListener('keydown', onDocumentKeyDown);
+});
 
 watch(q, () => {
   window.clearTimeout(timer);
@@ -82,7 +118,11 @@ watch(q, () => {
 
 watch(status, () => void resetPage());
 
-onBeforeUnmount(() => window.clearTimeout(timer));
+onBeforeUnmount(() => {
+  window.clearTimeout(timer);
+  document.removeEventListener('pointerdown', onDocumentPointerDown);
+  document.removeEventListener('keydown', onDocumentKeyDown);
+});
 </script>
 
 <template>
@@ -92,20 +132,71 @@ onBeforeUnmount(() => window.clearTimeout(timer));
         v-model="q"
         type="search"
         placeholder="搜索标题、标签、作者…"
-        class="flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+        class="h-[42px] flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
       />
-      <select
-        v-model="status"
-        class="rounded-xl border border-white/10 bg-neutral-900 px-3 py-2.5 text-sm text-neutral-300"
-      >
-        <option value="">全部（未删除）</option>
-        <option value="pending">待审核</option>
-        <option value="public">已公开</option>
-        <option value="private">私有</option>
-        <option value="blocked">已下架</option>
-        <option value="deleted">已删除</option>
-        <option value="all">全部（含删除）</option>
-      </select>
+
+      <div ref="statusRef" class="relative">
+        <button
+          type="button"
+          class="flex h-[42px] min-w-[10rem] items-center justify-between gap-3 rounded-xl border border-white/10 bg-neutral-900/80 px-3 text-sm text-neutral-300 outline-none transition hover:border-white/20 hover:text-white focus-visible:border-sky-400/60"
+          aria-haspopup="listbox"
+          :aria-expanded="statusOpen"
+          @click="statusOpen = !statusOpen"
+        >
+          <span>{{ statusFilterLabel }}</span>
+          <svg
+            viewBox="0 0 24 24"
+            class="h-3.5 w-3.5 shrink-0 text-neutral-500 transition-transform duration-200"
+            :class="statusOpen ? 'rotate-180 text-sky-300' : ''"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+
+        <Transition name="admin-pop">
+          <div
+            v-if="statusOpen"
+            class="absolute right-0 z-40 mt-2 w-48 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 p-1.5 shadow-2xl backdrop-blur"
+            role="listbox"
+          >
+            <button
+              v-for="option in statusOptions"
+              :key="option.value"
+              type="button"
+              class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition"
+              :class="
+                status === option.value
+                  ? 'bg-sky-400/10 text-sky-100'
+                  : 'text-neutral-400 hover:bg-white/5 hover:text-neutral-200'
+              "
+              role="option"
+              :aria-selected="status === option.value"
+              @click="setStatus(option.value)"
+            >
+              <span>{{ option.label }}</span>
+              <svg
+                v-if="status === option.value"
+                viewBox="0 0 24 24"
+                class="h-4 w-4 text-sky-300"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m5 12 4 4L19 6" />
+              </svg>
+            </button>
+          </div>
+        </Transition>
+      </div>
     </div>
 
     <div class="mt-4">
@@ -203,3 +294,18 @@ onBeforeUnmount(() => window.clearTimeout(timer));
     />
   </AdminLayout>
 </template>
+
+<style scoped>
+.admin-pop-enter-active,
+.admin-pop-leave-active {
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+.admin-pop-enter-from,
+.admin-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+}
+</style>
