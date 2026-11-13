@@ -14,7 +14,13 @@ const document = generator.generateDocument({
     description: 'Prompt collection, review and reuse API.',
   },
   servers: [{ url: config.API_URL }],
-  tags: [{ name: 'system', description: 'Health and readiness' }],
+  tags: [
+    { name: 'system', description: 'Health and readiness' },
+    { name: 'auth', description: 'Registration, login, email verification and password reset' },
+    { name: 'me', description: 'Current user profile and preferences' },
+    { name: 'api-keys', description: 'API keys for the Chrome extension and ComfyUI node' },
+    { name: 'admin', description: 'Admin-only endpoints' },
+  ],
 });
 
 const outDir = path.resolve(config.workspaceRoot, 'packages/contracts');

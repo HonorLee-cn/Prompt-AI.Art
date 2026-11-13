@@ -4,6 +4,8 @@ import { loadEnv } from './load-env';
 
 const workspaceRoot = loadEnv();
 
+const boolFromEnv = z.enum(['true', 'false']).transform((value) => value === 'true');
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -17,6 +19,16 @@ const envSchema = z
     MAIL_TRANSPORT: z.enum(['file', 'smtp']).default('file'),
     MAIL_FROM: z.string().default('Prompt-AI.ART <no-reply@prompt-ai.art>'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+    RATE_LIMIT_ENABLED: boolFromEnv.default('true'),
+    CAPTCHA_ENABLED: boolFromEnv.default('false'),
+    TURNSTILE_SECRET: z.string().min(1).optional(),
+    SMTP_HOST: z.string().min(1).optional(),
+    SMTP_PORT: z.coerce.number().int().positive().max(65535).default(587),
+    SMTP_SECURE: boolFromEnv.default('false'),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASS: z.string().optional(),
+    SEED_ADMIN_EMAIL: z.string().email().optional(),
+    SEED_ADMIN_PASSWORD: z.string().min(8).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.NODE_ENV === 'production' && value.SESSION_SECRET.includes('dev-only')) {
@@ -24,6 +36,27 @@ const envSchema = z
         code: z.ZodIssueCode.custom,
         path: ['SESSION_SECRET'],
         message: 'SESSION_SECRET must be replaced in production',
+      });
+    }
+    if (value.CAPTCHA_ENABLED && !value.TURNSTILE_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['TURNSTILE_SECRET'],
+        message: 'TURNSTILE_SECRET is required when CAPTCHA_ENABLED=true',
+      });
+    }
+    if (value.MAIL_TRANSPORT === 'smtp' && !value.SMTP_HOST) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SMTP_HOST'],
+        message: 'SMTP_HOST is required when MAIL_TRANSPORT=smtp',
+      });
+    }
+    if (Boolean(value.SEED_ADMIN_EMAIL) !== Boolean(value.SEED_ADMIN_PASSWORD)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SEED_ADMIN_EMAIL'],
+        message: 'SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD must be provided together',
       });
     }
   });
@@ -53,5 +86,19 @@ export const config = {
   corsOrigins: raw.CORS_ORIGINS.split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
+  rateLimitEnabled: raw.RATE_LIMIT_ENABLED,
+  captchaEnabled: raw.CAPTCHA_ENABLED,
+  turnstileSecret: raw.TURNSTILE_SECRET,
+  smtp: {
+    host: raw.SMTP_HOST,
+    port: raw.SMTP_PORT,
+    secure: raw.SMTP_SECURE,
+    user: raw.SMTP_USER,
+    pass: raw.SMTP_PASS,
+  },
+  seedAdmin: {
+    email: raw.SEED_ADMIN_EMAIL,
+    password: raw.SEED_ADMIN_PASSWORD,
+  },
   version: process.env['npm_package_version'] ?? '0.0.0',
 };

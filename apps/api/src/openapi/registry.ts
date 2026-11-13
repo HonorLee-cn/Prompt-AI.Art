@@ -11,6 +11,12 @@ registry.registerComponent('securitySchemes', 'bearerAuth', {
   bearerFormat: 'API Key',
 });
 
+registry.registerComponent('securitySchemes', 'cookieAuth', {
+  type: 'apiKey',
+  in: 'cookie',
+  name: 'pa_session',
+});
+
 const healthResponse = z.object({
   ok: z.boolean(),
   name: z.string(),
@@ -29,8 +35,93 @@ const errorResponse = z.object({
   }),
 });
 
+const publicUser = z.object({
+  id: z.string().uuid(),
+  username: z.string(),
+  nickname: z.string().nullable(),
+  email: z.string().email(),
+  role: z.enum(['user', 'admin', 'system']),
+  avatarMediaId: z.string().uuid().nullable(),
+  website: z.string().nullable(),
+  bio: z.string().nullable(),
+  locale: z.string(),
+  nsfwPref: z.boolean(),
+  emailVerified: z.boolean(),
+  createdAt: z.string(),
+});
+
+const apiKey = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  keyPrefix: z.string(),
+  last4: z.string(),
+  scopes: z.array(z.string()),
+  lastUsedAt: z.string().nullable(),
+  expiresAt: z.string().nullable(),
+  revokedAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+const authResponse = z.object({
+  user: publicUser,
+  authKind: z.literal('session'),
+});
+
+const meResponse = z.object({
+  user: publicUser,
+  authKind: z.enum(['session', 'apiKey']),
+  scopes: z.array(z.string()),
+});
+
+const registerRequest = z.object({
+  username: z.string().min(3).max(32),
+  email: z.string().email(),
+  password: z.string().min(8).max(128),
+  nickname: z.string().max(50).optional(),
+  locale: z.enum(['zh-CN', 'en']).optional(),
+});
+
+const loginRequest = z.object({
+  identifier: z.string().min(1).max(254),
+  password: z.string().min(1).max(128),
+});
+
+const forgotRequest = z.object({ email: z.string().email() });
+const resetRequest = z.object({ token: z.string(), password: z.string().min(8).max(128) });
+const verifyRequest = z.object({ token: z.string() });
+
+const updateMeRequest = z.object({
+  nickname: z.string().max(50).nullable().optional(),
+  website: z.string().nullable().optional(),
+  bio: z.string().max(500).nullable().optional(),
+  locale: z.enum(['zh-CN', 'en']).optional(),
+  nsfwPref: z.boolean().optional(),
+});
+
+const changePasswordRequest = z.object({
+  currentPassword: z.string(),
+  newPassword: z.string().min(8).max(128),
+});
+
+const createApiKeyRequest = z.object({
+  name: z.string().min(1).max(50),
+  expiresInDays: z.number().int().min(1).max(3650).nullable().optional(),
+});
+
+const createApiKeyResponse = z.object({
+  key: z.string(),
+  apiKey,
+});
+
+const okResponse = z.object({ ok: z.boolean() });
+const verifiedResponse = z.object({ verified: z.boolean() });
+
 registry.register('Health', healthResponse);
 registry.register('ErrorResponse', errorResponse);
+registry.register('PublicUser', publicUser);
+registry.register('ApiKey', apiKey);
+registry.register('AuthResponse', authResponse);
+registry.register('MeResponse', meResponse);
 
 registry.registerPath({
   method: 'get',
@@ -61,6 +152,302 @@ registry.registerPath({
     },
     500: {
       description: 'Database unreachable',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/register',
+  tags: ['auth'],
+  summary: 'Register a user (email verification is optional, not blocking)',
+  request: {
+    body: {
+      required: true,
+      content: { 'application/json': { schema: registerRequest } },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Registered and logged in',
+      content: { 'application/json': { schema: authResponse } },
+    },
+    409: {
+      description: 'Email or username already registered',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+    422: {
+      description: 'Validation failed',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/login',
+  tags: ['auth'],
+  summary: 'Login with username or email',
+  request: {
+    body: {
+      required: true,
+      content: { 'application/json': { schema: loginRequest } },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Logged in',
+      content: { 'application/json': { schema: authResponse } },
+    },
+    401: {
+      description: 'Invalid credentials',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/logout',
+  tags: ['auth'],
+  summary: 'Logout (session only)',
+  security: [{ cookieAuth: [] }],
+  responses: {
+    204: { description: 'Logged out' },
+    403: {
+      description: 'Missing CSRF token or API key used',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/auth/me',
+  tags: ['auth'],
+  summary: 'Current user (session or API key)',
+  security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Current user',
+      content: { 'application/json': { schema: meResponse } },
+    },
+    401: {
+      description: 'Not authenticated',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/password/forgot',
+  tags: ['auth'],
+  summary: 'Request a password reset email',
+  request: {
+    body: {
+      required: true,
+      content: { 'application/json': { schema: forgotRequest } },
+    },
+  },
+  responses: { 202: { description: 'Accepted (never reveals account existence)' } },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/password/reset',
+  tags: ['auth'],
+  summary: 'Reset password with an email token',
+  request: {
+    body: {
+      required: true,
+      content: { 'application/json': { schema: resetRequest } },
+    },
+  },
+  responses: {
+    204: { description: 'Password updated; sessions and API keys revoked' },
+    422: {
+      description: 'Invalid or expired token',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/email/verify/request',
+  tags: ['auth'],
+  summary: 'Send (or resend) a verification email',
+  security: [{ cookieAuth: [] }],
+  responses: {
+    202: {
+      description: 'Verification email sent',
+      content: { 'application/json': { schema: okResponse } },
+    },
+    200: {
+      description: 'Already verified',
+      content: { 'application/json': { schema: verifiedResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/auth/email/verify',
+  tags: ['auth'],
+  summary: 'Verify email with a token',
+  request: {
+    body: {
+      required: true,
+      content: { 'application/json': { schema: verifyRequest } },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Email verified',
+      content: { 'application/json': { schema: verifiedResponse } },
+    },
+    422: {
+      description: 'Invalid or expired token',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/me',
+  tags: ['me'],
+  summary: 'Current user profile',
+  security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Current user',
+      content: { 'application/json': { schema: meResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/v1/me',
+  tags: ['me'],
+  summary: 'Update profile and preferences (session only)',
+  security: [{ cookieAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: { 'application/json': { schema: updateMeRequest } },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Updated user',
+      content: { 'application/json': { schema: z.object({ user: publicUser }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/me/password',
+  tags: ['me'],
+  summary: 'Change password (revokes other sessions and API keys)',
+  security: [{ cookieAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: { 'application/json': { schema: changePasswordRequest } },
+    },
+  },
+  responses: { 204: { description: 'Password changed' } },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/me/api-keys',
+  tags: ['api-keys'],
+  summary: 'List API keys (secrets are never returned)',
+  security: [{ cookieAuth: [] }],
+  responses: {
+    200: {
+      description: 'API keys',
+      content: {
+        'application/json': {
+          schema: z.object({ data: z.array(apiKey) }),
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/me/api-keys',
+  tags: ['api-keys'],
+  summary: 'Create an API key (plaintext returned once)',
+  security: [{ cookieAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: { 'application/json': { schema: createApiKeyRequest } },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Created',
+      content: { 'application/json': { schema: createApiKeyResponse } },
+    },
+    403: {
+      description: 'Active key limit reached',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/me/api-keys/{id}/rotate',
+  tags: ['api-keys'],
+  summary: 'Rotate an API key (old secret invalid immediately)',
+  security: [{ cookieAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+  },
+  responses: {
+    200: {
+      description: 'Rotated',
+      content: { 'application/json': { schema: createApiKeyResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/v1/me/api-keys/{id}',
+  tags: ['api-keys'],
+  summary: 'Revoke an API key',
+  security: [{ cookieAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+  },
+  responses: { 204: { description: 'Revoked' } },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/admin/ping',
+  tags: ['admin'],
+  summary: 'Admin guard probe (session + admin role only)',
+  security: [{ cookieAuth: [] }],
+  responses: {
+    200: {
+      description: 'Admin access granted',
+      content: { 'application/json': { schema: okResponse } },
+    },
+    403: {
+      description: 'Not an admin session',
       content: { 'application/json': { schema: errorResponse } },
     },
   },

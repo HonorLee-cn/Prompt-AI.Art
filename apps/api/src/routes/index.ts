@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { API_PREFIX, SITE } from '@promptai/shared';
+import { authRouter, meRouter } from '../auth/routes';
+import { adminRouter } from './admin';
 
 export const apiRouter = Router();
 
@@ -10,3 +12,7 @@ apiRouter.get('/', (_req, res) => {
     version: 'v1',
   });
 });
+
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/me', meRouter);
+apiRouter.use('/admin', adminRouter);
