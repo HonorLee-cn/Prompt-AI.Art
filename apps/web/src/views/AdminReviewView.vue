@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import AdminLayout from '../components/AdminLayout.vue';
-import AdminPromptEditor from '../components/AdminPromptEditor.vue';
+import AdminPromptDialog from '../components/AdminPromptDialog.vue';
 import { adminApi } from '../lib/api';
 import { useAdminStore } from '../stores/admin';
 import type { AdminReport, Prompt } from '../types';
@@ -10,11 +10,10 @@ const admin = useAdminStore();
 const tab = ref<'pending' | 'reports'>('pending');
 const pending = ref<Prompt[]>([]);
 const reports = ref<AdminReport[]>([]);
-const selectedId = ref<string | null>(null);
+const selectedPrompt = ref<Prompt | null>(null);
+const dialogOpen = ref(false);
 const loading = ref(true);
 const reportMessage = ref('');
-
-const selected = computed(() => pending.value.find((item) => item.id === selectedId.value) ?? null);
 
 const reasonLabel: Record<string, string> = {
   copyright: '版权',
@@ -29,8 +28,12 @@ async function load(): Promise<void> {
     const queue = await adminApi.queue();
     pending.value = queue.pending;
     reports.value = queue.reports;
-    if (!selectedId.value || !pending.value.some((item) => item.id === selectedId.value)) {
-      selectedId.value = pending.value[0]?.id ?? null;
+    if (
+      selectedPrompt.value &&
+      !pending.value.some((item) => item.id === selectedPrompt.value?.id)
+    ) {
+      selectedPrompt.value = null;
+      dialogOpen.value = false;
     }
     await admin.refresh();
   } finally {
@@ -38,13 +41,10 @@ async function load(): Promise<void> {
   }
 }
 
-async function onUpdated(prompt: Prompt): Promise<void> {
+async function onUpdated(_prompt: Prompt): Promise<void> {
+  dialogOpen.value = false;
+  selectedPrompt.value = null;
   await load();
-  if (prompt.review?.status !== 'pending') {
-    selectedId.value = pending.value[0]?.id ?? null;
-  } else {
-    selectedId.value = prompt.id;
-  }
 }
 
 async function resolve(report: AdminReport, action: 'resolve' | 'dismiss'): Promise<void> {
@@ -60,14 +60,16 @@ async function resolve(report: AdminReport, action: 'resolve' | 'dismiss'): Prom
 async function viewReportPrompt(report: AdminReport): Promise<void> {
   try {
     const response = await adminApi.prompt(report.promptId);
-    selectedId.value = response.prompt.id;
-    if (!pending.value.some((item) => item.id === response.prompt.id)) {
-      pending.value = [response.prompt, ...pending.value];
-    }
-    tab.value = 'pending';
+    selectedPrompt.value = response.prompt;
+    dialogOpen.value = true;
   } catch {
     reportMessage.value = '内容不存在';
   }
+}
+
+function openPrompt(prompt: Prompt): void {
+  selectedPrompt.value = prompt;
+  dialogOpen.value = true;
 }
 
 onMounted(() => void load());
@@ -115,11 +117,11 @@ onMounted(() => void load());
 
     <div v-if="loading" class="mt-4 h-64 animate-pulse rounded-2xl bg-white/[0.03]" />
 
-    <div v-else-if="tab === 'pending'" class="mt-4 grid gap-5 lg:grid-cols-[19rem_minmax(0,1fr)]">
-      <div class="space-y-2">
+    <div v-else-if="tab === 'pending'" class="mt-4">
+      <div class="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
         <div
           v-if="pending.length === 0"
-          class="rounded-2xl border border-white/10 p-8 text-center text-sm text-neutral-500"
+          class="p-12 text-center text-sm text-neutral-500"
         >
           待审核队列为空
         </div>
@@ -128,53 +130,38 @@ onMounted(() => void load());
           v-for="item in pending"
           :key="item.id"
           type="button"
-          class="flex w-full gap-3 rounded-2xl border p-2 text-left transition"
-          :class="
-            selectedId === item.id
-              ? 'border-sky-400/50 bg-sky-500/10'
-              : 'border-white/10 bg-white/[0.02] hover:border-white/20'
-          "
-          @click="selectedId = item.id"
+          class="flex w-full items-center gap-4 border-b border-white/5 px-4 py-3 text-left transition last:border-b-0 hover:bg-white/[0.03]"
+          @click="openPrompt(item)"
         >
           <img
             v-if="item.media[0]"
             :src="item.media[0].variants['s'] ?? item.media[0].url"
             alt=""
-            class="h-16 w-16 shrink-0 rounded-xl object-cover"
+            class="h-14 w-14 shrink-0 rounded-xl object-cover"
           />
           <div
             v-else
-            class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white/5 text-xs text-neutral-600"
+            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white/5 text-xs text-neutral-600"
           >
             无图
           </div>
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <p class="truncate text-sm text-neutral-200">
               {{ item.title || item.promptZh || '未命名' }}
             </p>
             <p class="mt-1 truncate text-xs text-neutral-500">
-              {{ item.author.nickname || item.author.username }}
+              {{ item.author.nickname || item.author.username }} ·
+              {{ new Date(item.createdAt).toLocaleString() }}
             </p>
-            <p class="mt-1 text-[11px] text-neutral-600">
-              {{ item.tags.map((tag) => tag.nameZh).join(' / ') }}
+            <p class="mt-1 truncate text-[11px] text-neutral-600">
+              {{ item.tags.map((tag) => tag.nameZh).join(' / ') || '无标签' }}
             </p>
           </div>
+          <span class="shrink-0 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] text-amber-200">
+            待审核
+          </span>
+          <span class="shrink-0 text-xs text-sky-300">处理 →</span>
         </button>
-      </div>
-
-      <div>
-        <AdminPromptEditor
-          v-if="selected"
-          :key="selected.id"
-          :prompt="selected"
-          @updated="onUpdated"
-        />
-        <div
-          v-else
-          class="rounded-2xl border border-white/10 p-10 text-center text-sm text-neutral-500"
-        >
-          选择左侧待审核内容
-        </div>
       </div>
     </div>
 
@@ -229,5 +216,13 @@ onMounted(() => void load());
         </div>
       </article>
     </div>
+
+    <AdminPromptDialog
+      :open="dialogOpen"
+      :prompt="selectedPrompt"
+      title="审核内容"
+      @close="dialogOpen = false"
+      @updated="onUpdated"
+    />
   </AdminLayout>
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AdminLayout from '../components/AdminLayout.vue';
-import AdminPromptEditor from '../components/AdminPromptEditor.vue';
+import AdminPromptDialog from '../components/AdminPromptDialog.vue';
 import { adminApi } from '../lib/api';
 import type { Prompt } from '../types';
 
@@ -10,10 +10,9 @@ const status = ref('');
 const items = ref<Prompt[]>([]);
 const cursor = ref<string | null>(null);
 const loading = ref(false);
-const selectedId = ref<string | null>(null);
+const selectedPrompt = ref<Prompt | null>(null);
+const dialogOpen = ref(false);
 let timer: number | undefined;
-
-const selected = computed(() => items.value.find((item) => item.id === selectedId.value) ?? null);
 
 function statusLabel(prompt: Prompt): string {
   if (prompt.deletedAt) return '已删除';
@@ -36,19 +35,20 @@ async function load(reset = true): Promise<void> {
     });
     items.value = reset ? page.data : [...items.value, ...page.data];
     cursor.value = page.nextCursor;
-    if (!selectedId.value || !items.value.some((item) => item.id === selectedId.value)) {
-      selectedId.value = items.value[0]?.id ?? null;
-    }
   } finally {
     loading.value = false;
   }
 }
 
-async function onUpdated(prompt: Prompt): Promise<void> {
+async function onUpdated(_prompt: Prompt): Promise<void> {
+  dialogOpen.value = false;
+  selectedPrompt.value = null;
   await load(true);
-  selectedId.value = items.value.some((item) => item.id === prompt.id)
-    ? prompt.id
-    : (items.value[0]?.id ?? null);
+}
+
+function openPrompt(prompt: Prompt): void {
+  selectedPrompt.value = prompt;
+  dialogOpen.value = true;
 }
 
 onMounted(() => void load(true));
@@ -86,15 +86,15 @@ onBeforeUnmount(() => window.clearTimeout(timer));
       </select>
     </div>
 
-    <div class="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-      <div class="space-y-2">
+    <div class="mt-4">
+      <div class="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
         <div
           v-if="loading && items.length === 0"
-          class="h-64 animate-pulse rounded-2xl bg-white/[0.03]"
+          class="h-64 animate-pulse bg-white/[0.03]"
         />
         <div
           v-else-if="items.length === 0"
-          class="rounded-2xl border border-white/10 p-10 text-center text-sm text-neutral-500"
+          class="p-12 text-center text-sm text-neutral-500"
         >
           没有匹配内容
         </div>
@@ -103,13 +103,8 @@ onBeforeUnmount(() => window.clearTimeout(timer));
           v-for="item in items"
           :key="item.id"
           type="button"
-          class="flex w-full items-center gap-3 rounded-xl border p-2 text-left"
-          :class="
-            selectedId === item.id
-              ? 'border-sky-400/50 bg-sky-500/10'
-              : 'border-white/10 bg-white/[0.02] hover:border-white/20'
-          "
-          @click="selectedId = item.id"
+          class="flex w-full items-center gap-4 border-b border-white/5 px-4 py-3 text-left transition last:border-b-0 hover:bg-white/[0.03]"
+          @click="openPrompt(item)"
         >
           <img
             v-if="item.media[0]"
@@ -141,33 +136,27 @@ onBeforeUnmount(() => window.clearTimeout(timer));
           >
             {{ statusLabel(item) }}
           </span>
+          <span class="shrink-0 text-xs text-sky-300">处理 →</span>
         </button>
-
-        <div v-if="cursor" class="text-center">
-          <button
-            type="button"
-            class="rounded-full border border-white/10 px-4 py-2 text-sm text-neutral-300"
-            @click="load(false)"
-          >
-            加载更多
-          </button>
-        </div>
       </div>
 
-      <div>
-        <AdminPromptEditor
-          v-if="selected"
-          :key="selected.id"
-          :prompt="selected"
-          @updated="onUpdated"
-        />
-        <div
-          v-else
-          class="rounded-2xl border border-white/10 p-10 text-center text-sm text-neutral-500"
+      <div v-if="cursor" class="mt-4 text-center">
+        <button
+          type="button"
+          class="rounded-full border border-white/10 px-4 py-2 text-sm text-neutral-300"
+          @click="load(false)"
         >
-          选择左侧内容进行编辑
-        </div>
+          加载更多
+        </button>
       </div>
     </div>
+
+    <AdminPromptDialog
+      :open="dialogOpen"
+      :prompt="selectedPrompt"
+      title="编辑内容"
+      @close="dialogOpen = false"
+      @updated="onUpdated"
+    />
   </AdminLayout>
 </template>
