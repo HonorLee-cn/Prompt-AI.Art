@@ -262,7 +262,7 @@ onMounted(() => {
 <template>
   <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center gap-4">
         <div class="flex h-9 items-center rounded-full border border-white/10 bg-neutral-900/80 p-0.5" aria-label="公开状态">
           <button
             type="button"
@@ -282,8 +282,7 @@ onMounted(() => {
           </button>
         </div>
 
-        <div class="flex items-center gap-2">
-          <span class="text-[11px] uppercase tracking-[0.16em] text-neutral-500">NSFW</span>
+        <div class="flex items-center gap-2" aria-label="NSFW">
           <div class="flex h-9 items-center rounded-full border border-white/10 bg-neutral-900/80 p-0.5">
             <button
               v-for="level in ([0, 1, 2] as const)"
