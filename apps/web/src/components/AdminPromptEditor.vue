@@ -30,15 +30,6 @@ const uploading = ref(false);
 const message = ref('');
 const fileInput = ref<HTMLInputElement | null>(null);
 
-const status = computed(() => {
-  if (props.prompt.deletedAt) return '已删除';
-  if (props.prompt.review?.blockedAt) return '已下架';
-  if (props.prompt.review?.status === 'pending') return '待审核';
-  if (props.prompt.isPublic) return '已公开';
-  if (props.prompt.review?.status === 'approved') return '已隐藏';
-  return '私有';
-});
-
 const previous = computed(() => revisions.value[1]?.snapshot ?? null);
 
 function changed(field: string, value: unknown): boolean {
@@ -264,10 +255,58 @@ onMounted(() => {
 <template>
   <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <p class="text-xs text-neutral-500">当前状态</p>
-        <p class="text-sm text-neutral-200">{{ status }}</p>
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] uppercase tracking-[0.16em] text-neutral-500">NSFW</span>
+          <div class="flex h-9 items-center rounded-full border border-white/10 bg-neutral-900/80 p-0.5">
+            <button
+              v-for="level in ([0, 1, 2] as const)"
+              :key="level"
+              type="button"
+              class="h-8 rounded-full px-2.5 text-[11px] transition"
+              :class="
+                Number(form.nsfwLevel) === level
+                  ? level === 2
+                    ? 'bg-rose-500/15 text-rose-200'
+                    : level === 1
+                      ? 'bg-amber-500/15 text-amber-200'
+                      : 'bg-emerald-500/15 text-emerald-200'
+                  : 'text-neutral-500 hover:text-neutral-300'
+              "
+              @click="form.nsfwLevel = level"
+            >
+              {{ level === 0 ? 'SFW' : level === 1 ? 'Suggestive' : 'NSFW' }}
+            </button>
+          </div>
+        </div>
+
+        <label class="flex h-9 cursor-pointer items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 text-xs text-neutral-400 transition hover:border-white/20">
+          <input v-model="form.featured" type="checkbox" class="peer sr-only" />
+          <span
+            class="flex h-4 w-4 items-center justify-center rounded border transition"
+            :class="
+              form.featured
+                ? 'border-sky-400 bg-sky-500 text-neutral-950'
+                : 'border-white/20 bg-transparent text-transparent'
+            "
+          >
+            <svg
+              viewBox="0 0 24 24"
+              class="h-3 w-3"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+          </span>
+          推荐
+        </label>
       </div>
+
       <div class="flex flex-wrap gap-2 text-xs">
         <button
           v-if="!prompt.deletedAt"
@@ -381,114 +420,60 @@ onMounted(() => {
           />
         </div>
 
-        <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem]">
-          <div>
-            <label class="text-xs text-neutral-500">标签</label>
-            <div class="mt-1 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
-              <div class="flex flex-wrap items-center gap-1.5 border-b border-white/5 p-2">
-                <span
-                  v-for="name in selectedTags"
-                  :key="name"
-                  class="inline-flex items-center gap-1 rounded-full border border-sky-400/20 bg-sky-400/10 px-2 py-0.5 text-[11px] text-sky-100"
-                >
-                  #{{ name }}
-                  <button type="button" class="text-sky-300/70 hover:text-white" @click="toggleTag(name)">
-                    ×
-                  </button>
-                </span>
-                <input
-                  v-model="tagDraft"
-                  class="min-w-[9rem] flex-1 bg-transparent px-1 py-1 text-sm text-neutral-200 outline-none placeholder:text-neutral-600"
-                  placeholder="输入新标签，回车加入"
-                  @keydown.enter.prevent="addTag"
-                />
-              </div>
-
-              <div class="flex flex-wrap items-center gap-2 border-b border-white/5 px-2 py-1.5">
-                <input
-                  v-model="tagFilter"
-                  class="min-w-[8rem] flex-1 bg-transparent px-1 py-1 text-xs text-neutral-300 outline-none placeholder:text-neutral-600"
-                  placeholder="筛选标签…"
-                />
-                <button type="button" class="text-[11px] text-neutral-400 hover:text-white" @click="selectAllTags">全选</button>
-                <button type="button" class="text-[11px] text-neutral-400 hover:text-white" @click="invertTags">反选</button>
-                <button type="button" class="text-[11px] text-neutral-500 hover:text-rose-300" @click="clearTags">清空</button>
-              </div>
-
-              <div class="max-h-36 overflow-y-auto p-2">
-                <div v-if="filteredTags.length === 0" class="px-1 py-2 text-xs text-neutral-600">
-                  没有匹配标签
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                  <button
-                    v-for="tag in filteredTags"
-                    :key="tag.id"
-                    type="button"
-                    class="rounded-full border px-2.5 py-1 text-[11px] transition"
-                    :class="
-                      selectedTags.includes(tag.nameZh)
-                        ? 'border-sky-400/30 bg-sky-400/10 text-sky-100'
-                        : 'border-white/10 text-neutral-400 hover:border-white/25 hover:text-neutral-200'
-                    "
-                    @click="toggleTag(tag.nameZh)"
-                  >
-                    #{{ tag.nameZh }}
-                  </button>
-                </div>
-              </div>
+        <div>
+          <label class="text-xs text-neutral-500">标签</label>
+          <div class="mt-1 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+            <div class="flex flex-wrap items-center gap-1.5 border-b border-white/5 p-2">
+              <span
+                v-for="name in selectedTags"
+                :key="name"
+                class="inline-flex items-center gap-1 rounded-full border border-sky-400/20 bg-sky-400/10 px-2 py-0.5 text-[11px] text-sky-100"
+              >
+                #{{ name }}
+                <button type="button" class="text-sky-300/70 hover:text-white" @click="toggleTag(name)">
+                  ×
+                </button>
+              </span>
+              <input
+                v-model="tagDraft"
+                class="min-w-[9rem] flex-1 bg-transparent px-1 py-1 text-sm text-neutral-200 outline-none placeholder:text-neutral-600"
+                placeholder="输入新标签，回车加入"
+                @keydown.enter.prevent="addTag"
+              />
             </div>
-          </div>
 
-          <div class="space-y-3">
-            <div>
-              <label class="text-xs text-neutral-500">NSFW 等级</label>
-              <div class="mt-1 flex h-10 items-center rounded-xl border border-white/10 bg-neutral-900/80 p-1">
+            <div class="flex flex-wrap items-center gap-2 border-b border-white/5 px-2 py-1.5">
+              <input
+                v-model="tagFilter"
+                class="min-w-[8rem] flex-1 bg-transparent px-1 py-1 text-xs text-neutral-300 outline-none placeholder:text-neutral-600"
+                placeholder="筛选标签…"
+              />
+              <button type="button" class="text-[11px] text-neutral-400 hover:text-white" @click="selectAllTags">全选</button>
+              <button type="button" class="text-[11px] text-neutral-400 hover:text-white" @click="invertTags">反选</button>
+              <button type="button" class="text-[11px] text-neutral-500 hover:text-rose-300" @click="clearTags">清空</button>
+            </div>
+
+            <div class="max-h-36 overflow-y-auto p-2">
+              <div v-if="filteredTags.length === 0" class="px-1 py-2 text-xs text-neutral-600">
+                没有匹配标签
+              </div>
+              <div class="flex flex-wrap gap-1.5">
                 <button
-                  v-for="level in ([0, 1, 2] as const)"
-                  :key="level"
+                  v-for="tag in filteredTags"
+                  :key="tag.id"
                   type="button"
-                  class="h-8 flex-1 rounded-lg px-1 text-[11px] transition"
+                  class="rounded-full border px-2.5 py-1 text-[11px] transition"
                   :class="
-                    Number(form.nsfwLevel) === level
-                      ? level === 2
-                        ? 'bg-rose-500/15 text-rose-200'
-                        : level === 1
-                          ? 'bg-amber-500/15 text-amber-200'
-                          : 'bg-emerald-500/15 text-emerald-200'
-                      : 'text-neutral-500 hover:text-neutral-300'
+                    selectedTags.includes(tag.nameZh)
+                      ? 'border-sky-400/30 bg-sky-400/10 text-sky-100'
+                      : 'border-white/10 text-neutral-400 hover:border-white/25 hover:text-neutral-200'
                   "
-                  @click="form.nsfwLevel = level"
+                  @click="toggleTag(tag.nameZh)"
                 >
-                  {{ level === 0 ? 'SFW' : level === 1 ? 'Suggestive' : 'NSFW' }}
+                  #{{ tag.nameZh }}
                 </button>
               </div>
             </div>
-
-            <label class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-xs text-neutral-400 transition hover:border-white/20">
-              <input v-model="form.featured" type="checkbox" class="peer sr-only" />
-              <span
-                class="flex h-4 w-4 items-center justify-center rounded border transition"
-                :class="
-                  form.featured
-                    ? 'border-sky-400 bg-sky-500 text-neutral-950'
-                    : 'border-white/20 bg-transparent text-transparent'
-                "
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  class="h-3 w-3"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m5 12 4 4L19 6" />
-                </svg>
-              </span>
-              推荐到首页
-            </label>
           </div>
         </div>
 
