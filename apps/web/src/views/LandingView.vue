@@ -11,25 +11,25 @@ const links = [
   {
     index: '01',
     label: t('landing.gallery'),
-    caption: 'CURATED LIBRARY',
+    caption: 'Curated Library',
     to: localePath('/gallery'),
   },
   {
     index: '02',
     label: t('landing.reverse'),
-    caption: 'IMAGE TO PROMPT',
+    caption: 'Image To Prompt',
     to: localePath('/me/reverse'),
   },
   {
     index: '03',
     label: t('landing.chrome'),
-    caption: 'WEB COLLECTOR',
+    caption: 'Web Collector',
     to: localePath('/chrome-extension'),
   },
   {
     index: '04',
     label: t('landing.comfyui'),
-    caption: 'NODE PLUGIN',
+    caption: 'Node Plugin',
     to: localePath('/comfyui'),
   },
 ];
@@ -103,7 +103,7 @@ function toggleLanguage(): void {
             <span class="block text-lg font-medium leading-snug tracking-[0.1em] text-neutral-100 transition group-hover:text-white">
               {{ link.label }}
             </span>
-            <span class="mt-2 block font-mono text-[9px] uppercase tracking-[0.26em] text-neutral-600 transition group-hover:text-sky-300/60">
+            <span class="mt-2 block font-mono text-[9px] tracking-[0.26em] text-neutral-600 transition group-hover:text-sky-300/60">
               {{ link.caption }}
             </span>
           </span>
