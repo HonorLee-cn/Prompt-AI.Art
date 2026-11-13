@@ -13,6 +13,7 @@ export default defineConfig({
       RATE_LIMIT_ENABLED: 'false',
       CAPTCHA_ENABLED: 'false',
       MAIL_TRANSPORT: 'file',
+      UPLOAD_DIR: 'var/test-upload',
     },
   },
 });

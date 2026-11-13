@@ -3,6 +3,7 @@ import { config } from './config/env';
 import { closeDb } from './db/client';
 import { ensureDirs } from './lib/fs';
 import { logger } from './lib/logger';
+import { cleanupExpiredMedia } from './media/service';
 
 await ensureDirs([config.uploadDir, config.mailDir]);
 
@@ -13,6 +14,18 @@ const server = app.listen(config.PORT, () => {
     'api started',
   );
 });
+
+if (!config.isTest) {
+  const cleanup = () => {
+    void cleanupExpiredMedia().catch((error: unknown) => {
+      logger.error({ err: error }, 'media cleanup failed');
+    });
+  };
+
+  cleanup();
+  const timer = setInterval(cleanup, 60 * 60 * 1000);
+  timer.unref();
+}
 
 let closing = false;
 

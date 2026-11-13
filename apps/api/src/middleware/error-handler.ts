@@ -39,6 +39,23 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
 
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { name?: unknown }).name === 'MulterError'
+  ) {
+    const code = (error as { code?: unknown }).code;
+    res.status(422).json({
+      error: {
+        code: 'MEDIA_INVALID',
+        message: code === 'LIMIT_FILE_SIZE' ? 'File is too large.' : 'Invalid upload.',
+        details: typeof code === 'string' ? { code } : undefined,
+        requestId,
+      },
+    });
+    return;
+  }
+
   if (error instanceof AppError) {
     res.status(error.status).json({
       error: {

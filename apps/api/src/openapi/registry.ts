@@ -435,6 +435,115 @@ registry.registerPath({
   responses: { 204: { description: 'Revoked' } },
 });
 
+const mediaSchema = z.object({
+  id: z.string().uuid(),
+  width: z.number(),
+  height: z.number(),
+  mime: z.string(),
+  bytes: z.number(),
+  blurhash: z.string().nullable(),
+  status: z.enum(['temp', 'active', 'deleted']),
+  expiresAt: z.string().nullable(),
+  createdAt: z.string(),
+  url: z.string(),
+  variants: z.object({ s: z.string(), m: z.string(), l: z.string() }),
+  variantSizes: z.array(
+    z.object({ name: z.string(), width: z.number(), height: z.number(), bytes: z.number() }),
+  ),
+});
+
+registry.register('Media', mediaSchema);
+
+const mediaResponse = z.object({ media: mediaSchema });
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/media',
+  tags: ['media'],
+  summary: 'Upload an image (multipart/form-data, field "file")',
+  security: [{}, { cookieAuth: [] }, { bearerAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        'multipart/form-data': {
+          schema: {
+            type: 'object',
+            properties: { file: { type: 'string', format: 'binary' } },
+            required: ['file'],
+          },
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Media created (temp, 24h)',
+      content: { 'application/json': { schema: mediaResponse } },
+    },
+    403: {
+      description: 'Quota exceeded',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+    422: {
+      description: 'Invalid image',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/media/from-url',
+  tags: ['media'],
+  summary: 'Download a remote image into local upload storage (SSRF protected)',
+  security: [{}, { cookieAuth: [] }, { bearerAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': { schema: z.object({ url: z.string().url().max(2048) }) },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Media created (temp, 24h)',
+      content: { 'application/json': { schema: mediaResponse } },
+    },
+    422: {
+      description: 'Blocked URL or invalid image',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/media/{id}',
+  tags: ['media'],
+  summary: 'Fetch media by id (signed URL or owner/admin)',
+  security: [{}, { cookieAuth: [] }, { bearerAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    query: z.object({
+      exp: z.string().optional(),
+      sig: z.string().optional(),
+      v: z.enum(['orig', 's', 'm', 'l']).optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Image bytes',
+      content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } },
+    },
+    404: {
+      description: 'Not found or not authorized',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
 registry.registerPath({
   method: 'get',
   path: '/api/v1/admin/ping',

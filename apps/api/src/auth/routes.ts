@@ -1,10 +1,10 @@
 import { Router, type RequestHandler } from 'express';
-import { z } from 'zod';
 import { config } from '../config/env';
 import { AppError } from '../errors';
 import { logger } from '../lib/logger';
 import { sendMail } from '../lib/mailer';
 import { resetPasswordMail, verifyEmailMail } from '../lib/email-templates';
+import { requireUuidParam } from '../lib/params';
 import { validate } from '../lib/validate';
 import { requireAuth, requireSession } from '../middleware/auth';
 import { requireCsrf } from '../middleware/csrf';
@@ -69,13 +69,6 @@ const meHandler: RequestHandler = (req, res) => {
     scopes: auth.kind === 'apiKey' ? auth.scopes : [],
   });
 };
-
-function requireUuidParam(value: string | string[] | undefined): string {
-  if (Array.isArray(value)) throw new AppError('NOT_FOUND');
-  const parsed = z.string().uuid().safeParse(value);
-  if (!parsed.success) throw new AppError('NOT_FOUND');
-  return parsed.data;
-}
 
 export const authRouter = Router();
 export const meRouter = Router();

@@ -14,6 +14,7 @@ const envSchema = z
     API_URL: z.string().url().default('http://localhost:3000'),
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
     SESSION_SECRET: z.string().min(16).default('dev-only-change-me-please-32-chars'),
+    MEDIA_SECRET: z.string().min(16).optional(),
     CORS_ORIGINS: z.string().default('http://localhost:5173'),
     UPLOAD_DIR: z.string().default('upload'),
     MAIL_TRANSPORT: z.enum(['file', 'smtp']).default('file'),
@@ -86,6 +87,7 @@ export const config = {
   corsOrigins: raw.CORS_ORIGINS.split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
+  mediaSecret: raw.MEDIA_SECRET ?? raw.SESSION_SECRET,
   rateLimitEnabled: raw.RATE_LIMIT_ENABLED,
   captchaEnabled: raw.CAPTCHA_ENABLED,
   turnstileSecret: raw.TURNSTILE_SECRET,

@@ -957,6 +957,250 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload an image (multipart/form-data, field "file") */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Media created (temp, 24h) */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            media: {
+                                /** Format: uuid */
+                                id: string;
+                                width: number;
+                                height: number;
+                                mime: string;
+                                bytes: number;
+                                blurhash: string | null;
+                                /** @enum {string} */
+                                status: "temp" | "active" | "deleted";
+                                expiresAt: string | null;
+                                createdAt: string;
+                                url: string;
+                                variants: {
+                                    s: string;
+                                    m: string;
+                                    l: string;
+                                };
+                                variantSizes: {
+                                    name: string;
+                                    width: number;
+                                    height: number;
+                                    bytes: number;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Quota exceeded */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Invalid image */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/from-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Download a remote image into local upload storage (SSRF protected) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uri */
+                        url: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Media created (temp, 24h) */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            media: {
+                                /** Format: uuid */
+                                id: string;
+                                width: number;
+                                height: number;
+                                mime: string;
+                                bytes: number;
+                                blurhash: string | null;
+                                /** @enum {string} */
+                                status: "temp" | "active" | "deleted";
+                                expiresAt: string | null;
+                                createdAt: string;
+                                url: string;
+                                variants: {
+                                    s: string;
+                                    m: string;
+                                    l: string;
+                                };
+                                variantSizes: {
+                                    name: string;
+                                    width: number;
+                                    height: number;
+                                    bytes: number;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Blocked URL or invalid image */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch media by id (signed URL or owner/admin) */
+        get: {
+            parameters: {
+                query?: {
+                    exp?: string;
+                    sig?: string;
+                    v?: "orig" | "s" | "m" | "l";
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Image bytes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/webp": string;
+                    };
+                };
+                /** @description Not found or not authorized */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/ping": {
         parameters: {
             query?: never;
@@ -1105,6 +1349,31 @@ export interface components {
             /** @enum {string} */
             authKind: "session" | "apiKey";
             scopes: string[];
+        };
+        Media: {
+            /** Format: uuid */
+            id: string;
+            width: number;
+            height: number;
+            mime: string;
+            bytes: number;
+            blurhash: string | null;
+            /** @enum {string} */
+            status: "temp" | "active" | "deleted";
+            expiresAt: string | null;
+            createdAt: string;
+            url: string;
+            variants: {
+                s: string;
+                m: string;
+                l: string;
+            };
+            variantSizes: {
+                name: string;
+                width: number;
+                height: number;
+                bytes: number;
+            }[];
         };
     };
     responses: never;
