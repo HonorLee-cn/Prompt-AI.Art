@@ -490,7 +490,7 @@ watch(
             </button>
           </div>
 
-          <div class="flex rounded-2xl border border-white/10 p-1" aria-label="Card size">
+          <div class="flex h-11 rounded-2xl border border-white/10 p-[3px]" aria-label="Card size">
             <button
               v-for="size in (['s', 'm', 'l'] as const)"
               :key="size"
