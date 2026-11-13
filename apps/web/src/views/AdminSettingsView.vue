@@ -12,7 +12,6 @@ const aiApiKey = ref('');
 const clearAiApiKey = ref(false);
 const testing = ref(false);
 const testMessage = ref('');
-const promptTab = ref<'reverse' | 'translate'>('reverse');
 
 const form = reactive({
   siteName: 'Prompt-AI.ART',
@@ -22,8 +21,6 @@ const form = reactive({
   aiProvider: 'none' as 'none' | 'openai-compatible',
   aiBaseUrl: '',
   aiModel: '',
-  reversePrompt: '',
-  translationPrompt: '',
 });
 
 function apply(settings: AdminSettings): void {
@@ -34,8 +31,6 @@ function apply(settings: AdminSettings): void {
   form.aiProvider = settings.aiProvider;
   form.aiBaseUrl = settings.aiBaseUrl ?? '';
   form.aiModel = settings.aiModel ?? '';
-  form.reversePrompt = settings.reversePrompt ?? '';
-  form.translationPrompt = settings.translationPrompt ?? '';
   masked.value = settings.aiApiKeyMasked;
   aiApiKey.value = '';
   clearAiApiKey.value = false;
@@ -76,8 +71,6 @@ async function save(): Promise<void> {
       aiProvider: form.aiProvider,
       aiBaseUrl: form.aiBaseUrl.trim() || null,
       aiModel: form.aiModel.trim() || null,
-      reversePrompt: form.reversePrompt.trim() || null,
-      translationPrompt: form.translationPrompt.trim() || null,
       ...(aiApiKey.value ? { aiApiKey: aiApiKey.value } : {}),
       clearAiApiKey: clearAiApiKey.value,
     });
@@ -98,8 +91,6 @@ onMounted(() => void load());
     <div v-if="loading" class="h-64 animate-pulse rounded-2xl bg-white/[0.03]" />
 
     <div v-else class="space-y-5">
-      <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_27rem]">
-        <div class="space-y-5">
       <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
         <h2 class="text-sm text-neutral-200">站点</h2>
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
@@ -193,61 +184,6 @@ onMounted(() => void load());
           </div>
         </div>
       </section>
-        </div>
-
-        <aside class="space-y-4 xl:sticky xl:top-24 xl:self-start">
-          <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
-            <div class="flex items-center gap-1 rounded-xl border border-white/10 bg-neutral-900/70 p-1">
-              <button
-                type="button"
-                class="h-8 flex-1 rounded-lg text-xs transition"
-                :class="promptTab === 'reverse' ? 'bg-sky-400/10 text-sky-100' : 'text-neutral-500 hover:text-neutral-300'"
-                @click="promptTab = 'reverse'"
-              >
-                反推提示词
-              </button>
-              <button
-                type="button"
-                class="h-8 flex-1 rounded-lg text-xs transition"
-                :class="promptTab === 'translate' ? 'bg-sky-400/10 text-sky-100' : 'text-neutral-500 hover:text-neutral-300'"
-                @click="promptTab = 'translate'"
-              >
-                翻译提示词
-              </button>
-            </div>
-
-            <div v-show="promptTab === 'reverse'" class="mt-4">
-              <label class="space-y-1.5 text-xs text-neutral-500">
-                反推提示词
-                <textarea
-                  v-model="form.reversePrompt"
-                  rows="12"
-                  placeholder="留空使用系统默认反推提示词"
-                  class="w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
-                />
-              </label>
-              <p class="mt-2 text-[11px] leading-5 text-neutral-600">
-                用于图片反推；留空时使用内置默认提示词。
-              </p>
-            </div>
-
-            <div v-show="promptTab === 'translate'" class="mt-4">
-              <label class="space-y-1.5 text-xs text-neutral-500">
-                翻译提示词
-                <textarea
-                  v-model="form.translationPrompt"
-                  rows="12"
-                  placeholder="留空使用系统默认翻译提示词"
-                  class="w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
-                />
-              </label>
-              <p class="mt-2 text-[11px] leading-5 text-neutral-600">
-                用于中英文互译；留空时使用内置翻译指令。
-              </p>
-            </div>
-          </section>
-        </aside>
-      </div>
 
       <div class="flex items-center gap-3">
         <button

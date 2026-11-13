@@ -19,6 +19,8 @@ const links = [
   { path: '/admin/tags', label: '标签' },
   { path: '/admin/users', label: '用户' },
   { path: '/admin/settings', label: '设置' },
+  { path: '/admin/prompts/reverse', label: '反推提示词' },
+  { path: '/admin/prompts/translation', label: '翻译提示词' },
 ];
 
 function isActive(path: string): boolean {
