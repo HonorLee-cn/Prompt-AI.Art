@@ -48,6 +48,28 @@ const authorWebsiteLabel = computed(() => {
   }
 });
 
+const sourceLink = computed(() => {
+  const raw = props.prompt.sourceUrl?.trim();
+  let url: URL | null = null;
+  if (raw) {
+    try {
+      url = new URL(raw);
+    } catch {
+      url = null;
+    }
+  }
+  if (!url && props.prompt.sourceSite?.trim()) {
+    try {
+      url = new URL(`https://${props.prompt.sourceSite.trim()}`);
+    } catch {
+      url = null;
+    }
+  }
+  if (!url || (url.protocol !== 'http:' && url.protocol !== 'https:')) return null;
+  const host = url.hostname.replace(/^www\./, '');
+  return host ? { href: url.toString(), host } : null;
+});
+
 const published = computed(() => {
   const value = props.prompt.publishedAt ?? props.prompt.createdAt;
   try {
@@ -87,9 +109,41 @@ async function copyText(value: string | null | undefined): Promise<void> {
           <h1 class="text-xl font-semibold text-neutral-100">
             {{ prompt.title || prompt.promptZh || prompt.promptEn || t('detail.noPrompt') }}
           </h1>
-          <p class="mt-1 text-xs text-neutral-500">
-            {{ t('detail.author') }} {{ prompt.author.nickname || prompt.author.username }} ·
-            {{ published }}
+          <p
+            class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-neutral-500"
+          >
+            <span>
+              {{ t('detail.author') }}
+              {{ prompt.author.nickname || prompt.author.username }}
+            </span>
+            <template v-if="sourceLink">
+              <span class="text-neutral-700" aria-hidden="true">·</span>
+              <a
+                :href="sourceLink.href"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex max-w-[180px] items-center gap-1 text-sky-300/80 transition hover:text-sky-200"
+                :title="`${t('detail.source')}: ${sourceLink.href}`"
+                :aria-label="`${t('detail.source')}: ${sourceLink.host}`"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  class="h-3 w-3 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
+                  <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
+                </svg>
+                <span class="truncate">{{ sourceLink.host }}</span>
+              </a>
+            </template>
+            <span class="text-neutral-700" aria-hidden="true">·</span>
+            <span>{{ published }}</span>
           </p>
         </div>
         <button
