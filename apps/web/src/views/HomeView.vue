@@ -475,7 +475,7 @@ watch(
             <button
               type="button"
               class="h-9 rounded-xl px-3 text-xs transition"
-              :class="layout === 'grid' ? 'bg-white/10 text-white' : 'text-neutral-500'"
+              :class="layout === 'grid' ? 'bg-black text-white shadow-sm' : 'text-neutral-500'"
               @click="setLayout('grid')"
             >
               {{ t('home.grid') }}
@@ -483,7 +483,7 @@ watch(
             <button
               type="button"
               class="h-9 rounded-xl px-3 text-xs transition"
-              :class="layout === 'masonry' ? 'bg-white/10 text-white' : 'text-neutral-500'"
+              :class="layout === 'masonry' ? 'bg-black text-white shadow-sm' : 'text-neutral-500'"
               @click="setLayout('masonry')"
             >
               {{ t('home.masonry') }}
@@ -496,7 +496,7 @@ watch(
               :key="size"
               type="button"
               class="h-9 rounded-xl px-2.5 text-xs uppercase transition"
-              :class="cardSize === size ? 'bg-white/10 text-white' : 'text-neutral-500 hover:text-neutral-300'"
+              :class="cardSize === size ? 'bg-black text-white shadow-sm' : 'text-neutral-500 hover:text-neutral-300'"
               @click="setCardSize(size)"
             >
               {{ size }}
