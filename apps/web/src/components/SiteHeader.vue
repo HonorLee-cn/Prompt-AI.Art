@@ -65,10 +65,24 @@ async function logout(): Promise<void> {
 
         <button
           type="button"
-          class="rounded-full border border-white/10 px-3 py-1.5 text-sm text-neutral-300 transition hover:border-sky-400/50 hover:text-white"
+          class="flex h-9 items-center gap-1 rounded-full border border-white/10 px-1.5 text-[11px] text-neutral-300 transition hover:border-sky-400/50"
+          :aria-label="t('nav.language')"
+          :title="t('nav.language')"
           @click="switchLanguage"
         >
-          {{ t('nav.language') }}
+          <span
+            class="grid h-6 w-6 place-items-center rounded-full transition"
+            :class="!isEnglish ? 'bg-sky-500/20 text-sky-200' : 'text-neutral-500'"
+          >
+            中
+          </span>
+          <span class="h-3 w-px bg-white/10" />
+          <span
+            class="grid h-6 w-6 place-items-center rounded-full transition"
+            :class="isEnglish ? 'bg-sky-500/20 text-sky-200' : 'text-neutral-500'"
+          >
+            EN
+          </span>
         </button>
 
         <details v-if="auth.user" class="group relative">
