@@ -300,7 +300,7 @@ watch(
 
 <template>
   <section class="relative mx-auto w-full px-4 pb-20 pt-10 sm:px-6 lg:px-8 2xl:px-12">
-    <div class="pointer-events-none absolute inset-x-0 -top-[50px] z-0 h-[400px] overflow-hidden">
+    <div class="pointer-events-none absolute inset-x-0 -top-[50px] z-0 h-[300px] overflow-hidden">
       <div
         class="absolute inset-0"
         :style="{
@@ -311,7 +311,7 @@ watch(
         <TechDotField />
       </div>
       <div
-        class="absolute inset-0 bg-white/[0.015] backdrop-blur-[2px] backdrop-saturate-150"
+        class="absolute inset-0 bg-white/[0.015] backdrop-blur-[1px] backdrop-saturate-150"
         aria-hidden="true"
       />
     </div>
