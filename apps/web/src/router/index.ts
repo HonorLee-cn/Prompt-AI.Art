@@ -34,6 +34,38 @@ const defs: RouteDef[] = [
   { path: '/forgot', name: 'forgot', component: () => import('../views/ForgotView.vue') },
   { path: '/reset', name: 'reset', component: () => import('../views/ResetView.vue') },
   { path: '/verify', name: 'verify', component: () => import('../views/VerifyView.vue') },
+  { path: '/me', name: 'me', component: () => import('../views/MeRedirectView.vue') },
+  {
+    path: '/me/prompts',
+    name: 'me-prompts',
+    component: () => import('../views/MePromptsView.vue'),
+  },
+  {
+    path: '/me/prompts/new',
+    name: 'me-prompt-new',
+    component: () => import('../views/PromptEditorView.vue'),
+  },
+  {
+    path: '/me/prompts/:id/edit',
+    name: 'me-prompt-edit',
+    component: () => import('../views/PromptEditorView.vue'),
+    props: (route) => ({ promptId: route.params.id }),
+  },
+  {
+    path: '/me/favorites',
+    name: 'me-favorites',
+    component: () => import('../views/MeFavoritesView.vue'),
+  },
+  {
+    path: '/me/settings',
+    name: 'me-settings',
+    component: () => import('../views/MeSettingsView.vue'),
+  },
+  {
+    path: '/me/api-keys',
+    name: 'me-api-keys',
+    component: () => import('../views/MeApiKeysView.vue'),
+  },
   { path: '/admin', name: 'admin', component: () => import('../views/AdminView.vue') },
   {
     path: '/:pathMatch(.*)*',

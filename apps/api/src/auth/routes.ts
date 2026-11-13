@@ -1,5 +1,8 @@
 import { Router, type RequestHandler } from 'express';
+import { and, eq } from 'drizzle-orm';
 import { config } from '../config/env';
+import { db } from '../db/client';
+import { media } from '../db/schema';
 import { AppError } from '../errors';
 import { logger } from '../lib/logger';
 import { sendMail } from '../lib/mailer';
@@ -67,6 +70,7 @@ const meHandler: RequestHandler = (req, res) => {
     user: publicUser(auth.user),
     authKind: auth.kind,
     scopes: auth.kind === 'apiKey' ? auth.scopes : [],
+    features: { translate: config.translate.enabled },
   });
 };
 
@@ -101,7 +105,11 @@ authRouter.post(
     setSessionCookie(res, session.token);
     setCsrfCookie(res);
 
-    res.status(201).json({ user: publicUser(user), authKind: 'session' });
+    res.status(201).json({
+      user: publicUser(user),
+      authKind: 'session',
+      features: { translate: config.translate.enabled },
+    });
   },
 );
 
@@ -127,7 +135,11 @@ authRouter.post('/login', validate(loginSchema), loginRateLimit, async (req, res
   setSessionCookie(res, session.token);
   setCsrfCookie(res);
 
-  res.json({ user: publicUser(user), authKind: 'session' });
+  res.json({
+    user: publicUser(user),
+    authKind: 'session',
+    features: { translate: config.translate.enabled },
+  });
 });
 
 authRouter.post('/logout', requireAuth, requireSession, requireCsrf, async (req, res) => {
@@ -145,12 +157,37 @@ meRouter.patch('/', requireSession, requireCsrf, validate(updateMeSchema), async
   if (!auth) throw new AppError('AUTH_REQUIRED');
 
   const input = req.body as UpdateMeInput;
+
+  if (input.avatarMediaId) {
+    const [avatar] = await db
+      .select({ id: media.id })
+      .from(media)
+      .where(
+        and(
+          eq(media.id, input.avatarMediaId),
+          eq(media.ownerId, auth.user.id),
+          eq(media.kind, 'image'),
+        ),
+      )
+      .limit(1);
+
+    if (!avatar || avatar.id === undefined) {
+      throw new AppError('MEDIA_INVALID', 'Avatar must be an uploaded image.');
+    }
+
+    await db
+      .update(media)
+      .set({ status: 'active', expiresAt: null })
+      .where(eq(media.id, input.avatarMediaId));
+  }
+
   const user = await updateUserProfile(auth.user.id, {
     nickname: input.nickname,
     website: input.website === '' ? null : input.website,
     bio: input.bio,
     locale: input.locale,
     nsfwPref: input.nsfwPref,
+    avatarMediaId: input.avatarMediaId,
   });
 
   res.json({ user: publicUser(user) });

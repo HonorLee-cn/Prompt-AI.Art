@@ -1,4 +1,14 @@
-import type { MeResponse, Prompt, PromptListParams, PromptPage, Tag, User } from '../types';
+import type {
+  ApiKey,
+  FavoriteFolder,
+  MediaUpload,
+  MeResponse,
+  Prompt,
+  PromptListParams,
+  PromptPage,
+  Tag,
+  User,
+} from '../types';
 
 const BASE = '/api/v1';
 
@@ -117,14 +127,14 @@ export const api = {
   },
 
   login(identifier: string, password: string) {
-    return request<{ user: User }>('/auth/login', {
+    return request<{ user: User; features?: { translate: boolean } }>('/auth/login', {
       method: 'POST',
       body: { identifier, password },
     });
   },
 
   register(input: { username: string; email: string; password: string; nickname?: string }) {
-    return request<{ user: User }>('/auth/register', {
+    return request<{ user: User; features?: { translate: boolean } }>('/auth/register', {
       method: 'POST',
       body: input,
     });
@@ -140,8 +150,166 @@ export const api = {
     bio?: string | null;
     locale?: string;
     nsfwPref?: boolean;
+    avatarMediaId?: string | null;
   }) {
     return request<{ user: User }>('/me', { method: 'PATCH', body: input });
+  },
+
+  getMyPrompts(params: PromptListParams & { status?: string } = {}) {
+    return request<PromptPage>(
+      `/me/prompts${buildQuery({
+        cursor: params.cursor,
+        limit: params.limit ?? 24,
+        q: params.q,
+        tags: params.tags,
+        status: params.status,
+        type: params.type,
+      })}`,
+    );
+  },
+
+  createPrompt(input: Record<string, unknown>) {
+    return request<{ prompt: Prompt }>('/prompts', { method: 'POST', body: input });
+  },
+
+  updatePrompt(id: string, input: Record<string, unknown>) {
+    return request<{ prompt: Prompt }>(`/prompts/${id}`, { method: 'PATCH', body: input });
+  },
+
+  deletePrompt(id: string) {
+    return request<void>(`/prompts/${id}`, { method: 'DELETE' });
+  },
+
+  batchDeletePrompts(ids: string[]) {
+    return request<{ deleted: number }>('/me/prompts/batch-delete', {
+      method: 'POST',
+      body: { ids },
+    });
+  },
+
+  publishPrompt(id: string) {
+    return request<{ prompt: Prompt }>(`/prompts/${id}/publish`, { method: 'POST' });
+  },
+
+  unpublishPrompt(id: string) {
+    return request<{ prompt: Prompt }>(`/prompts/${id}/unpublish`, { method: 'POST' });
+  },
+
+  async uploadMedia(file: File): Promise<MediaUpload> {
+    const headers = new Headers();
+    const csrf = readCookie('pa_csrf');
+    if (csrf) headers.set('x-csrf-token', csrf);
+
+    const form = new FormData();
+    form.append('file', file);
+
+    const response = await fetch(`${BASE}/media`, {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: form,
+    });
+
+    if (!response.ok) {
+      const payload = (await response.json().catch(() => null)) as {
+        error?: { code?: string; message?: string; details?: unknown };
+      } | null;
+      throw new ApiError(
+        payload?.error?.code ?? 'INTERNAL_ERROR',
+        payload?.error?.message ?? response.statusText,
+        response.status,
+        payload?.error?.details,
+      );
+    }
+
+    const body = (await response.json()) as { media: MediaUpload };
+    return body.media;
+  },
+
+  getFavorites(params: { cursor?: string; limit?: number; folderId?: string } = {}) {
+    return request<PromptPage>(`/me/favorites${buildQuery(params)}`);
+  },
+
+  getFavoriteFolders() {
+    return request<{ data: FavoriteFolder[] }>('/me/favorite-folders');
+  },
+
+  createFolder(name: string, sort = 0) {
+    return request<{ folder: FavoriteFolder }>('/me/favorite-folders', {
+      method: 'POST',
+      body: { name, sort },
+    });
+  },
+
+  updateFolder(id: string, input: { name?: string; sort?: number }) {
+    return request<{ folder: FavoriteFolder }>(`/me/favorite-folders/${id}`, {
+      method: 'PATCH',
+      body: input,
+    });
+  },
+
+  deleteFolder(id: string) {
+    return request<void>(`/me/favorite-folders/${id}`, { method: 'DELETE' });
+  },
+
+  moveFavorite(promptId: string, folderId: string | null) {
+    return request<void>(`/me/favorites/${promptId}`, {
+      method: 'PATCH',
+      body: { folderId },
+    });
+  },
+
+  changePassword(currentPassword: string, newPassword: string) {
+    return request<void>('/me/password', {
+      method: 'POST',
+      body: { currentPassword, newPassword },
+    });
+  },
+
+  requestEmailVerification() {
+    return request<{ ok?: boolean; verified?: boolean }>('/auth/email/verify/request', {
+      method: 'POST',
+    });
+  },
+
+  exportData() {
+    return request<Record<string, unknown>>('/me/export');
+  },
+
+  requestDeletion() {
+    return request<{ deletionRequestedAt: string }>('/me/deletion', { method: 'POST' });
+  },
+
+  cancelDeletion() {
+    return request<void>('/me/deletion/cancel', { method: 'POST' });
+  },
+
+  getApiKeys() {
+    return request<{ data: ApiKey[] }>('/me/api-keys');
+  },
+
+  createApiKey(name: string, expiresInDays?: number | null) {
+    return request<{ key: string; apiKey: ApiKey }>('/me/api-keys', {
+      method: 'POST',
+      body: { name, expiresInDays: expiresInDays ?? null },
+    });
+  },
+
+  rotateApiKey(id: string) {
+    return request<{ key: string; apiKey: ApiKey }>(`/me/api-keys/${id}/rotate`, {
+      method: 'POST',
+    });
+  },
+
+  revokeApiKey(id: string) {
+    return request<void>(`/me/api-keys/${id}`, { method: 'DELETE' });
+  },
+
+  translate(text: string, from: 'zh' | 'en' | 'auto', to: 'zh' | 'en') {
+    return request<{ text: string }>('/me/translate', {
+      method: 'POST',
+      body: { text, from, to },
+    });
   },
 
   favorite(promptId: string, folderId?: string | null) {

@@ -194,6 +194,7 @@ export interface ProfilePatch {
   bio?: string | null;
   locale?: string;
   nsfwPref?: boolean;
+  avatarMediaId?: string | null;
 }
 
 export async function updateUserProfile(userId: string, patch: ProfilePatch): Promise<UserRow> {
@@ -204,6 +205,7 @@ export async function updateUserProfile(userId: string, patch: ProfilePatch): Pr
   if (patch.bio !== undefined) updates.bio = patch.bio;
   if (patch.locale !== undefined) updates.locale = patch.locale;
   if (patch.nsfwPref !== undefined) updates.nsfwPref = patch.nsfwPref;
+  if (patch.avatarMediaId !== undefined) updates.avatarMediaId = patch.avatarMediaId;
 
   const [row] = await db.update(users).set(updates).where(eq(users.id, userId)).returning();
 

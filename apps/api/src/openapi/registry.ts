@@ -47,6 +47,8 @@ const publicUser = z.object({
   locale: z.string(),
   nsfwPref: z.boolean(),
   emailVerified: z.boolean(),
+  avatarUrl: z.string().nullable(),
+  deletionRequestedAt: z.string().nullable(),
   createdAt: z.string(),
 });
 
@@ -65,12 +67,14 @@ const apiKey = z.object({
 const authResponse = z.object({
   user: publicUser,
   authKind: z.literal('session'),
+  features: z.object({ translate: z.boolean() }),
 });
 
 const meResponse = z.object({
   user: publicUser,
   authKind: z.enum(['session', 'apiKey']),
   scopes: z.array(z.string()),
+  features: z.object({ translate: z.boolean() }),
 });
 
 const registerRequest = z.object({
@@ -96,6 +100,7 @@ const updateMeRequest = z.object({
   bio: z.string().max(500).nullable().optional(),
   locale: z.enum(['zh-CN', 'en']).optional(),
   nsfwPref: z.boolean().optional(),
+  avatarMediaId: z.string().uuid().nullable().optional(),
 });
 
 const changePasswordRequest = z.object({
@@ -1042,6 +1047,121 @@ registry.registerPath({
           }),
         },
       },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/me/prompts/batch-delete',
+  tags: ['me'],
+  summary: 'Soft-delete multiple owned prompts',
+  security: [{ cookieAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.object({ ids: z.array(z.string().uuid()).min(1).max(50) }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Deleted count',
+      content: { 'application/json': { schema: z.object({ deleted: z.number() }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/v1/me/favorites/{id}',
+  tags: ['me'],
+  summary: 'Move a favorite to a folder',
+  security: [{ cookieAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.object({ folderId: z.string().uuid().nullable() }),
+        },
+      },
+    },
+  },
+  responses: { 204: { description: 'Moved' } },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/me/export',
+  tags: ['me'],
+  summary: 'Export account data as JSON',
+  security: [{ cookieAuth: [] }],
+  responses: {
+    200: {
+      description: 'Export payload',
+      content: { 'application/json': { schema: z.record(z.unknown()) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/me/deletion',
+  tags: ['me'],
+  summary: 'Request account deletion (7-day cooling-off)',
+  security: [{ cookieAuth: [] }],
+  responses: {
+    200: {
+      description: 'Deletion requested',
+      content: {
+        'application/json': { schema: z.object({ deletionRequestedAt: z.string() }) },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/me/deletion/cancel',
+  tags: ['me'],
+  summary: 'Cancel account deletion',
+  security: [{ cookieAuth: [] }],
+  responses: { 204: { description: 'Cancelled' } },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/me/translate',
+  tags: ['me'],
+  summary: 'Translate prompt text (optional OpenAI-compatible provider)',
+  security: [{ cookieAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.object({
+            text: z.string().min(1).max(5000),
+            from: z.enum(['zh', 'en', 'auto']).optional(),
+            to: z.enum(['zh', 'en']),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Translated text',
+      content: { 'application/json': { schema: z.object({ text: z.string() }) } },
+    },
+    503: {
+      description: 'Translation is not configured',
+      content: { 'application/json': { schema: errorResponse } },
     },
   },
 });

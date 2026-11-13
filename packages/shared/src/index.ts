@@ -34,6 +34,8 @@ export const ERROR_CODES = {
   REMOTE_FETCH_BLOCKED: { status: 422, message: 'Remote URL is not allowed.' },
   RATE_LIMITED: { status: 429, message: 'Too many requests.' },
   INTERNAL_ERROR: { status: 500, message: 'Something went wrong.' },
+  TRANSLATION_UNAVAILABLE: { status: 503, message: 'Translation is not configured.' },
+  TRANSLATION_FAILED: { status: 502, message: 'Translation failed.' },
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_CODES;

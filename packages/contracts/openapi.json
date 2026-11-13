@@ -172,6 +172,18 @@
           "emailVerified": {
             "type": "boolean"
           },
+          "avatarUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deletionRequestedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "createdAt": {
             "type": "string"
           }
@@ -188,6 +200,8 @@
           "locale",
           "nsfwPref",
           "emailVerified",
+          "avatarUrl",
+          "deletionRequestedAt",
           "createdAt"
         ]
       },
@@ -306,6 +320,18 @@
               "emailVerified": {
                 "type": "boolean"
               },
+              "avatarUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "deletionRequestedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "createdAt": {
                 "type": "string"
               }
@@ -322,6 +348,8 @@
               "locale",
               "nsfwPref",
               "emailVerified",
+              "avatarUrl",
+              "deletionRequestedAt",
               "createdAt"
             ]
           },
@@ -330,11 +358,23 @@
             "enum": [
               "session"
             ]
+          },
+          "features": {
+            "type": "object",
+            "properties": {
+              "translate": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "translate"
+            ]
           }
         },
         "required": [
           "user",
-          "authKind"
+          "authKind",
+          "features"
         ]
       },
       "MeResponse": {
@@ -396,6 +436,18 @@
               "emailVerified": {
                 "type": "boolean"
               },
+              "avatarUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "deletionRequestedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "createdAt": {
                 "type": "string"
               }
@@ -412,6 +464,8 @@
               "locale",
               "nsfwPref",
               "emailVerified",
+              "avatarUrl",
+              "deletionRequestedAt",
               "createdAt"
             ]
           },
@@ -427,12 +481,24 @@
             "items": {
               "type": "string"
             }
+          },
+          "features": {
+            "type": "object",
+            "properties": {
+              "translate": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "translate"
+            ]
           }
         },
         "required": [
           "user",
           "authKind",
-          "scopes"
+          "scopes",
+          "features"
         ]
       },
       "Media": {
@@ -1525,6 +1591,18 @@
                         "emailVerified": {
                           "type": "boolean"
                         },
+                        "avatarUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "deletionRequestedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "createdAt": {
                           "type": "string"
                         }
@@ -1541,6 +1619,8 @@
                         "locale",
                         "nsfwPref",
                         "emailVerified",
+                        "avatarUrl",
+                        "deletionRequestedAt",
                         "createdAt"
                       ]
                     },
@@ -1549,11 +1629,23 @@
                       "enum": [
                         "session"
                       ]
+                    },
+                    "features": {
+                      "type": "object",
+                      "properties": {
+                        "translate": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "translate"
+                      ]
                     }
                   },
                   "required": [
                     "user",
-                    "authKind"
+                    "authKind",
+                    "features"
                   ]
                 }
               }
@@ -1726,6 +1818,18 @@
                         "emailVerified": {
                           "type": "boolean"
                         },
+                        "avatarUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "deletionRequestedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "createdAt": {
                           "type": "string"
                         }
@@ -1742,6 +1846,8 @@
                         "locale",
                         "nsfwPref",
                         "emailVerified",
+                        "avatarUrl",
+                        "deletionRequestedAt",
                         "createdAt"
                       ]
                     },
@@ -1750,11 +1856,23 @@
                       "enum": [
                         "session"
                       ]
+                    },
+                    "features": {
+                      "type": "object",
+                      "properties": {
+                        "translate": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "translate"
+                      ]
                     }
                   },
                   "required": [
                     "user",
-                    "authKind"
+                    "authKind",
+                    "features"
                   ]
                 }
               }
@@ -1927,6 +2045,18 @@
                         "emailVerified": {
                           "type": "boolean"
                         },
+                        "avatarUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "deletionRequestedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "createdAt": {
                           "type": "string"
                         }
@@ -1943,6 +2073,8 @@
                         "locale",
                         "nsfwPref",
                         "emailVerified",
+                        "avatarUrl",
+                        "deletionRequestedAt",
                         "createdAt"
                       ]
                     },
@@ -1958,12 +2090,24 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "features": {
+                      "type": "object",
+                      "properties": {
+                        "translate": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "translate"
+                      ]
                     }
                   },
                   "required": [
                     "user",
                     "authKind",
-                    "scopes"
+                    "scopes",
+                    "features"
                   ]
                 }
               }
@@ -2318,6 +2462,18 @@
                         "emailVerified": {
                           "type": "boolean"
                         },
+                        "avatarUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "deletionRequestedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "createdAt": {
                           "type": "string"
                         }
@@ -2334,6 +2490,8 @@
                         "locale",
                         "nsfwPref",
                         "emailVerified",
+                        "avatarUrl",
+                        "deletionRequestedAt",
                         "createdAt"
                       ]
                     },
@@ -2349,12 +2507,24 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "features": {
+                      "type": "object",
+                      "properties": {
+                        "translate": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "translate"
+                      ]
                     }
                   },
                   "required": [
                     "user",
                     "authKind",
-                    "scopes"
+                    "scopes",
+                    "features"
                   ]
                 }
               }
@@ -2408,6 +2578,13 @@
                   },
                   "nsfwPref": {
                     "type": "boolean"
+                  },
+                  "avatarMediaId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
                   }
                 }
               }
@@ -2478,6 +2655,18 @@
                         "emailVerified": {
                           "type": "boolean"
                         },
+                        "avatarUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "deletionRequestedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "createdAt": {
                           "type": "string"
                         }
@@ -2494,6 +2683,8 @@
                         "locale",
                         "nsfwPref",
                         "emailVerified",
+                        "avatarUrl",
+                        "deletionRequestedAt",
                         "createdAt"
                       ]
                     }
@@ -7782,6 +7973,294 @@
                   "required": [
                     "tags",
                     "prompts"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/prompts/batch-delete": {
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Soft-delete multiple owned prompts",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 1,
+                    "maxItems": 50
+                  }
+                },
+                "required": [
+                  "ids"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Deleted count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "deleted"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/favorites/{id}": {
+      "patch": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Move a favorite to a folder",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "folderId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "folderId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Moved"
+          }
+        }
+      }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Export account data as JSON",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Export payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/deletion": {
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Request account deletion (7-day cooling-off)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deletion requested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deletionRequestedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "deletionRequestedAt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/deletion/cancel": {
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Cancel account deletion",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Cancelled"
+          }
+        }
+      }
+    },
+    "/api/v1/me/translate": {
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Translate prompt text (optional OpenAI-compatible provider)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 5000
+                  },
+                  "from": {
+                    "type": "string",
+                    "enum": [
+                      "zh",
+                      "en",
+                      "auto"
+                    ]
+                  },
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "zh",
+                      "en"
+                    ]
+                  }
+                },
+                "required": [
+                  "text",
+                  "to"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Translated text",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Translation is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
                   ]
                 }
               }

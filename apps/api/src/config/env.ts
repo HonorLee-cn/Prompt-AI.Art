@@ -28,6 +28,9 @@ const envSchema = z
     SMTP_SECURE: boolFromEnv.default('false'),
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
+    TRANSLATE_BASE_URL: z.string().url().optional(),
+    TRANSLATE_API_KEY: z.string().min(1).optional(),
+    TRANSLATE_MODEL: z.string().default('gpt-4o-mini'),
     SEED_ADMIN_EMAIL: z.string().email().optional(),
     SEED_ADMIN_PASSWORD: z.string().min(8).optional(),
   })
@@ -101,6 +104,12 @@ export const config = {
   seedAdmin: {
     email: raw.SEED_ADMIN_EMAIL,
     password: raw.SEED_ADMIN_PASSWORD,
+  },
+  translate: {
+    enabled: Boolean(raw.TRANSLATE_BASE_URL),
+    baseUrl: raw.TRANSLATE_BASE_URL?.replace(/\/$/, '') ?? null,
+    apiKey: raw.TRANSLATE_API_KEY ?? null,
+    model: raw.TRANSLATE_MODEL,
   },
   version: process.env['npm_package_version'] ?? '0.0.0',
 };

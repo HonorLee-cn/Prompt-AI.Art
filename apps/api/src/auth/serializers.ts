@@ -1,3 +1,4 @@
+import { mediaUrls } from '../media/signing';
 import type { ApiKeyRow, UserRow } from './service';
 
 export interface PublicUser {
@@ -7,11 +8,13 @@ export interface PublicUser {
   email: string;
   role: string;
   avatarMediaId: string | null;
+  avatarUrl: string | null;
   website: string | null;
   bio: string | null;
   locale: string;
   nsfwPref: boolean;
   emailVerified: boolean;
+  deletionRequestedAt: Date | null;
   createdAt: Date;
 }
 
@@ -23,11 +26,13 @@ export function publicUser(user: UserRow): PublicUser {
     email: user.email,
     role: user.role,
     avatarMediaId: user.avatarMediaId,
+    avatarUrl: user.avatarMediaId ? mediaUrls(user.avatarMediaId).url : null,
     website: user.website,
     bio: user.bio,
     locale: user.locale,
     nsfwPref: user.nsfwPref,
     emailVerified: Boolean(user.emailVerifiedAt),
+    deletionRequestedAt: user.deletionRequestedAt,
     createdAt: user.createdAt,
   };
 }

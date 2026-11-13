@@ -54,6 +54,7 @@ export const updateMeSchema = z
     bio: z.string().trim().max(500).nullable().optional(),
     locale: localeSchema.optional(),
     nsfwPref: z.boolean().optional(),
+    avatarMediaId: z.string().uuid().nullable().optional(),
   })
   .refine((value) => Object.values(value).some((item) => item !== undefined), {
     message: 'At least one field is required.',

@@ -521,12 +521,30 @@ export async function listUserPrompts(
     limit: number;
     status?: string;
     type?: 'image' | 'video';
+    q?: string;
+    tags?: string;
   },
 ): Promise<PromptPage> {
   const cursor = decodeDateCursor(input.cursor);
   const conditions = [eq(prompts.ownerId, userId), isNull(prompts.deletedAt)];
 
   if (input.type) conditions.push(eq(prompts.type, input.type));
+  if (input.q?.trim()) {
+    conditions.push(sql`${prompts.searchText} ilike ${`%${normalizeTagKey(input.q)}%`}`);
+  }
+  if (input.tags?.trim()) {
+    const slugs = [
+      ...new Set(
+        input.tags
+          .split(',')
+          .map((value) => tagSlug(value.trim()))
+          .filter((value) => value.length > 0),
+      ),
+    ];
+    if (slugs.length > 0) {
+      conditions.push(inArray(prompts.id, tagFilterSubquery(slugs)));
+    }
+  }
   if (input.status === 'pending') conditions.push(eq(prompts.reviewStatus, 'pending'));
   if (input.status === 'approved') conditions.push(eq(prompts.reviewStatus, 'approved'));
   if (input.status === 'public') conditions.push(eq(prompts.visibility, 'public'));
@@ -955,7 +973,11 @@ export async function listFavorites(
   }
 
   const rows = await db
-    .select({ prompt: prompts, favoritedAt: favorites.createdAt })
+    .select({
+      prompt: prompts,
+      favoritedAt: favorites.createdAt,
+      folderId: favorites.folderId,
+    })
     .from(favorites)
     .innerJoin(prompts, eq(favorites.promptId, prompts.id))
     .where(and(...conditions))
@@ -969,9 +991,13 @@ export async function listFavorites(
     pageRows.map((row) => row.prompt),
     viewerOf({ id: userId, role: 'user' }),
   );
+  const folderMap = new Map(pageRows.map((row) => [row.prompt.id, row.folderId]));
 
   return {
-    data: serialized,
+    data: serialized.map((item) => ({
+      ...item,
+      favoriteFolderId: folderMap.get(String(item['id'])) ?? null,
+    })),
     nextCursor: hasMore && last ? encodeDateCursor(last.favoritedAt, last.prompt.id) : null,
   };
 }
@@ -1036,6 +1062,38 @@ export async function deleteFolder(userId: string, folderId: string): Promise<vo
     .returning({ id: favoriteFolders.id });
 
   if (deleted.length === 0) throw new AppError('NOT_FOUND', 'Folder not found.');
+}
+
+export async function deletePrompts(actor: Actor, promptIds: string[]): Promise<number> {
+  let deleted = 0;
+  for (const promptId of [...new Set(promptIds)]) {
+    await deletePrompt(actor, promptId);
+    deleted += 1;
+  }
+  return deleted;
+}
+
+export async function moveFavorite(
+  userId: string,
+  promptId: string,
+  folderId: string | null,
+): Promise<void> {
+  if (folderId) {
+    const [folder] = await db
+      .select({ id: favoriteFolders.id })
+      .from(favoriteFolders)
+      .where(and(eq(favoriteFolders.id, folderId), eq(favoriteFolders.userId, userId)))
+      .limit(1);
+    if (!folder) throw new AppError('NOT_FOUND', 'Folder not found.');
+  }
+
+  const updated = await db
+    .update(favorites)
+    .set({ folderId })
+    .where(and(eq(favorites.userId, userId), eq(favorites.promptId, promptId)))
+    .returning({ promptId: favorites.promptId });
+
+  if (updated.length === 0) throw new AppError('NOT_FOUND', 'Favorite not found.');
 }
 
 /* ------------------------------- reports ------------------------------- */

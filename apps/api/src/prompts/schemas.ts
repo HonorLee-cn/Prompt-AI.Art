@@ -118,3 +118,11 @@ export const listQuerySchema = z.object({
 export type CreatePromptInput = z.infer<typeof createPromptSchema>;
 export type UpdatePromptInput = z.infer<typeof updatePromptSchema>;
 export type AdminEditPromptInput = z.infer<typeof adminEditPromptSchema>;
+
+export const batchDeleteSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(50),
+});
+
+export const moveFavoriteSchema = z.object({
+  folderId: z.string().uuid().nullable(),
+});

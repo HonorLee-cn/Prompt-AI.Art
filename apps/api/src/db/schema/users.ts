@@ -20,6 +20,7 @@ export const users = pgTable(
       .notNull()
       .default(500 * 1024 * 1024),
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    deletionRequestedAt: timestamp('deletion_requested_at', { withTimezone: true }),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

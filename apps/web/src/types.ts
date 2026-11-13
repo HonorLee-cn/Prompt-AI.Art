@@ -26,6 +26,7 @@ export interface PromptAuthor {
   username: string;
   nickname: string | null;
   avatarMediaId: string | null;
+  avatarUrl: string | null;
 }
 
 export interface PromptReview {
@@ -68,6 +69,7 @@ export interface Prompt {
   createdAt: string;
   updatedAt: string;
   favorited: boolean;
+  favoriteFolderId?: string | null;
   review?: PromptReview;
 }
 
@@ -84,11 +86,13 @@ export interface User {
   email: string;
   role: 'user' | 'admin' | 'system';
   avatarMediaId: string | null;
+  avatarUrl: string | null;
   website: string | null;
   bio: string | null;
   locale: string;
   nsfwPref: boolean;
   emailVerified: boolean;
+  deletionRequestedAt: string | null;
   createdAt: string;
 }
 
@@ -96,6 +100,40 @@ export interface MeResponse {
   user: User;
   authKind: 'session' | 'apiKey';
   scopes: string[];
+  features: { translate: boolean };
+}
+
+export interface MediaUpload {
+  id: string;
+  kind: string;
+  width: number;
+  height: number;
+  mime: string;
+  bytes: number;
+  blurhash: string | null;
+  status: string;
+  url: string;
+  variants: Record<string, string>;
+}
+
+export interface FavoriteFolder {
+  id: string;
+  name: string;
+  sort: number;
+  count?: number;
+  createdAt: string;
+}
+
+export interface ApiKey {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  last4: string;
+  scopes: string[];
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
 }
 
 export interface PromptListParams {

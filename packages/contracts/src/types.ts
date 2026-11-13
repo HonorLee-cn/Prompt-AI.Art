@@ -156,10 +156,15 @@ export interface paths {
                                 locale: string;
                                 nsfwPref: boolean;
                                 emailVerified: boolean;
+                                avatarUrl: string | null;
+                                deletionRequestedAt: string | null;
                                 createdAt: string;
                             };
                             /** @enum {string} */
                             authKind: "session";
+                            features: {
+                                translate: boolean;
+                            };
                         };
                     };
                 };
@@ -252,10 +257,15 @@ export interface paths {
                                 locale: string;
                                 nsfwPref: boolean;
                                 emailVerified: boolean;
+                                avatarUrl: string | null;
+                                deletionRequestedAt: string | null;
                                 createdAt: string;
                             };
                             /** @enum {string} */
                             authKind: "session";
+                            features: {
+                                translate: boolean;
+                            };
                         };
                     };
                 };
@@ -373,11 +383,16 @@ export interface paths {
                                 locale: string;
                                 nsfwPref: boolean;
                                 emailVerified: boolean;
+                                avatarUrl: string | null;
+                                deletionRequestedAt: string | null;
                                 createdAt: string;
                             };
                             /** @enum {string} */
                             authKind: "session" | "apiKey";
                             scopes: string[];
+                            features: {
+                                translate: boolean;
+                            };
                         };
                     };
                 };
@@ -654,11 +669,16 @@ export interface paths {
                                 locale: string;
                                 nsfwPref: boolean;
                                 emailVerified: boolean;
+                                avatarUrl: string | null;
+                                deletionRequestedAt: string | null;
                                 createdAt: string;
                             };
                             /** @enum {string} */
                             authKind: "session" | "apiKey";
                             scopes: string[];
+                            features: {
+                                translate: boolean;
+                            };
                         };
                     };
                 };
@@ -686,6 +706,8 @@ export interface paths {
                         /** @enum {string} */
                         locale?: "zh-CN" | "en";
                         nsfwPref?: boolean;
+                        /** Format: uuid */
+                        avatarMediaId?: string | null;
                     };
                 };
             };
@@ -713,6 +735,8 @@ export interface paths {
                                 locale: string;
                                 nsfwPref: boolean;
                                 emailVerified: boolean;
+                                avatarUrl: string | null;
+                                deletionRequestedAt: string | null;
                                 createdAt: string;
                             };
                         };
@@ -2715,6 +2739,267 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/prompts/batch-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Soft-delete multiple owned prompts */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ids: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Deleted count */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deleted: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/favorites/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Move a favorite to a folder */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        folderId: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Moved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export account data as JSON */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Export payload */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request account deletion (7-day cooling-off) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deletion requested */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deletionRequestedAt: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/deletion/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel account deletion */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cancelled */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Translate prompt text (optional OpenAI-compatible provider) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                        /** @enum {string} */
+                        from?: "zh" | "en" | "auto";
+                        /** @enum {string} */
+                        to: "zh" | "en";
+                    };
+                };
+            };
+            responses: {
+                /** @description Translated text */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            text: string;
+                        };
+                    };
+                };
+                /** @description Translation is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/ping": {
         parameters: {
             query?: never;
@@ -2805,6 +3090,8 @@ export interface components {
             locale: string;
             nsfwPref: boolean;
             emailVerified: boolean;
+            avatarUrl: string | null;
+            deletionRequestedAt: string | null;
             createdAt: string;
         };
         ApiKey: {
@@ -2836,10 +3123,15 @@ export interface components {
                 locale: string;
                 nsfwPref: boolean;
                 emailVerified: boolean;
+                avatarUrl: string | null;
+                deletionRequestedAt: string | null;
                 createdAt: string;
             };
             /** @enum {string} */
             authKind: "session";
+            features: {
+                translate: boolean;
+            };
         };
         MeResponse: {
             user: {
@@ -2858,11 +3150,16 @@ export interface components {
                 locale: string;
                 nsfwPref: boolean;
                 emailVerified: boolean;
+                avatarUrl: string | null;
+                deletionRequestedAt: string | null;
                 createdAt: string;
             };
             /** @enum {string} */
             authKind: "session" | "apiKey";
             scopes: string[];
+            features: {
+                translate: boolean;
+            };
         };
         Media: {
             /** Format: uuid */

@@ -72,7 +72,14 @@ async function logout(): Promise<void> {
           <summary
             class="flex cursor-pointer list-none items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-neutral-200 transition hover:border-sky-400/40"
           >
+            <img
+              v-if="auth.user.avatarUrl"
+              :src="auth.user.avatarUrl"
+              alt=""
+              class="h-6 w-6 rounded-full object-cover"
+            />
             <span
+              v-else
               class="flex h-6 w-6 items-center justify-center rounded-full bg-sky-500/20 text-xs font-medium text-sky-200"
             >
               {{ displayName.slice(0, 1).toUpperCase() }}

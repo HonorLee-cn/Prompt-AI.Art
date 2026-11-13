@@ -8,12 +8,20 @@ import { actorOf } from './routes';
 import {
   createFolder,
   deleteFolder,
+  deletePrompts,
   listFavorites,
   listFolders,
   listUserPrompts,
+  moveFavorite,
   updateFolder,
 } from './service';
-import { folderSchema, folderUpdateSchema, listQuerySchema } from './schemas';
+import {
+  batchDeleteSchema,
+  folderSchema,
+  folderUpdateSchema,
+  listQuerySchema,
+  moveFavoriteSchema,
+} from './schemas';
 
 export const libraryRouter = Router();
 
@@ -27,10 +35,27 @@ libraryRouter.get('/prompts', requireAuth, async (req, res) => {
     limit: query.limit,
     status: query.status,
     type: query.type,
+    q: query.q,
+    tags: query.tags,
   });
 
   res.json(page);
 });
+
+libraryRouter.post(
+  '/prompts/batch-delete',
+  requireAuth,
+  requireCsrf,
+  validate(batchDeleteSchema),
+  async (req, res) => {
+    const actor = actorOf(req);
+    if (!actor) throw new AppError('AUTH_REQUIRED');
+
+    const { ids } = req.body as { ids: string[] };
+    const deleted = await deletePrompts(actor, ids);
+    res.json({ deleted });
+  },
+);
 
 libraryRouter.get('/favorites', requireAuth, async (req, res) => {
   const actor = actorOf(req);
@@ -45,6 +70,22 @@ libraryRouter.get('/favorites', requireAuth, async (req, res) => {
 
   res.json(page);
 });
+
+libraryRouter.patch(
+  '/favorites/:id',
+  requireAuth,
+  requireCsrf,
+  validate(moveFavoriteSchema),
+  async (req, res) => {
+    const actor = actorOf(req);
+    if (!actor) throw new AppError('AUTH_REQUIRED');
+
+    const promptId = requireUuidParam(req.params.id);
+    const { folderId } = req.body as { folderId: string | null };
+    await moveFavorite(actor.id, promptId, folderId);
+    res.status(204).end();
+  },
+);
 
 libraryRouter.get('/favorite-folders', requireAuth, async (req, res) => {
   const actor = actorOf(req);
