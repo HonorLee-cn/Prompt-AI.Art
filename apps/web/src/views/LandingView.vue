@@ -36,6 +36,9 @@ const links = [
 
 function toggleLanguage(): void {
   const next = locale.value === 'en' ? 'zh-CN' : 'en';
+  // Persist before the full reload so the root redirect does not bounce
+  // an /en -> / switch straight back to /en.
+  localStorage.setItem('promptai.locale', next);
   window.location.assign(switchLocalePath(route.path, next));
 }
 </script>
