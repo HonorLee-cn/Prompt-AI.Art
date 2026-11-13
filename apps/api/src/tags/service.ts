@@ -166,20 +166,10 @@ export async function loadPromptTags(promptIds: string[]): Promise<Map<string, T
 
 function buildSearchText(input: {
   title: string | null;
-  promptZh: string | null;
-  promptEn: string | null;
-  negativePrompt: string | null;
   username: string | null;
   tagNames: string[];
 }): string {
-  return [
-    input.title,
-    input.promptZh,
-    input.promptEn,
-    input.negativePrompt,
-    input.username,
-    ...input.tagNames,
-  ]
+  return [input.title, input.username, ...input.tagNames]
     .filter((value): value is string => Boolean(value))
     .join(' ')
     .normalize('NFKC')
@@ -190,9 +180,6 @@ export async function refreshPromptSearchText(promptId: string): Promise<void> {
   const [row] = await db
     .select({
       title: prompts.title,
-      promptZh: prompts.promptZh,
-      promptEn: prompts.promptEn,
-      negativePrompt: prompts.negativePrompt,
       username: users.username,
     })
     .from(prompts)
@@ -210,9 +197,6 @@ export async function refreshPromptSearchText(promptId: string): Promise<void> {
 
   const searchText = buildSearchText({
     title: row.title,
-    promptZh: row.promptZh,
-    promptEn: row.promptEn,
-    negativePrompt: row.negativePrompt,
     username: row.username,
     tagNames: tagRows.flatMap((tag) => [tag.nameZh, tag.nameEn ?? '']),
   });

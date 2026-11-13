@@ -25,7 +25,7 @@ const zh = {
   home: {
     title: '提示词画廊',
     subtitle: '浏览公开收录的 AI 生图提示词与结果图',
-    searchPlaceholder: '搜索提示词、标签或作者…',
+    searchPlaceholder: '搜索标题、标签或作者…',
     sort: '排序',
     newest: '最新',
     popular: '热门',
@@ -305,7 +305,7 @@ const en = {
   home: {
     title: 'Prompt gallery',
     subtitle: 'Browse public AI image prompts and results',
-    searchPlaceholder: 'Search prompts, tags or authors…',
+    searchPlaceholder: 'Search titles, tags or authors…',
     sort: 'Sort',
     newest: 'Newest',
     popular: 'Popular',

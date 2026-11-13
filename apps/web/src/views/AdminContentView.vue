@@ -91,7 +91,7 @@ onBeforeUnmount(() => window.clearTimeout(timer));
       <input
         v-model="q"
         type="search"
-        placeholder="搜索标题、提示词、作者…"
+        placeholder="搜索标题、标签、作者…"
         class="flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
       />
       <select

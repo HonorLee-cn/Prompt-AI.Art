@@ -231,7 +231,7 @@ describe('tags and search', () => {
     ).toHaveLength(1);
     expect(
       (await createAgent().get(`/api/v1/prompts?q=${encodeURIComponent('猫')}`)).body.data,
-    ).toHaveLength(1);
+    ).toHaveLength(0);
     expect(
       (await createAgent().get(`/api/v1/prompts?q=${encodeURIComponent('不存在')}`)).body.data,
     ).toHaveLength(0);
