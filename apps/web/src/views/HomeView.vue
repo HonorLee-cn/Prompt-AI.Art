@@ -33,6 +33,8 @@ const sort = ref<SortMode>(
     ? (queryString(route.query.sort) as SortMode)
     : 'newest',
 );
+const sortOpen = ref(false);
+const sortRef = ref<HTMLElement | null>(null);
 const layout = ref<LayoutMode>(
   localStorage.getItem('promptai.layout') === 'grid' ? 'grid' : 'masonry',
 );
@@ -104,6 +106,16 @@ const loadingGridClass = computed(() => {
   if (cardSize.value === 'l') return 'grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4';
   return 'grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5';
 });
+
+const sortOptions = computed<Array<{ value: SortMode; label: string }>>(() => [
+  { value: 'newest', label: t('home.newest') },
+  { value: 'popular', label: t('home.popular') },
+  { value: 'random', label: t('home.random') },
+]);
+
+const sortLabel = computed(
+  () => sortOptions.value.find((option) => option.value === sort.value)?.label ?? '',
+);
 
 const tagOptions = computed(() => {
   const merged = new Map(tags.value.map((tag) => [tag.slug, tag]));
@@ -226,10 +238,22 @@ function clearTags(): void {
 }
 
 function setSort(value: string): void {
+  sortOpen.value = false;
   sort.value = value === 'popular' || value === 'random' ? value : 'newest';
   if (sort.value === 'random') seed.value = Math.random().toString(36).slice(2, 10);
   syncUrl();
   void load(true);
+}
+
+function onDocumentPointerDown(event: PointerEvent): void {
+  if (!sortOpen.value) return;
+  const target = event.target;
+  if (target instanceof Node && sortRef.value?.contains(target)) return;
+  sortOpen.value = false;
+}
+
+function onDocumentKeyDown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') sortOpen.value = false;
 }
 
 function setLayout(value: LayoutMode): void {
@@ -311,11 +335,15 @@ onMounted(() => {
   void loadTags();
   void load(true);
   onMountedObserver();
+  document.addEventListener('pointerdown', onDocumentPointerDown);
+  document.addEventListener('keydown', onDocumentKeyDown);
 });
 
 onBeforeUnmount(() => {
   observer?.disconnect();
   window.clearTimeout(searchTimer);
+  document.removeEventListener('pointerdown', onDocumentPointerDown);
+  document.removeEventListener('keydown', onDocumentKeyDown);
 });
 
 watch(
@@ -380,15 +408,68 @@ watch(
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <select
-            :value="sort"
-            class="rounded-2xl border border-white/10 bg-neutral-900 px-3 py-3 text-sm text-neutral-300 outline-none focus:border-sky-400/50"
-            @change="setSort(($event.target as HTMLSelectElement).value)"
-          >
-            <option value="newest">{{ t('home.newest') }}</option>
-            <option value="popular">{{ t('home.popular') }}</option>
-            <option value="random">{{ t('home.random') }}</option>
-          </select>
+          <div ref="sortRef" class="relative">
+            <button
+              type="button"
+              class="flex min-w-[7.5rem] items-center justify-between gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 px-3 py-3 text-sm text-neutral-300 outline-none transition hover:border-white/20 hover:text-white focus-visible:border-sky-400/60"
+              aria-haspopup="listbox"
+              :aria-expanded="sortOpen"
+              @click="sortOpen = !sortOpen"
+            >
+              <span>{{ sortLabel }}</span>
+              <svg
+                viewBox="0 0 24 24"
+                class="h-3.5 w-3.5 shrink-0 text-neutral-500 transition-transform duration-200"
+                :class="sortOpen ? 'rotate-180 text-sky-300' : ''"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+
+            <Transition name="sort-pop">
+              <div
+                v-if="sortOpen"
+                class="absolute right-0 z-40 mt-2 w-44 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 p-1.5 shadow-2xl backdrop-blur"
+                role="listbox"
+              >
+                <button
+                  v-for="option in sortOptions"
+                  :key="option.value"
+                  type="button"
+                  class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition"
+                  :class="
+                    sort === option.value
+                      ? 'bg-sky-400/10 text-sky-100'
+                      : 'text-neutral-400 hover:bg-white/5 hover:text-neutral-200'
+                  "
+                  role="option"
+                  :aria-selected="sort === option.value"
+                  @click="setSort(option.value)"
+                >
+                  <span>{{ option.label }}</span>
+                  <svg
+                    v-if="sort === option.value"
+                    viewBox="0 0 24 24"
+                    class="h-4 w-4 text-sky-300"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m5 12 4 4L19 6" />
+                  </svg>
+                </button>
+              </div>
+            </Transition>
+          </div>
 
           <div class="flex rounded-2xl border border-white/10 p-1">
             <button
@@ -509,3 +590,18 @@ watch(
     />
   </section>
 </template>
+
+<style scoped>
+.sort-pop-enter-active,
+.sort-pop-leave-active {
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+.sort-pop-enter-from,
+.sort-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+}
+</style>
