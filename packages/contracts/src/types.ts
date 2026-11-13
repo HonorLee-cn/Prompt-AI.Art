@@ -2480,6 +2480,1579 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pending prompts and open reports */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Queue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            pending: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                shortCode: string;
+                                type: string;
+                                title: string | null;
+                                promptZh: string | null;
+                                promptEn: string | null;
+                                negativePrompt: string | null;
+                                langPrimary: string | null;
+                                nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
+                                media: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    width: number;
+                                    height: number;
+                                    mime: string;
+                                    bytes: number;
+                                    blurhash: string | null;
+                                    /** @enum {string} */
+                                    role: "main" | "gallery";
+                                    sort: number;
+                                    url: string;
+                                    variants: {
+                                        [key: string]: string;
+                                    };
+                                }[];
+                                author: {
+                                    /** Format: uuid */
+                                    id: string | null;
+                                    username: string;
+                                    nickname: string | null;
+                                    /** Format: uuid */
+                                    avatarMediaId: string | null;
+                                };
+                                source: string;
+                                sourceUrl: string | null;
+                                sourceSite: string | null;
+                                credit: string | null;
+                                featured: boolean;
+                                isPublic: boolean;
+                                isOwner: boolean;
+                                canEdit: boolean;
+                                favoritesCount: number;
+                                viewsCount: number;
+                                copiesCount: number;
+                                publishedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                favorited: boolean;
+                                review?: {
+                                    /** @enum {string} */
+                                    status: "none" | "pending" | "approved";
+                                    /** @enum {string} */
+                                    visibility: "private" | "public";
+                                    contentHash: string;
+                                    reviewedHash: string | null;
+                                    reviewedAt: string | null;
+                                    note: string | null;
+                                    blockedAt: string | null;
+                                    blockedReason: string | null;
+                                };
+                            }[];
+                            reports: unknown[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin counters */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Stats */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            pending: number;
+                            openReports: number;
+                            createdToday: number;
+                            public: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prompts/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve and publish a prompt */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Published prompt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            prompt: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                shortCode: string;
+                                type: string;
+                                title: string | null;
+                                promptZh: string | null;
+                                promptEn: string | null;
+                                negativePrompt: string | null;
+                                langPrimary: string | null;
+                                nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
+                                media: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    width: number;
+                                    height: number;
+                                    mime: string;
+                                    bytes: number;
+                                    blurhash: string | null;
+                                    /** @enum {string} */
+                                    role: "main" | "gallery";
+                                    sort: number;
+                                    url: string;
+                                    variants: {
+                                        [key: string]: string;
+                                    };
+                                }[];
+                                author: {
+                                    /** Format: uuid */
+                                    id: string | null;
+                                    username: string;
+                                    nickname: string | null;
+                                    /** Format: uuid */
+                                    avatarMediaId: string | null;
+                                };
+                                source: string;
+                                sourceUrl: string | null;
+                                sourceSite: string | null;
+                                credit: string | null;
+                                featured: boolean;
+                                isPublic: boolean;
+                                isOwner: boolean;
+                                canEdit: boolean;
+                                favoritesCount: number;
+                                viewsCount: number;
+                                copiesCount: number;
+                                publishedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                favorited: boolean;
+                                review?: {
+                                    /** @enum {string} */
+                                    status: "none" | "pending" | "approved";
+                                    /** @enum {string} */
+                                    visibility: "private" | "public";
+                                    contentHash: string;
+                                    reviewedHash: string | null;
+                                    reviewedAt: string | null;
+                                    note: string | null;
+                                    blockedAt: string | null;
+                                    blockedReason: string | null;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prompts/{id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Block a prompt */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Blocked prompt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            prompt: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                shortCode: string;
+                                type: string;
+                                title: string | null;
+                                promptZh: string | null;
+                                promptEn: string | null;
+                                negativePrompt: string | null;
+                                langPrimary: string | null;
+                                nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
+                                media: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    width: number;
+                                    height: number;
+                                    mime: string;
+                                    bytes: number;
+                                    blurhash: string | null;
+                                    /** @enum {string} */
+                                    role: "main" | "gallery";
+                                    sort: number;
+                                    url: string;
+                                    variants: {
+                                        [key: string]: string;
+                                    };
+                                }[];
+                                author: {
+                                    /** Format: uuid */
+                                    id: string | null;
+                                    username: string;
+                                    nickname: string | null;
+                                    /** Format: uuid */
+                                    avatarMediaId: string | null;
+                                };
+                                source: string;
+                                sourceUrl: string | null;
+                                sourceSite: string | null;
+                                credit: string | null;
+                                featured: boolean;
+                                isPublic: boolean;
+                                isOwner: boolean;
+                                canEdit: boolean;
+                                favoritesCount: number;
+                                viewsCount: number;
+                                copiesCount: number;
+                                publishedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                favorited: boolean;
+                                review?: {
+                                    /** @enum {string} */
+                                    status: "none" | "pending" | "approved";
+                                    /** @enum {string} */
+                                    visibility: "private" | "public";
+                                    contentHash: string;
+                                    reviewedHash: string | null;
+                                    reviewedAt: string | null;
+                                    note: string | null;
+                                    blockedAt: string | null;
+                                    blockedReason: string | null;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prompts/{id}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unblock a prompt */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Unblocked prompt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            prompt: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                shortCode: string;
+                                type: string;
+                                title: string | null;
+                                promptZh: string | null;
+                                promptEn: string | null;
+                                negativePrompt: string | null;
+                                langPrimary: string | null;
+                                nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
+                                media: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    width: number;
+                                    height: number;
+                                    mime: string;
+                                    bytes: number;
+                                    blurhash: string | null;
+                                    /** @enum {string} */
+                                    role: "main" | "gallery";
+                                    sort: number;
+                                    url: string;
+                                    variants: {
+                                        [key: string]: string;
+                                    };
+                                }[];
+                                author: {
+                                    /** Format: uuid */
+                                    id: string | null;
+                                    username: string;
+                                    nickname: string | null;
+                                    /** Format: uuid */
+                                    avatarMediaId: string | null;
+                                };
+                                source: string;
+                                sourceUrl: string | null;
+                                sourceSite: string | null;
+                                credit: string | null;
+                                featured: boolean;
+                                isPublic: boolean;
+                                isOwner: boolean;
+                                canEdit: boolean;
+                                favoritesCount: number;
+                                viewsCount: number;
+                                copiesCount: number;
+                                publishedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                favorited: boolean;
+                                review?: {
+                                    /** @enum {string} */
+                                    status: "none" | "pending" | "approved";
+                                    /** @enum {string} */
+                                    visibility: "private" | "public";
+                                    contentHash: string;
+                                    reviewedHash: string | null;
+                                    reviewedAt: string | null;
+                                    note: string | null;
+                                    blockedAt: string | null;
+                                    blockedReason: string | null;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve or dismiss a report */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "resolve" | "dismiss";
+                    };
+                };
+            };
+            responses: {
+                /** @description Handled */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List all tags including hidden */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    category?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tags */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                nameZh: string;
+                                nameEn: string | null;
+                                category: string | null;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                usageCount: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a tag */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        nameZh: string;
+                        nameEn?: string | null;
+                        category?: string | null;
+                        aliases?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Created tag */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tag: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                nameZh: string;
+                                nameEn: string | null;
+                                category: string | null;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                usageCount: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tags/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename, categorize or hide a tag */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        nameZh?: string;
+                        nameEn?: string | null;
+                        category?: string | null;
+                        /** @enum {string} */
+                        status?: "active" | "hidden";
+                        aliases?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated tag */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tag: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                nameZh: string;
+                                nameEn: string | null;
+                                category: string | null;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                usageCount: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admin/tags/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge a tag into another */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        sourceId: string;
+                        /** Format: uuid */
+                        targetId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Target tag */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tag: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                nameZh: string;
+                                nameEn: string | null;
+                                category: string | null;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                usageCount: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List prompts for content management */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    status?: "pending" | "public" | "private" | "blocked" | "deleted" | "all";
+                    type?: "image" | "video";
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Prompt page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                shortCode: string;
+                                type: string;
+                                title: string | null;
+                                promptZh: string | null;
+                                promptEn: string | null;
+                                negativePrompt: string | null;
+                                langPrimary: string | null;
+                                nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
+                                media: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    width: number;
+                                    height: number;
+                                    mime: string;
+                                    bytes: number;
+                                    blurhash: string | null;
+                                    /** @enum {string} */
+                                    role: "main" | "gallery";
+                                    sort: number;
+                                    url: string;
+                                    variants: {
+                                        [key: string]: string;
+                                    };
+                                }[];
+                                author: {
+                                    /** Format: uuid */
+                                    id: string | null;
+                                    username: string;
+                                    nickname: string | null;
+                                    /** Format: uuid */
+                                    avatarMediaId: string | null;
+                                };
+                                source: string;
+                                sourceUrl: string | null;
+                                sourceSite: string | null;
+                                credit: string | null;
+                                featured: boolean;
+                                isPublic: boolean;
+                                isOwner: boolean;
+                                canEdit: boolean;
+                                favoritesCount: number;
+                                viewsCount: number;
+                                copiesCount: number;
+                                publishedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                favorited: boolean;
+                                review?: {
+                                    /** @enum {string} */
+                                    status: "none" | "pending" | "approved";
+                                    /** @enum {string} */
+                                    visibility: "private" | "public";
+                                    contentHash: string;
+                                    reviewedHash: string | null;
+                                    reviewedAt: string | null;
+                                    note: string | null;
+                                    blockedAt: string | null;
+                                    blockedReason: string | null;
+                                };
+                            }[];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prompts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin prompt detail (includes deleted) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Prompt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            prompt: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                shortCode: string;
+                                type: string;
+                                title: string | null;
+                                promptZh: string | null;
+                                promptEn: string | null;
+                                negativePrompt: string | null;
+                                langPrimary: string | null;
+                                nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
+                                media: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    width: number;
+                                    height: number;
+                                    mime: string;
+                                    bytes: number;
+                                    blurhash: string | null;
+                                    /** @enum {string} */
+                                    role: "main" | "gallery";
+                                    sort: number;
+                                    url: string;
+                                    variants: {
+                                        [key: string]: string;
+                                    };
+                                }[];
+                                author: {
+                                    /** Format: uuid */
+                                    id: string | null;
+                                    username: string;
+                                    nickname: string | null;
+                                    /** Format: uuid */
+                                    avatarMediaId: string | null;
+                                };
+                                source: string;
+                                sourceUrl: string | null;
+                                sourceSite: string | null;
+                                credit: string | null;
+                                featured: boolean;
+                                isPublic: boolean;
+                                isOwner: boolean;
+                                canEdit: boolean;
+                                favoritesCount: number;
+                                viewsCount: number;
+                                copiesCount: number;
+                                publishedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                favorited: boolean;
+                                review?: {
+                                    /** @enum {string} */
+                                    status: "none" | "pending" | "approved";
+                                    /** @enum {string} */
+                                    visibility: "private" | "public";
+                                    contentHash: string;
+                                    reviewedHash: string | null;
+                                    reviewedAt: string | null;
+                                    note: string | null;
+                                    blockedAt: string | null;
+                                    blockedReason: string | null;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Soft-delete a prompt */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted prompt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            prompt: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                shortCode: string;
+                                type: string;
+                                title: string | null;
+                                promptZh: string | null;
+                                promptEn: string | null;
+                                negativePrompt: string | null;
+                                langPrimary: string | null;
+                                nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
+                                media: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    width: number;
+                                    height: number;
+                                    mime: string;
+                                    bytes: number;
+                                    blurhash: string | null;
+                                    /** @enum {string} */
+                                    role: "main" | "gallery";
+                                    sort: number;
+                                    url: string;
+                                    variants: {
+                                        [key: string]: string;
+                                    };
+                                }[];
+                                author: {
+                                    /** Format: uuid */
+                                    id: string | null;
+                                    username: string;
+                                    nickname: string | null;
+                                    /** Format: uuid */
+                                    avatarMediaId: string | null;
+                                };
+                                source: string;
+                                sourceUrl: string | null;
+                                sourceSite: string | null;
+                                credit: string | null;
+                                featured: boolean;
+                                isPublic: boolean;
+                                isOwner: boolean;
+                                canEdit: boolean;
+                                favoritesCount: number;
+                                viewsCount: number;
+                                copiesCount: number;
+                                publishedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                favorited: boolean;
+                                review?: {
+                                    /** @enum {string} */
+                                    status: "none" | "pending" | "approved";
+                                    /** @enum {string} */
+                                    visibility: "private" | "public";
+                                    contentHash: string;
+                                    reviewedHash: string | null;
+                                    reviewedAt: string | null;
+                                    note: string | null;
+                                    blockedAt: string | null;
+                                    blockedReason: string | null;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Edit or publish a prompt (revises reviewed hash) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated prompt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            prompt: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                shortCode: string;
+                                type: string;
+                                title: string | null;
+                                promptZh: string | null;
+                                promptEn: string | null;
+                                negativePrompt: string | null;
+                                langPrimary: string | null;
+                                nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
+                                media: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    width: number;
+                                    height: number;
+                                    mime: string;
+                                    bytes: number;
+                                    blurhash: string | null;
+                                    /** @enum {string} */
+                                    role: "main" | "gallery";
+                                    sort: number;
+                                    url: string;
+                                    variants: {
+                                        [key: string]: string;
+                                    };
+                                }[];
+                                author: {
+                                    /** Format: uuid */
+                                    id: string | null;
+                                    username: string;
+                                    nickname: string | null;
+                                    /** Format: uuid */
+                                    avatarMediaId: string | null;
+                                };
+                                source: string;
+                                sourceUrl: string | null;
+                                sourceSite: string | null;
+                                credit: string | null;
+                                featured: boolean;
+                                isPublic: boolean;
+                                isOwner: boolean;
+                                canEdit: boolean;
+                                favoritesCount: number;
+                                viewsCount: number;
+                                copiesCount: number;
+                                publishedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                favorited: boolean;
+                                review?: {
+                                    /** @enum {string} */
+                                    status: "none" | "pending" | "approved";
+                                    /** @enum {string} */
+                                    visibility: "private" | "public";
+                                    contentHash: string;
+                                    reviewedHash: string | null;
+                                    reviewedAt: string | null;
+                                    note: string | null;
+                                    blockedAt: string | null;
+                                    blockedReason: string | null;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/admin/prompts/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a soft-deleted prompt */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Restored prompt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            prompt: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                shortCode: string;
+                                type: string;
+                                title: string | null;
+                                promptZh: string | null;
+                                promptEn: string | null;
+                                negativePrompt: string | null;
+                                langPrimary: string | null;
+                                nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
+                                media: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    width: number;
+                                    height: number;
+                                    mime: string;
+                                    bytes: number;
+                                    blurhash: string | null;
+                                    /** @enum {string} */
+                                    role: "main" | "gallery";
+                                    sort: number;
+                                    url: string;
+                                    variants: {
+                                        [key: string]: string;
+                                    };
+                                }[];
+                                author: {
+                                    /** Format: uuid */
+                                    id: string | null;
+                                    username: string;
+                                    nickname: string | null;
+                                    /** Format: uuid */
+                                    avatarMediaId: string | null;
+                                };
+                                source: string;
+                                sourceUrl: string | null;
+                                sourceSite: string | null;
+                                credit: string | null;
+                                featured: boolean;
+                                isPublic: boolean;
+                                isOwner: boolean;
+                                canEdit: boolean;
+                                favoritesCount: number;
+                                viewsCount: number;
+                                copiesCount: number;
+                                publishedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                favorited: boolean;
+                                review?: {
+                                    /** @enum {string} */
+                                    status: "none" | "pending" | "approved";
+                                    /** @enum {string} */
+                                    visibility: "private" | "public";
+                                    contentHash: string;
+                                    reviewedHash: string | null;
+                                    reviewedAt: string | null;
+                                    note: string | null;
+                                    blockedAt: string | null;
+                                    blockedReason: string | null;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List users */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    status?: "active" | "suspended" | "deleted" | "all";
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Users */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                username: string;
+                                email: string;
+                                nickname: string | null;
+                                role: string;
+                                status: string;
+                                avatarUrl: string | null;
+                                emailVerified: boolean;
+                                lastLoginAt: string | null;
+                                createdAt: string;
+                                deletedAt: string | null;
+                                promptCount: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suspend a user and revoke sessions */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Suspended */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a user */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Activated */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a user and hide their public content */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Site settings (AI key masked) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Settings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            settings: {
+                                siteName: string;
+                                siteDescription: string;
+                                registrationEnabled: boolean;
+                                uploadMaxBytes: number;
+                                /** @enum {string} */
+                                aiProvider: "none" | "openai-compatible";
+                                aiBaseUrl: string | null;
+                                aiModel: string | null;
+                                aiApiKeyMasked: string | null;
+                                systemPrompt: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update site settings; AI key is write-only and encrypted */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        siteName?: string;
+                        siteDescription?: string;
+                        registrationEnabled?: boolean;
+                        uploadMaxBytes?: number;
+                        /** @enum {string} */
+                        aiProvider?: "none" | "openai-compatible";
+                        aiBaseUrl?: string | null;
+                        aiModel?: string | null;
+                        aiApiKey?: string;
+                        clearAiApiKey?: boolean;
+                        systemPrompt?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Settings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            settings: {
+                                siteName: string;
+                                siteDescription: string;
+                                registrationEnabled: boolean;
+                                uploadMaxBytes: number;
+                                /** @enum {string} */
+                                aiProvider: "none" | "openai-compatible";
+                                aiBaseUrl: string | null;
+                                aiModel: string | null;
+                                aiApiKeyMasked: string | null;
+                                systemPrompt: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/v1/tags": {
         parameters: {
             query?: never;

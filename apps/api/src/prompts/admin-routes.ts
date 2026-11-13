@@ -6,20 +6,66 @@ import { requireAdminSession } from '../middleware/auth';
 import { requireCsrf } from '../middleware/csrf';
 import { actorOf } from './routes';
 import {
+  adminDeletePrompt,
   adminPublishPrompt,
+  adminRestorePrompt,
   adminStats,
   blockPrompt,
+  getAdminPrompt,
+  listAdminPrompts,
   listAdminQueue,
   resolveReport,
   unblockPrompt,
   updatePrompt,
 } from './service';
-import { adminEditPromptSchema, blockPromptSchema, resolveReportSchema } from './schemas';
+import {
+  adminEditPromptSchema,
+  adminPromptQuerySchema,
+  blockPromptSchema,
+  resolveReportSchema,
+} from './schemas';
 
 export const adminRouter = Router();
 
 adminRouter.get('/ping', requireAdminSession, (_req, res) => {
   res.json({ ok: true });
+});
+
+adminRouter.get('/prompts', requireAdminSession, async (req, res) => {
+  const actor = actorOf(req);
+  if (!actor) throw new AppError('AUTH_REQUIRED');
+
+  const query = adminPromptQuerySchema.parse(req.query);
+  res.json(
+    await listAdminPrompts(actor, {
+      cursor: query.cursor,
+      limit: query.limit,
+      q: query.q,
+      status: query.status,
+      type: query.type,
+    }),
+  );
+});
+
+adminRouter.get('/prompts/:id', requireAdminSession, async (req, res) => {
+  const id = requireUuidParam(req.params.id);
+  res.json({ prompt: await getAdminPrompt(id) });
+});
+
+adminRouter.delete('/prompts/:id', requireAdminSession, requireCsrf, async (req, res) => {
+  const actor = actorOf(req);
+  if (!actor) throw new AppError('AUTH_REQUIRED');
+
+  const id = requireUuidParam(req.params.id);
+  res.json({ prompt: await adminDeletePrompt(actor, id) });
+});
+
+adminRouter.post('/prompts/:id/restore', requireAdminSession, requireCsrf, async (req, res) => {
+  const actor = actorOf(req);
+  if (!actor) throw new AppError('AUTH_REQUIRED');
+
+  const id = requireUuidParam(req.params.id);
+  res.json({ prompt: await adminRestorePrompt(actor, id) });
 });
 
 adminRouter.get('/queue', requireAdminSession, async (_req, res) => {

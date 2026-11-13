@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import { and, eq } from 'drizzle-orm';
 import { config } from '../config/env';
+import { getSiteSettings } from '../admin/settings';
 import { db } from '../db/client';
 import { media } from '../db/schema';
 import { AppError } from '../errors';
@@ -84,6 +85,10 @@ authRouter.post(
   validate(registerSchema),
   async (req, res) => {
     const { username, email, password, nickname, locale } = req.body as RegisterInput;
+    const settings = await getSiteSettings();
+    if (!settings.registrationEnabled) {
+      throw new AppError('REGISTRATION_CLOSED');
+    }
 
     if (RESERVED_USERNAMES.has(normalizeUsername(username))) {
       throw new AppError('VALIDATION_FAILED', 'This username is reserved.', { field: 'username' });

@@ -126,3 +126,11 @@ export const batchDeleteSchema = z.object({
 export const moveFavoriteSchema = z.object({
   folderId: z.string().uuid().nullable(),
 });
+
+export const adminPromptQuerySchema = z.object({
+  q: z.string().trim().max(200).optional(),
+  status: z.enum(['pending', 'public', 'private', 'blocked', 'deleted', 'all']).optional(),
+  type: z.enum(['image', 'video']).optional(),
+  cursor: z.string().trim().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(60).default(24),
+});

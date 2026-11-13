@@ -141,6 +141,7 @@ export function serializePrompt(
     viewsCount: row.viewsCount,
     copiesCount: row.copiesCount,
     publishedAt: row.publishedAt,
+    deletedAt: row.deletedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     favorited: options.favorited ?? false,
@@ -154,6 +155,7 @@ export function serializePrompt(
       reviewedHash: row.reviewedHash,
       reviewedAt: row.reviewedAt,
       note: row.reviewNote,
+      adminNsfwLevel: row.adminNsfwLevel,
       blockedAt: row.blockedAt,
       blockedReason: row.blockedReason,
     };

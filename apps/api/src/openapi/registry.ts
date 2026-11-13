@@ -953,6 +953,451 @@ registry.registerPath({
   },
 });
 
+const adminUser = z.object({
+  id: z.string().uuid(),
+  username: z.string(),
+  email: z.string(),
+  nickname: z.string().nullable(),
+  role: z.string(),
+  status: z.string(),
+  avatarUrl: z.string().nullable(),
+  emailVerified: z.boolean(),
+  lastLoginAt: z.string().nullable(),
+  createdAt: z.string(),
+  deletedAt: z.string().nullable(),
+  promptCount: z.number(),
+});
+
+const adminSettings = z.object({
+  siteName: z.string(),
+  siteDescription: z.string(),
+  registrationEnabled: z.boolean(),
+  uploadMaxBytes: z.number(),
+  aiProvider: z.enum(['none', 'openai-compatible']),
+  aiBaseUrl: z.string().nullable(),
+  aiModel: z.string().nullable(),
+  aiApiKeyMasked: z.string().nullable(),
+  systemPrompt: z.string().nullable(),
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/admin/queue',
+  tags: ['admin'],
+  summary: 'Pending prompts and open reports',
+  security: [{ cookieAuth: [] }],
+  responses: {
+    200: {
+      description: 'Queue',
+      content: {
+        'application/json': {
+          schema: z.object({ pending: z.array(prompt), reports: z.array(z.unknown()) }),
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/admin/stats',
+  tags: ['admin'],
+  summary: 'Admin counters',
+  security: [{ cookieAuth: [] }],
+  responses: {
+    200: {
+      description: 'Stats',
+      content: {
+        'application/json': {
+          schema: z.object({
+            pending: z.number(),
+            openReports: z.number(),
+            createdToday: z.number(),
+            public: z.number(),
+          }),
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/admin/prompts/{id}/publish',
+  tags: ['admin'],
+  summary: 'Approve and publish a prompt',
+  security: [{ cookieAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: {
+      required: false,
+      content: { 'application/json': { schema: z.object({ note: z.string().optional() }) } },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Published prompt',
+      content: { 'application/json': { schema: promptResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/admin/prompts/{id}/block',
+  tags: ['admin'],
+  summary: 'Block a prompt',
+  security: [{ cookieAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: {
+      required: true,
+      content: { 'application/json': { schema: z.object({ reason: z.string() }) } },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Blocked prompt',
+      content: { 'application/json': { schema: promptResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/admin/prompts/{id}/unblock',
+  tags: ['admin'],
+  summary: 'Unblock a prompt',
+  security: [{ cookieAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: {
+      description: 'Unblocked prompt',
+      content: { 'application/json': { schema: promptResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/admin/reports/{id}/resolve',
+  tags: ['admin'],
+  summary: 'Resolve or dismiss a report',
+  security: [{ cookieAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.object({ action: z.enum(['resolve', 'dismiss']) }),
+        },
+      },
+    },
+  },
+  responses: { 204: { description: 'Handled' } },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/admin/tags',
+  tags: ['admin'],
+  summary: 'List all tags including hidden',
+  security: [{ cookieAuth: [] }],
+  request: {
+    query: z.object({
+      q: z.string().optional(),
+      category: z.string().optional(),
+      limit: z.coerce.number().int().min(1).max(200).optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Tags',
+      content: { 'application/json': { schema: z.object({ data: z.array(tag) }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/admin/tags',
+  tags: ['admin'],
+  summary: 'Create a tag',
+  security: [{ cookieAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.object({
+            nameZh: z.string(),
+            nameEn: z.string().nullable().optional(),
+            category: z.string().nullable().optional(),
+            aliases: z.array(z.string()).optional(),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Created tag',
+      content: { 'application/json': { schema: z.object({ tag }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/v1/admin/tags/{id}',
+  tags: ['admin'],
+  summary: 'Rename, categorize or hide a tag',
+  security: [{ cookieAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.object({
+            nameZh: z.string().optional(),
+            nameEn: z.string().nullable().optional(),
+            category: z.string().nullable().optional(),
+            status: z.enum(['active', 'hidden']).optional(),
+            aliases: z.array(z.string()).optional(),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Updated tag',
+      content: { 'application/json': { schema: z.object({ tag }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/admin/tags/merge',
+  tags: ['admin'],
+  summary: 'Merge a tag into another',
+  security: [{ cookieAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.object({ sourceId: z.string().uuid(), targetId: z.string().uuid() }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Target tag',
+      content: { 'application/json': { schema: z.object({ tag }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/admin/prompts',
+  tags: ['admin'],
+  summary: 'List prompts for content management',
+  security: [{ cookieAuth: [] }],
+  request: {
+    query: z.object({
+      q: z.string().optional(),
+      status: z.enum(['pending', 'public', 'private', 'blocked', 'deleted', 'all']).optional(),
+      type: z.enum(['image', 'video']).optional(),
+      cursor: z.string().optional(),
+      limit: z.coerce.number().int().min(1).max(60).optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Prompt page',
+      content: { 'application/json': { schema: promptPage } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/admin/prompts/{id}',
+  tags: ['admin'],
+  summary: 'Admin prompt detail (includes deleted)',
+  security: [{ cookieAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: {
+      description: 'Prompt',
+      content: { 'application/json': { schema: promptResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/v1/admin/prompts/{id}',
+  tags: ['admin'],
+  summary: 'Edit or publish a prompt (revises reviewed hash)',
+  security: [{ cookieAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: {
+      required: true,
+      content: { 'application/json': { schema: z.record(z.unknown()) } },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Updated prompt',
+      content: { 'application/json': { schema: promptResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/v1/admin/prompts/{id}',
+  tags: ['admin'],
+  summary: 'Soft-delete a prompt',
+  security: [{ cookieAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: {
+      description: 'Deleted prompt',
+      content: { 'application/json': { schema: promptResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/admin/prompts/{id}/restore',
+  tags: ['admin'],
+  summary: 'Restore a soft-deleted prompt',
+  security: [{ cookieAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: {
+      description: 'Restored prompt',
+      content: { 'application/json': { schema: promptResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/admin/users',
+  tags: ['admin'],
+  summary: 'List users',
+  security: [{ cookieAuth: [] }],
+  request: {
+    query: z.object({
+      q: z.string().optional(),
+      status: z.enum(['active', 'suspended', 'deleted', 'all']).optional(),
+      limit: z.coerce.number().int().min(1).max(100).optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Users',
+      content: {
+        'application/json': { schema: z.object({ data: z.array(adminUser) }) },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/admin/users/{id}/suspend',
+  tags: ['admin'],
+  summary: 'Suspend a user and revoke sessions',
+  security: [{ cookieAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: { 204: { description: 'Suspended' } },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/admin/users/{id}/activate',
+  tags: ['admin'],
+  summary: 'Activate a user',
+  security: [{ cookieAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: { 204: { description: 'Activated' } },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/v1/admin/users/{id}',
+  tags: ['admin'],
+  summary: 'Delete a user and hide their public content',
+  security: [{ cookieAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: { 204: { description: 'Deleted' } },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/admin/settings',
+  tags: ['admin'],
+  summary: 'Site settings (AI key masked)',
+  security: [{ cookieAuth: [] }],
+  responses: {
+    200: {
+      description: 'Settings',
+      content: {
+        'application/json': { schema: z.object({ settings: adminSettings }) },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/v1/admin/settings',
+  tags: ['admin'],
+  summary: 'Update site settings; AI key is write-only and encrypted',
+  security: [{ cookieAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.object({
+            siteName: z.string().optional(),
+            siteDescription: z.string().optional(),
+            registrationEnabled: z.boolean().optional(),
+            uploadMaxBytes: z.number().int().optional(),
+            aiProvider: z.enum(['none', 'openai-compatible']).optional(),
+            aiBaseUrl: z.string().nullable().optional(),
+            aiModel: z.string().nullable().optional(),
+            aiApiKey: z.string().optional(),
+            clearAiApiKey: z.boolean().optional(),
+            systemPrompt: z.string().nullable().optional(),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Settings',
+      content: {
+        'application/json': { schema: z.object({ settings: adminSettings }) },
+      },
+    },
+  },
+});
+
 registry.register('Tag', tag);
 
 registry.registerPath({

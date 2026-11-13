@@ -36,6 +36,7 @@ export interface PromptReview {
   reviewedHash: string | null;
   reviewedAt: string | null;
   note: string | null;
+  adminNsfwLevel: number | null;
   blockedAt: string | null;
   blockedReason: string | null;
 }
@@ -66,6 +67,7 @@ export interface Prompt {
   viewsCount: number;
   copiesCount: number;
   publishedAt: string | null;
+  deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
   favorited: boolean;
@@ -145,4 +147,59 @@ export interface PromptListParams {
   sort?: 'newest' | 'popular' | 'random';
   seed?: string;
   type?: 'image' | 'video';
+}
+
+export interface PromptRevision {
+  id: string;
+  contentHash: string;
+  snapshot: Record<string, unknown>;
+  editorId: string | null;
+  createdAt: string;
+}
+
+export interface AdminReport {
+  id: string;
+  promptId: string;
+  promptSlug: string;
+  promptTitle: string | null;
+  nsfwLevel: number;
+  reason: string;
+  detail: string | null;
+  status: string;
+  reporterId: string | null;
+  createdAt: string;
+}
+
+export interface AdminStats {
+  pending: number;
+  openReports: number;
+  createdToday: number;
+  public: number;
+}
+
+export interface AdminUser {
+  id: string;
+  username: string;
+  email: string;
+  nickname: string | null;
+  role: string;
+  status: string;
+  avatarUrl: string | null;
+  emailVerified: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  deletedAt: string | null;
+  promptCount: number;
+}
+
+export interface AdminSettings {
+  siteName: string;
+  siteDescription: string;
+  registrationEnabled: boolean;
+  uploadMaxBytes: number;
+  aiProvider: 'none' | 'openai-compatible';
+  aiBaseUrl: string | null;
+  aiModel: string | null;
+  aiApiKeyMasked: string | null;
+  systemPrompt: string | null;
 }

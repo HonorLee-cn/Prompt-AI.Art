@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
 import { UPLOAD_LIMITS } from '@promptai/shared';
+import { getSiteSettings } from '../admin/settings';
 import { AppError } from '../errors';
 import { validate } from '../lib/validate';
 import { requireUuidParam } from '../lib/params';
@@ -43,6 +44,11 @@ mediaRouter.post(
   async (req, res) => {
     if (!req.file) {
       throw new AppError('VALIDATION_FAILED', 'File is required.', { field: 'file' });
+    }
+
+    const settings = await getSiteSettings();
+    if (req.file.size > settings.uploadMaxBytes) {
+      throw new AppError('MEDIA_INVALID', 'File exceeds the upload limit.');
     }
 
     const result = await createMediaFromBuffer({

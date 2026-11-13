@@ -110,6 +110,12 @@ export async function bindMedia(
     if (!sameOwner && !adminOwned) {
       throw new AppError('MEDIA_INVALID', 'One or more media items belong to another user.');
     }
+
+    // Admin uploads used to complete a user's prompt become owned by that user,
+    // so the author can continue to edit/reorder them later.
+    if (adminOwned && input.ownerId !== null && input.actorId !== input.ownerId) {
+      await tx.update(media).set({ ownerId: input.ownerId }).where(eq(media.id, item.id));
+    }
   }
 
   const alreadyBound = await tx

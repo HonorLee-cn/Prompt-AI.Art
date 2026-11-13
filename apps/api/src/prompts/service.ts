@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../db/client';
 import {
   favoriteFolders,
@@ -310,15 +310,15 @@ export async function createPrompt(
   return getPromptDetail(created.id, actor);
 }
 
-export async function getPromptDetail(
-  identifier: string,
+async function detailForRow(
+  row: PromptRow,
   actor: Actor | null,
   nsfwPref = false,
 ): Promise<Record<string, unknown>> {
-  const row = await findPromptRow(identifier);
   const viewer = viewerOf(actor, nsfwPref);
+  const isAdmin = actor?.role === 'admin';
 
-  if (!canViewPrompt(row, viewer)) {
+  if (!isAdmin && !canViewPrompt(row, viewer)) {
     throw new AppError('NOT_FOUND', 'Prompt not found.');
   }
 
@@ -328,10 +328,149 @@ export async function getPromptDetail(
   const favoriteSet = await getFavoritePromptIds(actor?.id ?? null, [row.id]);
 
   return serializePrompt(row, mediaMap.get(row.id) ?? [], owner, viewer, {
-    includeReview: Boolean(actor && (actor.role === 'admin' || actor.id === row.ownerId)),
+    includeReview: Boolean(actor && (isAdmin || actor.id === row.ownerId)),
     favorited: favoriteSet.has(row.id),
     tags: tagMap.get(row.id) ?? [],
   });
+}
+
+export async function getPromptDetail(
+  identifier: string,
+  actor: Actor | null,
+  nsfwPref = false,
+): Promise<Record<string, unknown>> {
+  return detailForRow(await findPromptRow(identifier), actor, nsfwPref);
+}
+
+async function findAdminPromptRow(identifier: string): Promise<PromptRow> {
+  const where = isUuid(identifier)
+    ? eq(prompts.id, identifier)
+    : or(eq(prompts.slug, identifier), eq(prompts.shortCode, identifier));
+
+  const [row] = await db.select().from(prompts).where(where).limit(1);
+  if (!row) throw new AppError('NOT_FOUND', 'Prompt not found.');
+  return row;
+}
+
+export async function getAdminPrompt(identifier: string): Promise<Record<string, unknown>> {
+  const row = await findAdminPromptRow(identifier);
+  return detailForRow(row, { id: '', role: 'admin' });
+}
+
+export async function listAdminPrompts(
+  actor: Actor,
+  input: {
+    cursor?: string;
+    limit: number;
+    q?: string;
+    status?: 'pending' | 'public' | 'private' | 'blocked' | 'deleted' | 'all';
+    type?: 'image' | 'video';
+  },
+): Promise<PromptPage> {
+  const cursor = decodeDateCursor(input.cursor);
+  const conditions: SQL[] = [];
+
+  switch (input.status) {
+    case 'pending':
+      conditions.push(eq(prompts.reviewStatus, 'pending'), isNull(prompts.deletedAt));
+      break;
+    case 'public':
+      conditions.push(
+        eq(prompts.visibility, 'public'),
+        eq(prompts.reviewStatus, 'approved'),
+        isNull(prompts.blockedAt),
+        isNull(prompts.deletedAt),
+        sql`${prompts.contentHash} = ${prompts.reviewedHash}`,
+      );
+      break;
+    case 'private':
+      conditions.push(eq(prompts.visibility, 'private'), isNull(prompts.deletedAt));
+      break;
+    case 'blocked':
+      conditions.push(isNotNull(prompts.blockedAt));
+      break;
+    case 'deleted':
+      conditions.push(isNotNull(prompts.deletedAt));
+      break;
+    case 'all':
+      break;
+    default:
+      conditions.push(isNull(prompts.deletedAt));
+  }
+
+  if (input.type) conditions.push(eq(prompts.type, input.type));
+  if (input.q?.trim()) {
+    conditions.push(sql`${prompts.searchText} ilike ${`%${normalizeTagKey(input.q)}%`}`);
+  }
+  if (cursor) {
+    const pageCondition = or(
+      lt(prompts.createdAt, cursor.date),
+      and(eq(prompts.createdAt, cursor.date), lt(prompts.id, cursor.id)),
+    );
+    if (pageCondition) conditions.push(pageCondition);
+  }
+
+  const rows = await db
+    .select()
+    .from(prompts)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(prompts.createdAt), desc(prompts.id))
+    .limit(input.limit + 1);
+
+  const hasMore = rows.length > input.limit;
+  const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
+  const last = pageRows[pageRows.length - 1];
+
+  return {
+    data: await serializeMany(
+      pageRows,
+      { id: actor.id, role: 'admin', nsfwPref: true },
+      { includeReview: true },
+    ),
+    nextCursor: hasMore && last ? encodeDateCursor(last.createdAt, last.id) : null,
+  };
+}
+
+export async function adminDeletePrompt(
+  actor: Actor,
+  promptId: string,
+): Promise<Record<string, unknown>> {
+  const row = await findAdminPromptRow(promptId);
+  if (!row.deletedAt) {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(prompts)
+        .set({ deletedAt: new Date(), visibility: 'private', publishedAt: null })
+        .where(eq(prompts.id, row.id));
+      await insertReviewLog(tx, {
+        promptId: row.id,
+        action: 'admin_delete',
+        actorId: actor.id,
+      });
+    });
+  }
+  return getAdminPrompt(row.id);
+}
+
+export async function adminRestorePrompt(
+  actor: Actor,
+  promptId: string,
+): Promise<Record<string, unknown>> {
+  const row = await findAdminPromptRow(promptId);
+  if (row.deletedAt) {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(prompts)
+        .set({ deletedAt: null, visibility: 'private', publishedAt: null })
+        .where(eq(prompts.id, row.id));
+      await insertReviewLog(tx, {
+        promptId: row.id,
+        action: 'admin_restore',
+        actorId: actor.id,
+      });
+    });
+  }
+  return getAdminPrompt(row.id);
 }
 
 function tagFilterSubquery(slugs: string[]) {

@@ -24,6 +24,7 @@ export const ERROR_CODES = {
   INVALID_CREDENTIALS: { status: 401, message: 'Invalid credentials.' },
   API_KEY_INVALID: { status: 401, message: 'API key is invalid, revoked or expired.' },
   FORBIDDEN: { status: 403, message: 'You do not have permission to do that.' },
+  REGISTRATION_CLOSED: { status: 403, message: 'Registration is currently closed.' },
   API_KEY_SCOPE_DENIED: { status: 403, message: 'API key lacks the required scope.' },
   QUOTA_EXCEEDED: { status: 403, message: 'Quota exceeded.' },
   NOT_FOUND: { status: 404, message: 'Resource not found.' },

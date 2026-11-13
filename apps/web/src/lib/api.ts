@@ -1,10 +1,15 @@
 import type {
+  AdminReport,
+  AdminSettings,
+  AdminStats,
+  AdminUser,
   ApiKey,
   FavoriteFolder,
   MediaUpload,
   MeResponse,
   Prompt,
   PromptListParams,
+  PromptRevision,
   PromptPage,
   Tag,
   User,
@@ -101,6 +106,10 @@ export const api = {
 
   getPrompt(identifier: string) {
     return request<{ prompt: Prompt }>(`/prompts/${encodeURIComponent(identifier)}`);
+  },
+
+  getRevisions(id: string) {
+    return request<{ data: PromptRevision[] }>(`/prompts/${id}/revisions`);
   },
 
   getTags(params: { q?: string; category?: string; limit?: number } = {}) {
@@ -348,6 +357,130 @@ export const api = {
     return request<{ verified: boolean }>('/auth/email/verify', {
       method: 'POST',
       body: { token },
+    });
+  },
+};
+
+export const adminApi = {
+  stats() {
+    return request<AdminStats>('/admin/stats');
+  },
+
+  queue() {
+    return request<{ pending: Prompt[]; reports: AdminReport[] }>('/admin/queue');
+  },
+
+  prompts(
+    params: {
+      q?: string;
+      status?: string;
+      cursor?: string;
+      limit?: number;
+    } = {},
+  ) {
+    return request<PromptPage>(`/admin/prompts${buildQuery(params)}`);
+  },
+
+  prompt(id: string) {
+    return request<{ prompt: Prompt }>(`/admin/prompts/${id}`);
+  },
+
+  updatePrompt(id: string, body: Record<string, unknown>) {
+    return request<{ prompt: Prompt }>(`/admin/prompts/${id}`, {
+      method: 'PATCH',
+      body,
+    });
+  },
+
+  publishPrompt(id: string, note?: string) {
+    return request<{ prompt: Prompt }>(`/admin/prompts/${id}/publish`, {
+      method: 'POST',
+      body: { note },
+    });
+  },
+
+  blockPrompt(id: string, reason: string) {
+    return request<{ prompt: Prompt }>(`/admin/prompts/${id}/block`, {
+      method: 'POST',
+      body: { reason },
+    });
+  },
+
+  unblockPrompt(id: string) {
+    return request<{ prompt: Prompt }>(`/admin/prompts/${id}/unblock`, {
+      method: 'POST',
+    });
+  },
+
+  deletePrompt(id: string) {
+    return request<{ prompt: Prompt }>(`/admin/prompts/${id}`, { method: 'DELETE' });
+  },
+
+  restorePrompt(id: string) {
+    return request<{ prompt: Prompt }>(`/admin/prompts/${id}/restore`, {
+      method: 'POST',
+    });
+  },
+
+  resolveReport(id: string, action: 'resolve' | 'dismiss') {
+    return request<void>(`/admin/reports/${id}/resolve`, {
+      method: 'POST',
+      body: { action },
+    });
+  },
+
+  tags(q?: string) {
+    return request<{ data: Tag[] }>(`/admin/tags${buildQuery({ q, limit: 200 })}`);
+  },
+
+  createTag(input: { nameZh: string; nameEn?: string | null; category?: string | null }) {
+    return request<{ tag: Tag }>('/admin/tags', { method: 'POST', body: input });
+  },
+
+  updateTag(
+    id: string,
+    input: {
+      nameZh?: string;
+      nameEn?: string | null;
+      category?: string | null;
+      status?: 'active' | 'hidden';
+      aliases?: string[];
+    },
+  ) {
+    return request<{ tag: Tag }>(`/admin/tags/${id}`, { method: 'PATCH', body: input });
+  },
+
+  mergeTags(sourceId: string, targetId: string) {
+    return request<{ tag: Tag }>('/admin/tags/merge', {
+      method: 'POST',
+      body: { sourceId, targetId },
+    });
+  },
+
+  users(params: { q?: string; status?: string; limit?: number } = {}) {
+    return request<{ data: AdminUser[] }>(`/admin/users${buildQuery(params)}`);
+  },
+
+  suspendUser(id: string) {
+    return request<void>(`/admin/users/${id}/suspend`, { method: 'POST' });
+  },
+
+  activateUser(id: string) {
+    return request<void>(`/admin/users/${id}/activate`, { method: 'POST' });
+  },
+
+  deleteUser(id: string) {
+    return request<void>(`/admin/users/${id}`, { method: 'DELETE' });
+  },
+
+  settings() {
+    return request<{ settings: AdminSettings }>('/admin/settings');
+  },
+
+  updateSettings(input: Record<string, unknown>) {
+    return request<{ settings: AdminSettings }>('/admin/settings', {
+      method: 'PATCH',
+      body: input,
     });
   },
 };

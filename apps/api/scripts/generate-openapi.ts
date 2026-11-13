@@ -22,6 +22,7 @@ const document = generator.generateDocument({
     { name: 'media', description: 'Image upload, link import and signed media access' },
     { name: 'prompts', description: 'Prompt collection, review state, favorites and reports' },
     { name: 'tags', description: 'Tags, autocomplete and search suggestions' },
+    { name: 'admin', description: 'Single-admin moderation, users and site settings' },
     { name: 'admin', description: 'Admin-only endpoints' },
   ],
 });

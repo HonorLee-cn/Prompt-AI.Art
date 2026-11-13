@@ -66,7 +66,31 @@ const defs: RouteDef[] = [
     name: 'me-api-keys',
     component: () => import('../views/MeApiKeysView.vue'),
   },
-  { path: '/admin', name: 'admin', component: () => import('../views/AdminView.vue') },
+  {
+    path: '/admin',
+    name: 'admin',
+    component: () => import('../views/AdminReviewView.vue'),
+  },
+  {
+    path: '/admin/content',
+    name: 'admin-content',
+    component: () => import('../views/AdminContentView.vue'),
+  },
+  {
+    path: '/admin/tags',
+    name: 'admin-tags',
+    component: () => import('../views/AdminTagsView.vue'),
+  },
+  {
+    path: '/admin/users',
+    name: 'admin-users',
+    component: () => import('../views/AdminUsersView.vue'),
+  },
+  {
+    path: '/admin/settings',
+    name: 'admin-settings',
+    component: () => import('../views/AdminSettingsView.vue'),
+  },
   {
     path: '/:pathMatch(.*)*',
     name: 'notFound',
