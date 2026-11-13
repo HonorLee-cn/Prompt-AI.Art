@@ -196,17 +196,19 @@ describe('tags and search', () => {
     }).expect(201);
 
     expect(created.body.prompt.tags[0].nameZh).toBe('Cinematic');
+    await makePublic(author, admin, created.body.prompt.id);
 
     const suggest = await createAgent()
       .get(`/api/v1/tags/suggest?q=${encodeURIComponent('电影感')}`)
       .expect(200);
     expect(suggest.body.data[0].nameZh).toBe('Cinematic');
 
-    await createPrompt(author.agent, author.csrf, {
+    const second = await createPrompt(author.agent, author.csrf, {
       title: 'Alias test 2',
       promptZh: 'alias 2',
       tags: ['Cinematic'],
     }).expect(201);
+    await makePublic(author, admin, second.body.prompt.id);
 
     const tags = await createAgent().get('/api/v1/tags?q=cinematic').expect(200);
     expect(tags.body.data[0].usageCount).toBe(2);
@@ -233,5 +235,53 @@ describe('tags and search', () => {
     expect(
       (await createAgent().get(`/api/v1/prompts?q=${encodeURIComponent('不存在')}`)).body.data,
     ).toHaveLength(0);
+  });
+});
+
+describe('public tag visibility', () => {
+  it('hides tags that only belong to private or pending prompts', async () => {
+    const author = await registerUser({ username: 'private-tag-author' });
+
+    await createPrompt(author.agent, author.csrf, {
+      title: 'Private only',
+      promptZh: '私有标签',
+      tags: ['secret-only'],
+    }).expect(201);
+
+    const pending = await createPrompt(author.agent, author.csrf, {
+      title: 'Pending only',
+      promptZh: '待审核标签',
+      tags: ['pending-only'],
+    }).expect(201);
+    await author.agent
+      .post(`/api/v1/prompts/${pending.body.prompt.id}/publish`)
+      .set('x-csrf-token', author.csrf)
+      .expect(200);
+
+    const tags = await createAgent().get('/api/v1/tags').expect(200);
+    expect(tags.body.data).toHaveLength(0);
+
+    const search = await createAgent()
+      .get(`/api/v1/tags?q=${encodeURIComponent('secret-only')}`)
+      .expect(200);
+    expect(search.body.data).toHaveLength(0);
+
+    const popular = await createAgent().get('/api/v1/tags/popular').expect(200);
+    expect(popular.body.data).toHaveLength(0);
+
+    const suggest = await createAgent()
+      .get(`/api/v1/tags/suggest?q=${encodeURIComponent('secret-only')}`)
+      .expect(200);
+    expect(suggest.body.data).toHaveLength(0);
+
+    const detail = await createAgent().get('/api/v1/tags/secret-only').expect(404);
+    expect(detail.body.error.code).toBe('NOT_FOUND');
+
+    const admin = await adminSession();
+    const adminTags = await admin.agent
+      .get(`/api/v1/admin/tags?q=${encodeURIComponent('secret-only')}`)
+      .expect(200);
+    expect(adminTags.body.data).toHaveLength(1);
+    expect(adminTags.body.data[0].usageCount).toBe(1);
   });
 });

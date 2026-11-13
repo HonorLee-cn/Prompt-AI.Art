@@ -22,6 +22,7 @@ tagsRouter.get('/', async (req, res) => {
     q: query.q,
     category: query.category,
     limit: query.limit,
+    publicOnly: true,
   });
 
   res.json({ data: rows.map(publicTag) });
@@ -40,7 +41,7 @@ tagsRouter.get('/suggest', async (req, res) => {
     return;
   }
 
-  const rows = await listTags({ q: query.q, limit: query.limit });
+  const rows = await listTags({ q: query.q, limit: query.limit, publicOnly: true });
   res.json({ data: rows.map(publicTag) });
 });
 

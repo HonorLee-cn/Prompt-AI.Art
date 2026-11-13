@@ -229,11 +229,24 @@ export async function refreshPromptSearchTextBatch(promptIds: string[]): Promise
   }
 }
 
+const publicUsageCount = sql<number>`(
+  select count(*)::int
+  from prompt_tags pt
+  join prompts p on p.id = pt.prompt_id
+  where pt.tag_id = ${sql.raw('"tags"."id"')}
+    and p.visibility = 'public'
+    and p.review_status = 'approved'
+    and p.blocked_at is null
+    and p.deleted_at is null
+    and p.content_hash = p.reviewed_hash
+)`;
+
 export async function listTags(input: {
   q?: string;
   category?: string;
   limit: number;
   includeHidden?: boolean;
+  publicOnly?: boolean;
 }): Promise<TagRecord[]> {
   const conditions = [];
 
@@ -252,6 +265,22 @@ export async function listTags(input: {
     );
   }
 
+  if (input.publicOnly) {
+    conditions.push(sql`${publicUsageCount} > 0`);
+
+    const rows = await db
+      .select({ tag: tags, publicCount: publicUsageCount })
+      .from(tags)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(publicUsageCount), asc(tags.nameZh))
+      .limit(input.limit);
+
+    return rows.map(({ tag, publicCount }) => ({
+      ...tag,
+      usageCount: publicCount,
+    }));
+  }
+
   return db
     .select()
     .from(tags)
@@ -261,19 +290,17 @@ export async function listTags(input: {
 }
 
 export async function popularTags(limit: number): Promise<TagRecord[]> {
-  return db
-    .select()
-    .from(tags)
-    .where(eq(tags.status, 'active'))
-    .orderBy(desc(tags.usageCount), asc(tags.nameZh))
-    .limit(limit);
+  return listTags({ limit, publicOnly: true });
 }
 
-export async function getTagBySlug(slug: string): Promise<TagRecord> {
+export async function getTagBySlug(slug: string, publicOnly = true): Promise<TagRecord> {
+  const conditions = [eq(tags.slug, slug), eq(tags.status, 'active')];
+  if (publicOnly) conditions.push(sql`${publicUsageCount} > 0`);
+
   const [row] = await db
     .select()
     .from(tags)
-    .where(and(eq(tags.slug, slug), eq(tags.status, 'active')))
+    .where(and(...conditions))
     .limit(1);
 
   if (!row) throw new AppError('NOT_FOUND', 'Tag not found.');
@@ -435,7 +462,7 @@ export async function searchSuggestions(q: string): Promise<{
   const query = q.trim();
   if (!query) return { tags: [], prompts: [] };
 
-  const tagRows = await listTags({ q: query, limit: 5 });
+  const tagRows = await listTags({ q: query, limit: 5, publicOnly: true });
   const like = `%${normalizeTagKey(query)}%`;
 
   const promptRows = await db
