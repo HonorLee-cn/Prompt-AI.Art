@@ -227,10 +227,27 @@ async function cancelDeletion(): Promise<void> {
               <option value="en">English</option>
             </select>
           </label>
-          <label class="flex items-end gap-2 pb-2 text-sm text-neutral-300">
-            <input v-model="profile.nsfwPref" type="checkbox" class="accent-sky-400" />
+          <div class="space-y-1.5 text-xs text-neutral-500">
             {{ t('me.nsfwPref') }}
-          </label>
+            <div class="flex h-[42px] items-center rounded-xl border border-white/10 bg-neutral-900/80 p-1">
+              <button
+                type="button"
+                class="h-8 flex-1 rounded-lg text-xs transition"
+                :class="profile.nsfwPref ? 'bg-rose-500/15 text-rose-200' : 'text-neutral-500 hover:text-neutral-300'"
+                @click="profile.nsfwPref = true"
+              >
+                {{ t('me.nsfwShow') }}
+              </button>
+              <button
+                type="button"
+                class="h-8 flex-1 rounded-lg text-xs transition"
+                :class="!profile.nsfwPref ? 'bg-white/10 text-neutral-200' : 'text-neutral-500 hover:text-neutral-300'"
+                @click="profile.nsfwPref = false"
+              >
+                {{ t('me.nsfwHide') }}
+              </button>
+            </div>
+          </div>
         </div>
 
         <button
