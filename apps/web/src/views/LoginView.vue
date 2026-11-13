@@ -25,7 +25,7 @@ async function submit(): Promise<void> {
     await auth.login(identifier.value, password.value);
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '';
     const safeRedirect =
-      redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : localePath('/');
+      redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : localePath('/gallery');
     await router.push(safeRedirect);
   } catch (caught) {
     error.value =

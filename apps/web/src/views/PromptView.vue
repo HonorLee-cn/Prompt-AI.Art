@@ -90,7 +90,7 @@ watch(
 <template>
   <section class="mx-auto w-full px-4 py-10 sm:px-6 lg:px-8 2xl:px-12">
     <RouterLink
-      :to="localePath('/')"
+      :to="localePath('/gallery')"
       class="text-xs text-neutral-500 transition hover:text-neutral-300"
     >
       ← {{ t('nav.gallery') }}
@@ -110,7 +110,7 @@ watch(
       <h1 class="text-2xl text-neutral-200">{{ t('notFound.title') }}</h1>
       <p class="mt-2 text-sm text-neutral-500">{{ error }}</p>
       <RouterLink
-        :to="localePath('/')"
+        :to="localePath('/gallery')"
         class="mt-6 inline-block rounded-full border border-white/10 px-4 py-2 text-sm text-neutral-300 hover:text-white"
       >
         {{ t('notFound.home') }}

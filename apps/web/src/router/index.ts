@@ -9,7 +9,8 @@ interface RouteDef {
 }
 
 const defs: RouteDef[] = [
-  { path: '/', name: 'home', component: () => import('../views/HomeView.vue') },
+  { path: '/', name: 'landing', component: () => import('../views/LandingView.vue') },
+  { path: '/gallery', name: 'gallery', component: () => import('../views/HomeView.vue') },
   {
     path: '/p/:slug',
     name: 'prompt',
@@ -107,6 +108,18 @@ const defs: RouteDef[] = [
     name: 'admin-translation-prompt',
     component: () => import('../views/AdminPromptSettingView.vue'),
     props: { kind: 'translation' },
+  },
+  {
+    path: '/chrome-extension',
+    name: 'chrome-extension',
+    component: () => import('../views/ComingSoonView.vue'),
+    props: { kind: 'chrome' },
+  },
+  {
+    path: '/comfyui',
+    name: 'comfyui',
+    component: () => import('../views/ComingSoonView.vue'),
+    props: { kind: 'comfyui' },
   },
   {
     path: '/:pathMatch(.*)*',

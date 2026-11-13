@@ -35,7 +35,7 @@ async function submit(): Promise<void> {
       password: password.value,
       nickname: nickname.value || undefined,
     });
-    await router.push(localePath('/'));
+    await router.push(localePath('/gallery'));
   } catch (caught) {
     if (caught instanceof ApiError && caught.details) {
       error.value = caught.message;
