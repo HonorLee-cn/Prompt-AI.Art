@@ -36,6 +36,10 @@
       "description": "Prompt collection, review state, favorites and reports"
     },
     {
+      "name": "tags",
+      "description": "Tags, autocomplete and search suggestions"
+    },
+    {
       "name": "admin",
       "description": "Admin-only endpoints"
     }
@@ -586,6 +590,55 @@
           "nsfwLevel": {
             "type": "number"
           },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "nameZh": {
+                  "type": "string"
+                },
+                "nameEn": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "category": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "hidden"
+                  ]
+                },
+                "usageCount": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "slug",
+                "nameZh",
+                "nameEn",
+                "category",
+                "status",
+                "usageCount"
+              ]
+            }
+          },
           "media": {
             "type": "array",
             "items": {
@@ -813,6 +866,7 @@
           "negativePrompt",
           "langPrimary",
           "nsfwLevel",
+          "tags",
           "media",
           "author",
           "source",
@@ -885,6 +939,55 @@
                 },
                 "nsfwLevel": {
                   "type": "number"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "slug": {
+                        "type": "string"
+                      },
+                      "nameZh": {
+                        "type": "string"
+                      },
+                      "nameEn": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "category": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "active",
+                          "hidden"
+                        ]
+                      },
+                      "usageCount": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "slug",
+                      "nameZh",
+                      "nameEn",
+                      "category",
+                      "status",
+                      "usageCount"
+                    ]
+                  }
                 },
                 "media": {
                   "type": "array",
@@ -1113,6 +1216,7 @@
                 "negativePrompt",
                 "langPrimary",
                 "nsfwLevel",
+                "tags",
                 "media",
                 "author",
                 "source",
@@ -1143,6 +1247,52 @@
         "required": [
           "data",
           "nextCursor"
+        ]
+      },
+      "Tag": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "nameZh": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "hidden"
+            ]
+          },
+          "usageCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "nameZh",
+          "nameEn",
+          "category",
+          "status",
+          "usageCount"
         ]
       }
     },
@@ -3331,6 +3481,58 @@
             "required": false,
             "name": "type",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "required": false,
+            "name": "tags",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "any",
+                "all"
+              ]
+            },
+            "required": false,
+            "name": "tagMode",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "newest",
+                "popular",
+                "random"
+              ]
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "required": false,
+            "name": "seed",
+            "in": "query"
           }
         ],
         "responses": {
@@ -3391,6 +3593,55 @@
                           },
                           "nsfwLevel": {
                             "type": "number"
+                          },
+                          "tags": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "slug": {
+                                  "type": "string"
+                                },
+                                "nameZh": {
+                                  "type": "string"
+                                },
+                                "nameEn": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "category": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "active",
+                                    "hidden"
+                                  ]
+                                },
+                                "usageCount": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "slug",
+                                "nameZh",
+                                "nameEn",
+                                "category",
+                                "status",
+                                "usageCount"
+                              ]
+                            }
                           },
                           "media": {
                             "type": "array",
@@ -3619,6 +3870,7 @@
                           "negativePrompt",
                           "langPrimary",
                           "nsfwLevel",
+                          "tags",
                           "media",
                           "author",
                           "source",
@@ -3712,6 +3964,14 @@
                     },
                     "maxItems": 9
                   },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 50
+                    },
+                    "maxItems": 10
+                  },
                   "meta": {
                     "type": "object",
                     "additionalProperties": {}
@@ -3799,6 +4059,55 @@
                         },
                         "nsfwLevel": {
                           "type": "number"
+                        },
+                        "tags": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "nameZh": {
+                                "type": "string"
+                              },
+                              "nameEn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "category": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "active",
+                                  "hidden"
+                                ]
+                              },
+                              "usageCount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "nameZh",
+                              "nameEn",
+                              "category",
+                              "status",
+                              "usageCount"
+                            ]
+                          }
                         },
                         "media": {
                           "type": "array",
@@ -4027,6 +4336,7 @@
                         "negativePrompt",
                         "langPrimary",
                         "nsfwLevel",
+                        "tags",
                         "media",
                         "author",
                         "source",
@@ -4198,6 +4508,55 @@
                         "nsfwLevel": {
                           "type": "number"
                         },
+                        "tags": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "nameZh": {
+                                "type": "string"
+                              },
+                              "nameEn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "category": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "active",
+                                  "hidden"
+                                ]
+                              },
+                              "usageCount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "nameZh",
+                              "nameEn",
+                              "category",
+                              "status",
+                              "usageCount"
+                            ]
+                          }
+                        },
                         "media": {
                           "type": "array",
                           "items": {
@@ -4425,6 +4784,7 @@
                         "negativePrompt",
                         "langPrimary",
                         "nsfwLevel",
+                        "tags",
                         "media",
                         "author",
                         "source",
@@ -4550,6 +4910,14 @@
                     },
                     "maxItems": 9
                   },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 50
+                    },
+                    "maxItems": 10
+                  },
                   "meta": {
                     "type": "object",
                     "additionalProperties": {}
@@ -4627,6 +4995,55 @@
                         },
                         "nsfwLevel": {
                           "type": "number"
+                        },
+                        "tags": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "nameZh": {
+                                "type": "string"
+                              },
+                              "nameEn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "category": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "active",
+                                  "hidden"
+                                ]
+                              },
+                              "usageCount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "nameZh",
+                              "nameEn",
+                              "category",
+                              "status",
+                              "usageCount"
+                            ]
+                          }
                         },
                         "media": {
                           "type": "array",
@@ -4855,6 +5272,7 @@
                         "negativePrompt",
                         "langPrimary",
                         "nsfwLevel",
+                        "tags",
                         "media",
                         "author",
                         "source",
@@ -4997,6 +5415,55 @@
                         "nsfwLevel": {
                           "type": "number"
                         },
+                        "tags": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "nameZh": {
+                                "type": "string"
+                              },
+                              "nameEn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "category": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "active",
+                                  "hidden"
+                                ]
+                              },
+                              "usageCount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "nameZh",
+                              "nameEn",
+                              "category",
+                              "status",
+                              "usageCount"
+                            ]
+                          }
+                        },
                         "media": {
                           "type": "array",
                           "items": {
@@ -5224,6 +5691,7 @@
                         "negativePrompt",
                         "langPrimary",
                         "nsfwLevel",
+                        "tags",
                         "media",
                         "author",
                         "source",
@@ -5336,6 +5804,55 @@
                         "nsfwLevel": {
                           "type": "number"
                         },
+                        "tags": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "nameZh": {
+                                "type": "string"
+                              },
+                              "nameEn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "category": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "active",
+                                  "hidden"
+                                ]
+                              },
+                              "usageCount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "nameZh",
+                              "nameEn",
+                              "category",
+                              "status",
+                              "usageCount"
+                            ]
+                          }
+                        },
                         "media": {
                           "type": "array",
                           "items": {
@@ -5563,6 +6080,7 @@
                         "negativePrompt",
                         "langPrimary",
                         "nsfwLevel",
+                        "tags",
                         "media",
                         "author",
                         "source",
@@ -5924,6 +6442,55 @@
                           "nsfwLevel": {
                             "type": "number"
                           },
+                          "tags": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "slug": {
+                                  "type": "string"
+                                },
+                                "nameZh": {
+                                  "type": "string"
+                                },
+                                "nameEn": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "category": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "active",
+                                    "hidden"
+                                  ]
+                                },
+                                "usageCount": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "slug",
+                                "nameZh",
+                                "nameEn",
+                                "category",
+                                "status",
+                                "usageCount"
+                              ]
+                            }
+                          },
                           "media": {
                             "type": "array",
                             "items": {
@@ -6151,6 +6718,7 @@
                           "negativePrompt",
                           "langPrimary",
                           "nsfwLevel",
+                          "tags",
                           "media",
                           "author",
                           "source",
@@ -6288,6 +6856,55 @@
                           "nsfwLevel": {
                             "type": "number"
                           },
+                          "tags": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "slug": {
+                                  "type": "string"
+                                },
+                                "nameZh": {
+                                  "type": "string"
+                                },
+                                "nameEn": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "category": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "active",
+                                    "hidden"
+                                  ]
+                                },
+                                "usageCount": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "slug",
+                                "nameZh",
+                                "nameEn",
+                                "category",
+                                "status",
+                                "usageCount"
+                              ]
+                            }
+                          },
                           "media": {
                             "type": "array",
                             "items": {
@@ -6515,6 +7132,7 @@
                           "negativePrompt",
                           "langPrimary",
                           "nsfwLevel",
+                          "tags",
                           "media",
                           "author",
                           "source",
@@ -6685,6 +7303,485 @@
                   },
                   "required": [
                     "folder"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tags": {
+      "get": {
+        "tags": [
+          "tags"
+        ],
+        "summary": "List active tags",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 50
+            },
+            "required": false,
+            "name": "category",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "nameZh": {
+                            "type": "string"
+                          },
+                          "nameEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "category": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "hidden"
+                            ]
+                          },
+                          "usageCount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "nameZh",
+                          "nameEn",
+                          "category",
+                          "status",
+                          "usageCount"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tags/popular": {
+      "get": {
+        "tags": [
+          "tags"
+        ],
+        "summary": "Popular tags",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "nameZh": {
+                            "type": "string"
+                          },
+                          "nameEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "category": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "hidden"
+                            ]
+                          },
+                          "usageCount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "nameZh",
+                          "nameEn",
+                          "category",
+                          "status",
+                          "usageCount"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tags/suggest": {
+      "get": {
+        "tags": [
+          "tags"
+        ],
+        "summary": "Tag autocomplete",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "nameZh": {
+                            "type": "string"
+                          },
+                          "nameEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "category": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "hidden"
+                            ]
+                          },
+                          "usageCount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "nameZh",
+                          "nameEn",
+                          "category",
+                          "status",
+                          "usageCount"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tags/{slug}": {
+      "get": {
+        "tags": [
+          "tags"
+        ],
+        "summary": "Tag detail",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tag",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tag": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "nameZh": {
+                          "type": "string"
+                        },
+                        "nameEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "category": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "hidden"
+                          ]
+                        },
+                        "usageCount": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "slug",
+                        "nameZh",
+                        "nameEn",
+                        "category",
+                        "status",
+                        "usageCount"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "tag"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search/suggest": {
+      "get": {
+        "tags": [
+          "tags"
+        ],
+        "summary": "Search suggestions (tags + prompt titles)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": true,
+            "name": "q",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suggestions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "nameZh": {
+                            "type": "string"
+                          },
+                          "nameEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "category": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "hidden"
+                            ]
+                          },
+                          "usageCount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "nameZh",
+                          "nameEn",
+                          "category",
+                          "status",
+                          "usageCount"
+                        ]
+                      }
+                    },
+                    "prompts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "title"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "tags",
+                    "prompts"
                   ]
                 }
               }

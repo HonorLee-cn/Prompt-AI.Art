@@ -1,6 +1,7 @@
 import type { prompts } from '../db/schema';
 import { mediaUrls } from '../media/signing';
 import type { PromptMediaItem } from './media-binding';
+import { publicTag, type TagRecord } from '../tags/service';
 
 export type PromptRow = typeof prompts.$inferSelect;
 
@@ -107,7 +108,7 @@ export function serializePrompt(
   mediaItems: PromptMediaItem[],
   owner: Parameters<typeof authorOf>[0],
   viewer: ViewerContext | null,
-  options: { includeReview?: boolean; favorited?: boolean } = {},
+  options: { includeReview?: boolean; favorited?: boolean; tags?: TagRecord[] } = {},
 ): Record<string, unknown> {
   const publicView = isPubliclyVisible(row);
   const isOwner = Boolean(viewer && viewer.id === row.ownerId);
@@ -125,6 +126,7 @@ export function serializePrompt(
     negativePrompt: row.negativePrompt,
     langPrimary: row.langPrimary,
     nsfwLevel,
+    tags: (options.tags ?? []).map(publicTag),
     media: mediaItems.map((item) => serializeMediaItem(item, publicView)),
     author: authorOf(owner),
     source: row.source,

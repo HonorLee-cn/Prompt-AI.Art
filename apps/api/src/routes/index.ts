@@ -4,6 +4,9 @@ import { authRouter, meRouter } from '../auth/routes';
 import { mediaRouter } from '../media/routes';
 import { libraryRouter } from '../prompts/library-routes';
 import { promptRouter } from '../prompts/routes';
+import { searchRouter } from '../search/routes';
+import { adminTagsRouter } from '../tags/admin-routes';
+import { tagsRouter } from '../tags/routes';
 import { adminRouter } from './admin';
 
 export const apiRouter = Router();
@@ -21,4 +24,7 @@ apiRouter.use('/me', meRouter);
 apiRouter.use('/media', mediaRouter);
 apiRouter.use('/prompts', promptRouter);
 apiRouter.use('/me', libraryRouter);
+apiRouter.use('/admin/tags', adminTagsRouter);
 apiRouter.use('/admin', adminRouter);
+apiRouter.use('/tags', tagsRouter);
+apiRouter.use('/search', searchRouter);

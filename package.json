@@ -20,6 +20,7 @@
     "db:migrate": "pnpm --filter @promptai/api db:migrate",
     "db:seed": "pnpm --filter @promptai/api db:seed",
     "db:reset": "pnpm --filter @promptai/api db:reset",
+    "db:perf": "pnpm --filter @promptai/api db:perf",
     "openapi": "pnpm --filter @promptai/api openapi && openapi-typescript packages/contracts/openapi.json -o packages/contracts/src/types.ts"
   },
   "devDependencies": {

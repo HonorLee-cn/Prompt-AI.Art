@@ -24,3 +24,19 @@ export function decodeDateCursor(cursor: string | undefined): { date: Date; id: 
     throw new AppError('VALIDATION_FAILED', 'Invalid cursor.');
   }
 }
+
+export function encodeRawCursor(data: Record<string, string | number>): string {
+  return Buffer.from(JSON.stringify(data)).toString('base64url');
+}
+
+export function decodeRawCursor(cursor: string): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      throw new Error('invalid cursor');
+    }
+    return parsed as Record<string, unknown>;
+  } catch {
+    throw new AppError('VALIDATION_FAILED', 'Invalid cursor.');
+  }
+}

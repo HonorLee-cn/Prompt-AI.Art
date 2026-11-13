@@ -21,6 +21,7 @@ const document = generator.generateDocument({
     { name: 'api-keys', description: 'API keys for the Chrome extension and ComfyUI node' },
     { name: 'media', description: 'Image upload, link import and signed media access' },
     { name: 'prompts', description: 'Prompt collection, review state, favorites and reports' },
+    { name: 'tags', description: 'Tags, autocomplete and search suggestions' },
     { name: 'admin', description: 'Admin-only endpoints' },
   ],
 });

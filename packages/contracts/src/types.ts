@@ -1215,6 +1215,11 @@ export interface paths {
                     cursor?: string;
                     limit?: number;
                     type?: "image" | "video";
+                    q?: string;
+                    tags?: string;
+                    tagMode?: "any" | "all";
+                    sort?: "newest" | "popular" | "random";
+                    seed?: string;
                 };
                 header?: never;
                 path?: never;
@@ -1241,6 +1246,17 @@ export interface paths {
                                 negativePrompt: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
                                 media: {
                                     /** Format: uuid */
                                     id: string;
@@ -1319,6 +1335,7 @@ export interface paths {
                         negativePrompt?: string;
                         nsfwLevel?: number;
                         mediaIds?: string[];
+                        tags?: string[];
                         meta?: {
                             [key: string]: unknown;
                         };
@@ -1351,6 +1368,17 @@ export interface paths {
                                 negativePrompt: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
                                 media: {
                                     /** Format: uuid */
                                     id: string;
@@ -1484,6 +1512,17 @@ export interface paths {
                                 negativePrompt: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
                                 media: {
                                     /** Format: uuid */
                                     id: string;
@@ -1617,6 +1656,7 @@ export interface paths {
                         negativePrompt?: string;
                         nsfwLevel?: number;
                         mediaIds?: string[];
+                        tags?: string[];
                         meta?: {
                             [key: string]: unknown;
                         };
@@ -1647,6 +1687,17 @@ export interface paths {
                                 negativePrompt: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
                                 media: {
                                     /** Format: uuid */
                                     id: string;
@@ -1746,6 +1797,17 @@ export interface paths {
                                 negativePrompt: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
                                 media: {
                                     /** Format: uuid */
                                     id: string;
@@ -1849,6 +1911,17 @@ export interface paths {
                                 negativePrompt: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
                                 media: {
                                     /** Format: uuid */
                                     id: string;
@@ -2108,6 +2181,17 @@ export interface paths {
                                 negativePrompt: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
                                 media: {
                                     /** Format: uuid */
                                     id: string;
@@ -2214,6 +2298,17 @@ export interface paths {
                                 negativePrompt: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
                                 media: {
                                     /** Format: uuid */
                                     id: string;
@@ -2355,6 +2450,265 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active tags */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    category?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tags */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                nameZh: string;
+                                nameEn: string | null;
+                                category: string | null;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                usageCount: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/popular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Popular tags */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tags */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                nameZh: string;
+                                nameEn: string | null;
+                                category: string | null;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                usageCount: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tag autocomplete */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tags */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                nameZh: string;
+                                nameEn: string | null;
+                                category: string | null;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                usageCount: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tag detail */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tag */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tag: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                nameZh: string;
+                                nameEn: string | null;
+                                category: string | null;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                usageCount: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search suggestions (tags + prompt titles) */
+        get: {
+            parameters: {
+                query: {
+                    q: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Suggestions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tags: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                nameZh: string;
+                                nameEn: string | null;
+                                category: string | null;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                usageCount: number;
+                            }[];
+                            prompts: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                title: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2547,6 +2901,17 @@ export interface components {
             negativePrompt: string | null;
             langPrimary: string | null;
             nsfwLevel: number;
+            tags: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                nameZh: string;
+                nameEn: string | null;
+                category: string | null;
+                /** @enum {string} */
+                status: "active" | "hidden";
+                usageCount: number;
+            }[];
             media: {
                 /** Format: uuid */
                 id: string;
@@ -2612,6 +2977,17 @@ export interface components {
                 negativePrompt: string | null;
                 langPrimary: string | null;
                 nsfwLevel: number;
+                tags: {
+                    /** Format: uuid */
+                    id: string;
+                    slug: string;
+                    nameZh: string;
+                    nameEn: string | null;
+                    category: string | null;
+                    /** @enum {string} */
+                    status: "active" | "hidden";
+                    usageCount: number;
+                }[];
                 media: {
                     /** Format: uuid */
                     id: string;
@@ -2665,6 +3041,17 @@ export interface components {
                 };
             }[];
             nextCursor: string | null;
+        };
+        Tag: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            nameZh: string;
+            nameEn: string | null;
+            category: string | null;
+            /** @enum {string} */
+            status: "active" | "hidden";
+            usageCount: number;
         };
     };
     responses: never;

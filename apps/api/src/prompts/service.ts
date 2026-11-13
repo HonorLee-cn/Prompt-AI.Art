@@ -1,18 +1,23 @@
-import { and, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../db/client';
 import {
   favoriteFolders,
   favorites,
   media,
   prompts,
+  promptTags,
   promptRevisions,
   reports,
   reviewLogs,
+  tags,
   users,
 } from '../db/schema';
 import { AppError } from '../errors';
 import type { MediaRecord } from '../media/service';
-import { decodeDateCursor, encodeDateCursor } from './cursor';
+import { randomToken } from '../auth/tokens';
+import { tagSlug, normalizeTagKey } from '../tags/keys';
+import { loadPromptTags, refreshPromptSearchText, setPromptTags } from '../tags/service';
+import { decodeDateCursor, decodeRawCursor, encodeDateCursor, encodeRawCursor } from './cursor';
 import { computeContentHash } from './hash';
 import { isUuid, makeShortCode, makeSlug } from './ids';
 import {
@@ -34,6 +39,7 @@ export interface Actor {
 export interface PromptPage {
   data: Array<Record<string, unknown>>;
   nextCursor: string | null;
+  seed?: string;
 }
 
 interface MediaHash {
@@ -103,6 +109,7 @@ async function serializeMany(
 ): Promise<Array<Record<string, unknown>>> {
   const ids = rows.map((row) => row.id);
   const mediaMap = await loadPromptMedia(ids);
+  const tagMap = await loadPromptTags(ids);
   const ownerIds = [
     ...new Set(rows.map((row) => row.ownerId).filter((id): id is string => Boolean(id))),
   ];
@@ -129,6 +136,7 @@ async function serializeMany(
       {
         includeReview: options.includeReview ?? false,
         favorited: favoriteSet.has(row.id),
+        tags: tagMap.get(row.id) ?? [],
       },
     ),
   );
@@ -286,6 +294,8 @@ export async function createPrompt(
       isAdmin,
     });
 
+    await setPromptTags(tx, row.id, input.tags ?? [], isAdmin ? 'admin' : 'user');
+
     await insertRevision(tx, {
       promptId: row.id,
       contentHash: hash,
@@ -296,6 +306,7 @@ export async function createPrompt(
     return row;
   });
 
+  await refreshPromptSearchText(created.id);
   return getPromptDetail(created.id, actor);
 }
 
@@ -312,13 +323,23 @@ export async function getPromptDetail(
   }
 
   const mediaMap = await loadPromptMedia([row.id]);
+  const tagMap = await loadPromptTags([row.id]);
   const owner = await getOwner(row.ownerId);
   const favoriteSet = await getFavoritePromptIds(actor?.id ?? null, [row.id]);
 
   return serializePrompt(row, mediaMap.get(row.id) ?? [], owner, viewer, {
     includeReview: Boolean(actor && (actor.role === 'admin' || actor.id === row.ownerId)),
     favorited: favoriteSet.has(row.id),
+    tags: tagMap.get(row.id) ?? [],
   });
+}
+
+function tagFilterSubquery(slugs: string[]) {
+  return db
+    .select({ id: promptTags.promptId })
+    .from(promptTags)
+    .innerJoin(tags, eq(promptTags.tagId, tags.id))
+    .where(and(inArray(tags.slug, slugs), eq(tags.status, 'active')));
 }
 
 export async function listPublicPrompts(input: {
@@ -326,13 +347,17 @@ export async function listPublicPrompts(input: {
   limit: number;
   type?: 'image' | 'video';
   viewer: ViewerContext | null;
+  q?: string;
+  tags?: string;
+  tagMode?: 'any' | 'all';
+  sort?: 'newest' | 'popular' | 'random';
+  seed?: string;
 }): Promise<PromptPage> {
-  const cursor = decodeDateCursor(input.cursor);
   const nsfwAllowed = Boolean(
     input.viewer && (input.viewer.role === 'admin' || input.viewer.nsfwPref),
   );
 
-  const conditions = [
+  const conditions: SQL[] = [
     eq(prompts.visibility, 'public'),
     eq(prompts.reviewStatus, 'approved'),
     isNull(prompts.blockedAt),
@@ -347,11 +372,128 @@ export async function listPublicPrompts(input: {
     );
   }
 
-  if (cursor) {
-    const pageCondition = or(
-      lt(prompts.publishedAt, cursor.date),
-      and(eq(prompts.publishedAt, cursor.date), lt(prompts.id, cursor.id)),
-    );
+  if (input.q?.trim()) {
+    const like = `%${normalizeTagKey(input.q)}%`;
+    conditions.push(sql`${prompts.searchText} ilike ${like}`);
+  }
+
+  if (input.tags?.trim()) {
+    const slugs = [
+      ...new Set(
+        input.tags
+          .split(',')
+          .map((value) => tagSlug(value.trim()))
+          .filter((value) => value.length > 0),
+      ),
+    ];
+
+    if (slugs.length > 0) {
+      if ((input.tagMode ?? 'any') === 'all') {
+        for (const slug of slugs) {
+          conditions.push(inArray(prompts.id, tagFilterSubquery([slug])));
+        }
+      } else {
+        conditions.push(inArray(prompts.id, tagFilterSubquery(slugs)));
+      }
+    }
+  }
+
+  const sort = input.sort ?? 'newest';
+
+  if (sort === 'random') {
+    const seed = input.seed ?? randomToken(6);
+    const randomKey = sql<string>`md5(${prompts.id}::text || ${seed})`;
+
+    if (input.cursor) {
+      const cursor = decodeRawCursor(input.cursor);
+      const hash = typeof cursor['h'] === 'string' ? cursor['h'] : '';
+      const id = typeof cursor['i'] === 'string' ? cursor['i'] : '';
+      if (!hash || !isUuid(id)) throw new AppError('VALIDATION_FAILED', 'Invalid cursor.');
+
+      const pageCondition = or(lt(randomKey, hash), and(eq(randomKey, hash), lt(prompts.id, id)));
+      if (pageCondition) conditions.push(pageCondition);
+    }
+
+    const rows = await db
+      .select({ prompt: prompts, randomKey })
+      .from(prompts)
+      .where(and(...conditions))
+      .orderBy(desc(randomKey), desc(prompts.id))
+      .limit(input.limit + 1);
+
+    const hasMore = rows.length > input.limit;
+    const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
+    const last = pageRows[pageRows.length - 1];
+
+    return {
+      data: await serializeMany(
+        pageRows.map((row) => row.prompt),
+        input.viewer,
+      ),
+      nextCursor:
+        hasMore && last ? encodeRawCursor({ h: last.randomKey, i: last.prompt.id }) : null,
+      seed,
+    };
+  }
+
+  if (sort === 'popular') {
+    if (input.cursor) {
+      const cursor = decodeRawCursor(input.cursor);
+      const favoriteCount = Number(cursor['f']);
+      const date = typeof cursor['t'] === 'string' ? new Date(cursor['t']) : new Date(NaN);
+      const id = typeof cursor['i'] === 'string' ? cursor['i'] : '';
+
+      if (!Number.isFinite(favoriteCount) || Number.isNaN(date.getTime()) || !isUuid(id)) {
+        throw new AppError('VALIDATION_FAILED', 'Invalid cursor.');
+      }
+
+      const pageCondition = or(
+        lt(prompts.favoritesCount, favoriteCount),
+        and(eq(prompts.favoritesCount, favoriteCount), lt(prompts.publishedAt, date)),
+        and(
+          eq(prompts.favoritesCount, favoriteCount),
+          eq(prompts.publishedAt, date),
+          lt(prompts.id, id),
+        ),
+      );
+      if (pageCondition) conditions.push(pageCondition);
+    }
+
+    const rows = await db
+      .select({ prompt: prompts })
+      .from(prompts)
+      .where(and(...conditions))
+      .orderBy(desc(prompts.favoritesCount), desc(prompts.publishedAt), desc(prompts.id))
+      .limit(input.limit + 1);
+
+    const hasMore = rows.length > input.limit;
+    const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
+    const last = pageRows[pageRows.length - 1];
+
+    return {
+      data: await serializeMany(
+        pageRows.map((row) => row.prompt),
+        input.viewer,
+      ),
+      nextCursor:
+        hasMore && last?.prompt.publishedAt
+          ? encodeRawCursor({
+              f: last.prompt.favoritesCount,
+              t: last.prompt.publishedAt.toISOString(),
+              i: last.prompt.id,
+            })
+          : null,
+    };
+  }
+
+  if (input.cursor) {
+    const cursor = decodeDateCursor(input.cursor);
+    const pageCondition = cursor
+      ? or(
+          lt(prompts.publishedAt, cursor.date),
+          and(eq(prompts.publishedAt, cursor.date), lt(prompts.id, cursor.id)),
+        )
+      : undefined;
     if (pageCondition) conditions.push(pageCondition);
   }
 
@@ -509,6 +651,10 @@ export async function updatePrompt(
       });
     }
 
+    if (input.tags !== undefined) {
+      await setPromptTags(tx, row.id, input.tags, isAdmin ? 'admin' : 'user');
+    }
+
     await insertRevision(tx, {
       promptId: row.id,
       contentHash: hash,
@@ -542,6 +688,7 @@ export async function updatePrompt(
     return next;
   });
 
+  await refreshPromptSearchText(updated.id);
   return getPromptDetail(updated.id, actor);
 }
 

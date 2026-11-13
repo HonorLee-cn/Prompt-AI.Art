@@ -544,6 +544,16 @@ registry.registerPath({
   },
 });
 
+const tag = z.object({
+  id: z.string().uuid(),
+  slug: z.string(),
+  nameZh: z.string(),
+  nameEn: z.string().nullable(),
+  category: z.string().nullable(),
+  status: z.enum(['active', 'hidden']),
+  usageCount: z.number(),
+});
+
 const promptAuthor = z.object({
   id: z.string().uuid().nullable(),
   username: z.string(),
@@ -586,6 +596,7 @@ const prompt = z.object({
   negativePrompt: z.string().nullable(),
   langPrimary: z.string().nullable(),
   nsfwLevel: z.number(),
+  tags: z.array(tag),
   media: z.array(promptMedia),
   author: promptAuthor,
   source: z.string(),
@@ -621,6 +632,7 @@ const createPromptRequest = z.object({
   negativePrompt: z.string().max(20_000).optional(),
   nsfwLevel: z.number().int().min(0).max(2).optional(),
   mediaIds: z.array(z.string().uuid()).max(9).optional(),
+  tags: z.array(z.string().max(50)).max(10).optional(),
   meta: z.record(z.unknown()).optional(),
   source: z.enum(['web', 'extension', 'comfyui', 'api', 'import']).optional(),
   sourceUrl: z.string().url().optional(),
@@ -651,6 +663,11 @@ registry.registerPath({
       cursor: z.string().optional(),
       limit: z.coerce.number().int().min(1).max(60).optional(),
       type: z.enum(['image', 'video']).optional(),
+      q: z.string().max(200).optional(),
+      tags: z.string().max(500).optional(),
+      tagMode: z.enum(['any', 'all']).optional(),
+      sort: z.enum(['newest', 'popular', 'random']).optional(),
+      seed: z.string().max(32).optional(),
     }),
   },
   responses: {
@@ -927,6 +944,104 @@ registry.registerPath({
     201: {
       description: 'Created',
       content: { 'application/json': { schema: z.object({ folder }) } },
+    },
+  },
+});
+
+registry.register('Tag', tag);
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/tags',
+  tags: ['tags'],
+  summary: 'List active tags',
+  request: {
+    query: z.object({
+      q: z.string().max(100).optional(),
+      category: z.string().max(50).optional(),
+      limit: z.coerce.number().int().min(1).max(100).optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Tags',
+      content: { 'application/json': { schema: z.object({ data: z.array(tag) }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/tags/popular',
+  tags: ['tags'],
+  summary: 'Popular tags',
+  request: {
+    query: z.object({ limit: z.coerce.number().int().min(1).max(100).optional() }),
+  },
+  responses: {
+    200: {
+      description: 'Tags',
+      content: { 'application/json': { schema: z.object({ data: z.array(tag) }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/tags/suggest',
+  tags: ['tags'],
+  summary: 'Tag autocomplete',
+  request: {
+    query: z.object({
+      q: z.string().max(100).optional(),
+      limit: z.coerce.number().int().min(1).max(50).optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Tags',
+      content: { 'application/json': { schema: z.object({ data: z.array(tag) }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/tags/{slug}',
+  tags: ['tags'],
+  summary: 'Tag detail',
+  request: { params: z.object({ slug: z.string() }) },
+  responses: {
+    200: {
+      description: 'Tag',
+      content: { 'application/json': { schema: z.object({ tag }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/search/suggest',
+  tags: ['tags'],
+  summary: 'Search suggestions (tags + prompt titles)',
+  request: { query: z.object({ q: z.string().min(1).max(100) }) },
+  responses: {
+    200: {
+      description: 'Suggestions',
+      content: {
+        'application/json': {
+          schema: z.object({
+            tags: z.array(tag),
+            prompts: z.array(
+              z.object({
+                id: z.string().uuid(),
+                slug: z.string(),
+                title: z.string().nullable(),
+              }),
+            ),
+          }),
+        },
+      },
     },
   },
 });
