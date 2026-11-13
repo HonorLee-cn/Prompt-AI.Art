@@ -14,6 +14,7 @@
     "db:seed": "tsx scripts/db-seed.ts",
     "db:reset": "tsx scripts/db-reset.ts",
     "db:perf": "tsx scripts/seed-perf.ts",
+    "import:prompts": "tsx scripts/import-prompts.ts",
     "openapi": "tsx scripts/generate-openapi.ts"
   },
   "dependencies": {
