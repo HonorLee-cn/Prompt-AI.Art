@@ -288,16 +288,12 @@ export async function countActiveApiKeys(userId: string): Promise<number> {
 export async function issueApiKey(input: {
   userId: string;
   name: string;
-  expiresInDays?: number | null;
 }): Promise<{ key: string; apiKey: ApiKeyRow }> {
   if ((await countActiveApiKeys(input.userId)) >= MAX_ACTIVE_KEYS) {
     throw new AppError('QUOTA_EXCEEDED', `At most ${MAX_ACTIVE_KEYS} active API keys are allowed.`);
   }
 
   const generated = generateApiKey();
-  const expiresAt = input.expiresInDays
-    ? new Date(Date.now() + input.expiresInDays * 24 * 60 * 60 * 1000)
-    : null;
 
   const [row] = await db
     .insert(apiKeys)
@@ -307,7 +303,7 @@ export async function issueApiKey(input: {
       keyPrefix: generated.keyPrefix,
       secretHash: generated.secretHash,
       last4: generated.last4,
-      expiresAt,
+      expiresAt: null,
     })
     .returning();
 
@@ -376,6 +372,7 @@ export async function rotateApiKey(
       keyPrefix: generated.keyPrefix,
       secretHash: generated.secretHash,
       last4: generated.last4,
+      expiresAt: null,
     })
     .where(eq(apiKeys.id, id))
     .returning();

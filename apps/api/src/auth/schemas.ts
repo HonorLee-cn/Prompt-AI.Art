@@ -67,7 +67,6 @@ export const changePasswordSchema = z.object({
 
 export const createApiKeySchema = z.object({
   name: z.string().trim().min(1).max(50),
-  expiresInDays: z.number().int().min(1).max(3650).nullable().optional(),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

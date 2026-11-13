@@ -13,7 +13,6 @@ const toast = useToastStore();
 
 const keys = ref<ApiKey[]>([]);
 const name = ref('');
-const expires = ref('');
 const createdKey = ref('');
 const creating = ref(false);
 
@@ -36,11 +35,9 @@ async function create(): Promise<void> {
 
   creating.value = true;
   try {
-    const days = expires.value ? Number(expires.value) : null;
-    const result = await api.createApiKey(keyName, days);
+    const result = await api.createApiKey(keyName);
     createdKey.value = result.key;
     name.value = '';
-    expires.value = '';
     await load();
   } catch {
     toast.push(t('auth.genericError'), 'error');
@@ -130,14 +127,6 @@ onMounted(async () => {
           :placeholder="t('me.keyName')"
           class="flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
         />
-        <input
-          v-model="expires"
-          type="number"
-          min="1"
-          max="3650"
-          :placeholder="t('me.noExpiry')"
-          class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50 sm:w-36"
-        />
         <button
           type="button"
           class="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-medium text-neutral-950 hover:bg-sky-400 disabled:opacity-50"
@@ -147,7 +136,7 @@ onMounted(async () => {
           {{ t('me.create') }}
         </button>
       </div>
-      <p class="mt-2 text-xs text-neutral-600">{{ t('me.bindingHint') }}</p>
+      <p class="mt-2 text-xs text-neutral-600">{{ t('me.keyPermanent') }} · {{ t('me.bindingHint') }}</p>
     </section>
 
     <div

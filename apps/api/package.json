@@ -16,7 +16,8 @@
     "db:perf": "tsx scripts/seed-perf.ts",
     "import:prompts": "tsx scripts/import-prompts.ts",
     "openapi": "tsx scripts/generate-openapi.ts",
-    "db:rebuild-search": "tsx scripts/rebuild-search-text.ts"
+    "db:rebuild-search": "tsx scripts/rebuild-search-text.ts",
+    "db:permanent-api-keys": "tsx scripts/make-api-keys-permanent.ts"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^7.3.0",

@@ -280,6 +280,7 @@ const zh = {
     noKeys: '还没有 API Key',
     scopes: '权限',
     bindingHint: '在扩展或节点中填入 API 地址与 Key 即可绑定。',
+    keyPermanent: '创建后永久有效',
   },
   footer: {
     note: '个人 AI 提示词工具站',
@@ -566,6 +567,7 @@ const en = {
     noKeys: 'No API keys yet',
     scopes: 'Scopes',
     bindingHint: 'Use the API URL and a key to bind the extension or node.',
+    keyPermanent: 'Permanent after creation',
   },
   footer: {
     note: 'A personal AI prompt utility',

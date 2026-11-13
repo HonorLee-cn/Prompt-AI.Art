@@ -110,7 +110,6 @@ const changePasswordRequest = z.object({
 
 const createApiKeyRequest = z.object({
   name: z.string().min(1).max(50),
-  expiresInDays: z.number().int().min(1).max(3650).nullable().optional(),
 });
 
 const createApiKeyResponse = z.object({

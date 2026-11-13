@@ -329,15 +329,11 @@ meRouter.post(
     const auth = req.auth;
     if (!auth) throw new AppError('AUTH_REQUIRED');
 
-    const { name, expiresInDays } = req.body as {
-      name: string;
-      expiresInDays?: number | null;
-    };
+    const { name } = req.body as { name: string };
 
     const result = await issueApiKey({
       userId: auth.user.id,
       name,
-      expiresInDays: expiresInDays ?? null,
     });
 
     res.status(201).json({

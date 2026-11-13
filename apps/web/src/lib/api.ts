@@ -302,10 +302,10 @@ export const api = {
     return request<{ data: ApiKey[] }>('/me/api-keys');
   },
 
-  createApiKey(name: string, expiresInDays?: number | null) {
+  createApiKey(name: string) {
     return request<{ key: string; apiKey: ApiKey }>('/me/api-keys', {
       method: 'POST',
-      body: { name, expiresInDays: expiresInDays ?? null },
+      body: { name },
     });
   },
 
