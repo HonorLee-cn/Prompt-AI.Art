@@ -17,8 +17,6 @@ const form = reactive({
   promptEn: '',
   negativePrompt: '',
   nsfwLevel: 0,
-  adminNsfwLevel: '' as '' | 0 | 1 | 2,
-  reviewNote: '',
   featured: false,
 });
 const media = ref<EditorMedia[]>([]);
@@ -83,11 +81,9 @@ function hydrate(prompt: Prompt): void {
   form.promptEn = prompt.promptEn ?? '';
   form.negativePrompt = prompt.negativePrompt ?? '';
   form.nsfwLevel = prompt.nsfwLevel;
-  form.adminNsfwLevel = (prompt.review?.adminNsfwLevel ?? '') as '' | 0 | 1 | 2;
   selectedTags.value = prompt.tags.map((tag) => tag.nameZh);
   tagDraft.value = '';
   tagFilter.value = '';
-  form.reviewNote = prompt.review?.note ?? '';
   form.featured = prompt.featured;
   media.value = prompt.media.map((item) => ({
     id: item.id,
@@ -149,10 +145,9 @@ function body(): Record<string, unknown> {
     promptEn: form.promptEn.trim() || null,
     negativePrompt: form.negativePrompt.trim() || null,
     nsfwLevel: Number(form.nsfwLevel),
-    adminNsfwLevel: form.adminNsfwLevel === '' ? null : Number(form.adminNsfwLevel),
+    adminNsfwLevel: null,
     tags: selectedTags.value,
     mediaIds: media.value.map((item) => item.id),
-    reviewNote: form.reviewNote.trim() || null,
     featured: form.featured,
   };
 }
@@ -443,42 +438,57 @@ onMounted(() => {
               </div>
             </div>
           </div>
-          <div>
-            <label class="text-xs text-neutral-500">审核备注</label>
-            <input
-              v-model="form.reviewNote"
-              class="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
-            />
-          </div>
         </div>
 
-        <div class="grid gap-3 sm:grid-cols-3">
+        <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <div>
             <label class="text-xs text-neutral-500">NSFW 等级</label>
-            <select
-              v-model.number="form.nsfwLevel"
-              class="mt-1 w-full rounded-xl border border-white/10 bg-neutral-900 px-3 py-2 text-sm text-neutral-300"
-            >
-              <option :value="0">0 · SFW</option>
-              <option :value="1">1 · Suggestive</option>
-              <option :value="2">2 · NSFW</option>
-            </select>
+            <div class="mt-1 inline-flex h-10 items-center rounded-xl border border-white/10 bg-neutral-900/80 p-1">
+              <button
+                v-for="level in ([0, 1, 2] as const)"
+                :key="level"
+                type="button"
+                class="h-8 rounded-lg px-3 text-xs transition"
+                :class="
+                  Number(form.nsfwLevel) === level
+                    ? level === 2
+                      ? 'bg-rose-500/15 text-rose-200'
+                      : level === 1
+                        ? 'bg-amber-500/15 text-amber-200'
+                        : 'bg-emerald-500/15 text-emerald-200'
+                    : 'text-neutral-500 hover:text-neutral-300'
+                "
+                @click="form.nsfwLevel = level"
+              >
+                {{ level === 0 ? 'SFW' : level === 1 ? 'Suggestive' : 'NSFW' }}
+              </button>
+            </div>
           </div>
-          <div>
-            <label class="text-xs text-neutral-500">管理员覆盖</label>
-            <select
-              v-model="form.adminNsfwLevel"
-              class="mt-1 w-full rounded-xl border border-white/10 bg-neutral-900 px-3 py-2 text-sm text-neutral-300"
+
+          <label class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-xs text-neutral-400 transition hover:border-white/20">
+            <input v-model="form.featured" type="checkbox" class="peer sr-only" />
+            <span
+              class="flex h-4 w-4 items-center justify-center rounded border transition"
+              :class="
+                form.featured
+                  ? 'border-sky-400 bg-sky-500 text-neutral-950'
+                  : 'border-white/20 bg-transparent text-transparent'
+              "
             >
-              <option value="">不覆盖</option>
-              <option :value="0">0 · SFW</option>
-              <option :value="1">1 · Suggestive</option>
-              <option :value="2">2 · NSFW</option>
-            </select>
-          </div>
-          <label class="flex items-end gap-2 pb-2 text-xs text-neutral-400">
-            <input v-model="form.featured" type="checkbox" class="accent-sky-400" />
-            推荐
+              <svg
+                viewBox="0 0 24 24"
+                class="h-3 w-3"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m5 12 4 4L19 6" />
+              </svg>
+            </span>
+            推荐到首页
           </label>
         </div>
 
