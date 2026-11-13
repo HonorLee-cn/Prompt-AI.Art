@@ -7,8 +7,8 @@ const props = withDefaults(
     radius?: number;
   }>(),
   {
-    density: 24,
-    radius: 170,
+    density: 18,
+    radius: 180,
   },
 );
 
@@ -43,6 +43,7 @@ function resize(): void {
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
+  if (pointer.active && reducedMotion) draw(performance.now());
 }
 
 function clear(): void {
@@ -98,7 +99,11 @@ function loop(now: number): void {
 }
 
 function start(): void {
-  if (reducedMotion || frameId !== 0) return;
+  if (reducedMotion) {
+    draw(performance.now());
+    return;
+  }
+  if (frameId !== 0) return;
   frameId = window.requestAnimationFrame(loop);
 }
 
@@ -111,7 +116,6 @@ function stop(): void {
 }
 
 function onPointerMove(event: PointerEvent): void {
-  if (reducedMotion) return;
   const element = root.value;
   if (!element) return;
 
