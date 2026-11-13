@@ -299,12 +299,12 @@ watch(
 </script>
 
 <template>
-  <section class="relative mx-auto w-full px-4 pb-20 pt-10 sm:px-6 lg:px-8 2xl:px-12">
-    <div class="pointer-events-none absolute inset-x-0 top-0 z-0 h-[300px] overflow-hidden">
+  <section class="relative mx-auto w-full px-4 pb-20 pt-0 sm:px-6 lg:px-8 2xl:px-12">
+    <div class="pointer-events-none absolute inset-x-0 top-0 z-0 h-[500px] overflow-hidden">
       <HeroArtBackground />
     </div>
 
-    <div class="relative z-10">
+    <div class="relative z-10 min-h-[500px] pt-10">
       <header class="max-w-3xl">
           <p class="text-xs uppercase tracking-[0.3em] text-sky-300/80">PROMPT-AI.ART</p>
           <h1 class="mt-3 text-4xl font-semibold text-neutral-100 sm:text-5xl">

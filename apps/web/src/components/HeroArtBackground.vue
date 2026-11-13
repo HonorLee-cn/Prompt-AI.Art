@@ -2,7 +2,7 @@
   <div class="h-full w-full overflow-hidden">
     <svg
       class="h-full w-full"
-      viewBox="0 0 1440 300"
+      viewBox="0 0 1440 500"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
@@ -65,8 +65,9 @@
 
         <linearGradient id="hero-fade" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0.52" stop-color="#0a0a0a" stop-opacity="0" />
-          <stop offset="0.86" stop-color="#0a0a0a" stop-opacity="0.34" />
-          <stop offset="1" stop-color="#0a0a0a" stop-opacity="0.92" />
+          <stop offset="0.76" stop-color="#0a0a0a" stop-opacity="0.22" />
+          <stop offset="0.9" stop-color="#0a0a0a" stop-opacity="0.62" />
+          <stop offset="1" stop-color="#0a0a0a" stop-opacity="1" />
         </linearGradient>
 
         <filter id="hero-soft" x="-40%" y="-40%" width="180%" height="180%">
@@ -74,7 +75,7 @@
         </filter>
       </defs>
 
-      <rect width="1440" height="300" fill="url(#hero-sky)" />
+      <rect width="1440" height="500" fill="url(#hero-sky)" />
 
       <g filter="url(#hero-soft)" opacity="0.8">
         <circle cx="196" cy="54" r="64" fill="url(#orb-gold)" />
@@ -101,22 +102,22 @@
       </g>
 
       <path
-        d="M-80 176 C 180 94 340 274 620 196 C 890 120 1100 236 1520 142 L1520 330 L-80 330 Z"
+        d="M-80 176 C 180 94 340 274 620 196 C 890 120 1100 236 1520 142 L1520 500 L-80 500 Z"
         fill="url(#wave-violet)"
         opacity="0.64"
       />
       <path
-        d="M-80 214 C 190 136 372 314 638 232 C 906 150 1140 266 1520 190 L1520 340 L-80 340 Z"
+        d="M-80 214 C 190 136 372 314 638 232 C 906 150 1140 266 1520 190 L1520 500 L-80 500 Z"
         fill="url(#wave-cyan)"
         opacity="0.7"
       />
       <path
-        d="M-80 252 C 182 184 358 326 624 262 C 892 198 1110 302 1520 232 L1520 350 L-80 350 Z"
+        d="M-80 252 C 182 184 358 326 624 262 C 892 198 1110 302 1520 232 L1520 500 L-80 500 Z"
         fill="url(#wave-pink)"
         opacity="0.8"
       />
       <path
-        d="M-80 286 C 190 238 380 322 650 282 C 930 240 1140 318 1520 264 L1520 360 L-80 360 Z"
+        d="M-80 286 C 190 238 380 322 650 282 C 930 240 1140 318 1520 264 L1520 500 L-80 500 Z"
         fill="url(#wave-gold)"
         opacity="0.68"
       />
@@ -142,8 +143,8 @@
         <circle cx="410" cy="240" r="7" />
       </g>
 
-      <rect width="1440" height="300" fill="url(#hero-veil)" />
-      <rect width="1440" height="300" fill="url(#hero-fade)" />
+      <rect width="1440" height="500" fill="url(#hero-veil)" />
+      <rect width="1440" height="500" fill="url(#hero-fade)" />
     </svg>
   </div>
 </template>
