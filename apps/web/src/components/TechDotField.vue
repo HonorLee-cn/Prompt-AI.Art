@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = withDefaults(
   defineProps<{
@@ -13,106 +13,31 @@ const props = withDefaults(
 );
 
 const root = ref<HTMLElement | null>(null);
-const canvas = ref<HTMLCanvasElement | null>(null);
+const glow = ref<HTMLElement | null>(null);
+const active = ref(false);
 
-let ctx: CanvasRenderingContext2D | null = null;
-let width = 0;
-let height = 0;
-let dpr = 1;
 let frameId = 0;
-let reducedMotion = false;
-let resizeObserver: ResizeObserver | null = null;
-const pointer = { x: 0, y: 0, active: false };
+let pointerX = 0;
+let pointerY = 0;
 
-function resize(): void {
-  const element = root.value;
-  const surface = canvas.value;
-  if (!element || !surface) return;
+const glowStyle = computed(() => ({
+  width: `${props.radius * 2}px`,
+  height: `${props.radius * 2}px`,
+}));
 
-  const rect = element.getBoundingClientRect();
-  width = Math.max(1, Math.round(rect.width));
-  height = Math.max(1, Math.round(rect.height));
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+const dotStyle = computed(() => ({
+  backgroundSize: `${props.density}px ${props.density}px`,
+}));
 
-  surface.width = Math.round(width * dpr);
-  surface.height = Math.round(height * dpr);
-  surface.style.width = `${width}px`;
-  surface.style.height = `${height}px`;
-
-  ctx = surface.getContext('2d');
-  if (!ctx) return;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, width, height);
-  if (pointer.active && reducedMotion) draw(performance.now());
+function updatePosition(): void {
+  frameId = 0;
+  if (!glow.value) return;
+  glow.value.style.transform = `translate3d(${pointerX - props.radius}px, ${pointerY - props.radius}px, 0)`;
 }
 
-function clear(): void {
-  if (ctx) ctx.clearRect(0, 0, width, height);
-}
-
-function draw(now: number): void {
-  if (!ctx) return;
-  ctx.clearRect(0, 0, width, height);
-  if (!pointer.active) return;
-
-  const spacing = Math.max(12, props.density);
-  const radius = Math.max(40, props.radius);
-  const startX = Math.max(0, Math.floor((pointer.x - radius) / spacing) * spacing);
-  const endX = Math.min(width, pointer.x + radius + spacing);
-  const startY = Math.max(0, Math.floor((pointer.y - radius) / spacing) * spacing);
-  const endY = Math.min(height, pointer.y + radius + spacing);
-
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-
-  for (let y = startY; y <= endY; y += spacing) {
-    for (let x = startX; x <= endX; x += spacing) {
-      const dx = x - pointer.x;
-      const dy = y - pointer.y;
-      const distance = Math.hypot(dx, dy);
-      if (distance > radius) continue;
-
-      const falloff = Math.pow(1 - distance / radius, 2);
-      const wave = Math.sin(distance * 0.075 - now * 0.0055);
-      const strength = falloff * (0.64 + 0.36 * wave);
-      if (strength <= 0.015) continue;
-
-      const angle = Math.atan2(dy, dx);
-      const hue = (angle * 180) / Math.PI + now * 0.035 + distance * 0.55 + 205;
-      const dotRadius = 0.7 + strength * 2.4;
-
-      ctx.beginPath();
-      ctx.fillStyle = `hsla(${hue}, 92%, 67%, ${Math.min(0.92, 0.1 + strength * 0.8)})`;
-      ctx.shadowBlur = strength * 9;
-      ctx.shadowColor = `hsla(${hue}, 95%, 64%, 0.75)`;
-      ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  ctx.restore();
-}
-
-function loop(now: number): void {
-  draw(now);
-  frameId = window.requestAnimationFrame(loop);
-}
-
-function start(): void {
-  if (reducedMotion) {
-    draw(performance.now());
-    return;
-  }
+function schedulePosition(): void {
   if (frameId !== 0) return;
-  frameId = window.requestAnimationFrame(loop);
-}
-
-function stop(): void {
-  if (frameId !== 0) {
-    window.cancelAnimationFrame(frameId);
-    frameId = 0;
-  }
-  clear();
+  frameId = window.requestAnimationFrame(updatePosition);
 }
 
 function onPointerMove(event: PointerEvent): void {
@@ -125,58 +50,56 @@ function onPointerMove(event: PointerEvent): void {
   const inside = x >= 0 && x <= rect.width && y >= 0 && y <= rect.height;
 
   if (!inside) {
-    if (pointer.active) {
-      pointer.active = false;
-      stop();
-    }
+    active.value = false;
     return;
   }
 
-  pointer.x = x;
-  pointer.y = y;
-  pointer.active = true;
-  start();
+  pointerX = x;
+  pointerY = y;
+  active.value = true;
+  schedulePosition();
 }
 
-function onBlur(): void {
-  pointer.active = false;
-  stop();
+function hide(): void {
+  active.value = false;
 }
 
 function onVisibilityChange(): void {
-  if (document.visibilityState !== 'visible') {
-    pointer.active = false;
-    stop();
-  }
+  if (document.visibilityState !== 'visible') hide();
 }
 
 onMounted(() => {
-  reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  resize();
-  resizeObserver = new ResizeObserver(resize);
-  if (root.value) resizeObserver.observe(root.value);
   window.addEventListener('pointermove', onPointerMove, { passive: true });
-  window.addEventListener('blur', onBlur);
+  window.addEventListener('blur', hide);
   document.addEventListener('visibilitychange', onVisibilityChange);
 });
 
 onBeforeUnmount(() => {
-  resizeObserver?.disconnect();
   window.removeEventListener('pointermove', onPointerMove);
-  window.removeEventListener('blur', onBlur);
+  window.removeEventListener('blur', hide);
   document.removeEventListener('visibilitychange', onVisibilityChange);
-  stop();
+  if (frameId !== 0) window.cancelAnimationFrame(frameId);
 });
 </script>
 
 <template>
-  <div ref="root" class="tech-dot-field pointer-events-none relative h-full w-full overflow-hidden">
+  <div
+    ref="root"
+    class="tech-dot-field pointer-events-none relative h-full w-full overflow-hidden"
+    :style="{ '--dot-gap': `${density}px` }"
+  >
+    <div class="tech-dot-base absolute inset-0" :style="dotStyle" aria-hidden="true" />
+
     <div
-      class="tech-dot-base absolute inset-0"
-      :style="{ backgroundSize: `${density}px ${density}px` }"
+      ref="glow"
+      class="tech-dot-glow"
+      :class="{ 'is-active': active }"
+      :style="glowStyle"
       aria-hidden="true"
-    />
-    <canvas ref="canvas" class="pointer-events-none absolute inset-0" aria-hidden="true" />
+    >
+      <div class="tech-dot-glow-core" />
+      <div class="tech-dot-glow-ring" />
+    </div>
   </div>
 </template>
 
@@ -184,10 +107,97 @@ onBeforeUnmount(() => {
 .tech-dot-base {
   background-image: radial-gradient(
     circle,
-    rgba(148, 163, 184, 0.2) 1px,
+    rgba(148, 163, 184, 0.22) 1px,
     transparent 1.25px
   );
   background-position: center center;
-  opacity: 0.75;
+  opacity: 0.72;
+}
+
+.tech-dot-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform: translate3d(-1000px, -1000px, 0);
+  transition: opacity 180ms ease-out;
+}
+
+.tech-dot-glow.is-active {
+  opacity: 1;
+}
+
+.tech-dot-glow:not(.is-active) .tech-dot-glow-core,
+.tech-dot-glow:not(.is-active) .tech-dot-glow-ring {
+  animation-play-state: paused;
+}
+
+.tech-dot-glow-core {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 28% 38%, rgba(34, 211, 238, 0.75), transparent 44%),
+    radial-gradient(circle at 70% 64%, rgba(167, 139, 250, 0.68), transparent 46%),
+    radial-gradient(circle at 48% 28%, rgba(244, 114, 182, 0.5), transparent 38%);
+  -webkit-mask-image: radial-gradient(circle, #000 1px, transparent 1.35px);
+  mask-image: radial-gradient(circle, #000 1px, transparent 1.35px);
+  -webkit-mask-size: var(--dot-gap) var(--dot-gap);
+  mask-size: var(--dot-gap) var(--dot-gap);
+  -webkit-mask-position: center;
+  mask-position: center;
+  mix-blend-mode: screen;
+  animation: dot-wave 3.4s ease-in-out infinite alternate;
+}
+
+.tech-dot-glow-ring {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 1px solid rgba(125, 211, 252, 0.32);
+  box-shadow:
+    0 0 20px rgba(56, 189, 248, 0.24),
+    inset 0 0 16px rgba(167, 139, 250, 0.16);
+  opacity: 0.55;
+  animation: dot-ring 2.8s ease-out infinite;
+}
+
+@keyframes dot-wave {
+  from {
+    transform: translate3d(-3px, 2px, 0) scale(0.98);
+    opacity: 0.72;
+  }
+  to {
+    transform: translate3d(3px, -2px, 0) scale(1.02);
+    opacity: 1;
+  }
+}
+
+@keyframes dot-ring {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.5;
+  }
+  70% {
+    transform: scale(1.04);
+    opacity: 0.18;
+  }
+  100% {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tech-dot-glow-core,
+  .tech-dot-glow-ring {
+    animation: none;
+  }
+
+  .tech-dot-glow-ring {
+    opacity: 0.3;
+  }
 }
 </style>
