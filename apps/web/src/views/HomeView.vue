@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import PromptCard from '../components/PromptCard.vue';
 import PromptLightbox from '../components/PromptLightbox.vue';
+import TechDotField from '../components/TechDotField.vue';
 import ReportDialog from '../components/ReportDialog.vue';
 import TagBar from '../components/TagBar.vue';
 import { usePageHead } from '../composables/useHead';
@@ -299,15 +300,25 @@ watch(
 
 <template>
   <section class="mx-auto w-full px-4 pb-20 pt-10 sm:px-6 lg:px-8 2xl:px-12">
-    <header class="max-w-3xl">
-      <p class="text-xs uppercase tracking-[0.3em] text-sky-300/80">PROMPT-AI.ART</p>
-      <h1 class="mt-3 text-4xl font-semibold text-neutral-100 sm:text-5xl">
-        {{ t('home.title') }}
-      </h1>
-      <p class="mt-3 text-sm leading-7 text-neutral-400">{{ t('home.subtitle') }}</p>
-    </header>
+    <div class="relative rounded-3xl border border-white/5 bg-white/[0.015]">
+      <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-3xl">
+        <TechDotField />
+        <div
+          class="absolute inset-0 bg-gradient-to-b from-white/[0.015] via-transparent to-white/[0.01] backdrop-blur-[1.5px]"
+          aria-hidden="true"
+        />
+      </div>
 
-    <div class="mt-8 space-y-4">
+      <div class="relative z-10 p-6 sm:p-8">
+        <header class="max-w-3xl">
+          <p class="text-xs uppercase tracking-[0.3em] text-sky-300/80">PROMPT-AI.ART</p>
+          <h1 class="mt-3 text-4xl font-semibold text-neutral-100 sm:text-5xl">
+            {{ t('home.title') }}
+          </h1>
+          <p class="mt-3 text-sm leading-7 text-neutral-400">{{ t('home.subtitle') }}</p>
+        </header>
+
+        <div class="mt-8 space-y-4">
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div class="relative flex-1">
           <input
@@ -369,7 +380,9 @@ watch(
 
       <TagBar :tags="tagOptions" :selected="selected" @toggle="toggleTag" @clear="clearTags" />
 
-      <p v-if="!auth.user" class="text-xs text-neutral-600">{{ t('home.nsfwHint') }}</p>
+          <p v-if="!auth.user" class="text-xs text-neutral-600">{{ t('home.nsfwHint') }}</p>
+        </div>
+      </div>
     </div>
 
     <div v-if="loading" class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
