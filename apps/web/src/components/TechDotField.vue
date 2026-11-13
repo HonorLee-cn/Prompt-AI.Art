@@ -1,114 +1,236 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = withDefaults(
   defineProps<{
     density?: number;
   }>(),
   {
-    density: 18,
+    density: 12,
   },
 );
 
-const dotStyle = computed(() => ({
-  backgroundSize: `${props.density}px ${props.density}px`,
-}));
+const canvas = ref<HTMLCanvasElement | null>(null);
+
+let ctx: CanvasRenderingContext2D | null = null;
+let raf = 0;
+let width = 0;
+let height = 0;
+let dpr = 1;
+let time = 0;
+let lastFrame = 0;
+let dotImgs: HTMLCanvasElement[] = [];
+
+const SPACING = 12;
+const DOT_RADIUS = 3;
+const HUE_VARIANTS = 24;
+const HUE_MIN = 215;
+const HUE_MAX = 278;
+const COLOR_SHIFT_SPEED = 0.012;
+const BASE_AMPLITUDE = 14;
+const BASE_SPEED = 0.018;
+const DRIVER_COUNT = 5;
+const TARGET_FPS = 30;
+
+const drivers: Array<{
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  amp: number;
+  freq: number;
+  phase: number;
+}> = [];
+
+function makeDotSprites(): void {
+  dotImgs = [];
+  const size = Math.ceil(DOT_RADIUS * 2 * dpr) + 4;
+
+  for (let index = 0; index < HUE_VARIANTS; index += 1) {
+    const t = index / (HUE_VARIANTS - 1);
+    const hue = HUE_MIN + t * (HUE_MAX - HUE_MIN);
+    const sprite = document.createElement('canvas');
+    sprite.width = size;
+    sprite.height = size;
+    const octx = sprite.getContext('2d');
+    if (!octx) continue;
+
+    const gradient = octx.createRadialGradient(
+      size / 2,
+      size / 2,
+      0,
+      size / 2,
+      size / 2,
+      DOT_RADIUS * dpr,
+    );
+    gradient.addColorStop(0, `hsla(${hue}, 68%, 86%, 1)`);
+    gradient.addColorStop(0.45, `hsla(${hue + 4}, 78%, 58%, 0.76)`);
+    gradient.addColorStop(1, `hsla(${hue + 10}, 82%, 38%, 0)`);
+    octx.fillStyle = gradient;
+    octx.beginPath();
+    octx.arc(size / 2, size / 2, DOT_RADIUS * dpr, 0, Math.PI * 2);
+    octx.fill();
+    dotImgs.push(sprite);
+  }
+}
+
+function resize(): void {
+  const surface = canvas.value;
+  if (!surface) return;
+
+  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  width = window.innerWidth;
+  height = window.innerHeight;
+  surface.width = Math.floor(width * dpr);
+  surface.height = Math.floor(height * dpr);
+  surface.style.width = `${width}px`;
+  surface.style.height = `${height}px`;
+
+  ctx = surface.getContext('2d', { alpha: true });
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  makeDotSprites();
+}
+
+function initDrivers(): void {
+  drivers.length = 0;
+  for (let index = 0; index < DRIVER_COUNT; index += 1) {
+    drivers.push({
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.0008,
+      vy: (Math.random() - 0.5) * 0.0008,
+      amp: 0.4 + Math.random() * 0.8,
+      freq: 0.3 + Math.random() * 0.7,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+}
+
+function updateDrivers(step: number): void {
+  for (const driver of drivers) {
+    driver.x += driver.vx * step;
+    driver.y += driver.vy * step;
+    driver.phase += 0.006 * step;
+
+    if (driver.x < 0 || driver.x > 1) driver.vx *= -1;
+    if (driver.y < 0 || driver.y > 1) driver.vy *= -1;
+    driver.x = Math.max(0, Math.min(1, driver.x));
+    driver.y = Math.max(0, Math.min(1, driver.y));
+  }
+}
+
+function pointOffset(nx: number, ny: number): number {
+  let offset = 0;
+  offset += Math.sin(nx * 1.2 + time * BASE_SPEED) * BASE_AMPLITUDE;
+  offset += Math.cos(ny * 0.9 + time * BASE_SPEED * 0.7) * BASE_AMPLITUDE * 0.8;
+  offset +=
+    Math.sin((nx + ny) * 0.7 + time * BASE_SPEED * 1.15) * BASE_AMPLITUDE * 0.6;
+  offset +=
+    Math.sin(nx * 2.1 - ny * 1.3 + time * BASE_SPEED * 0.85) * BASE_AMPLITUDE * 0.45;
+
+  for (const driver of drivers) {
+    const dx = nx - driver.x;
+    const dy = ny - driver.y;
+    const falloff = Math.exp(-(dx * dx + dy * dy) * 4.5);
+    offset +=
+      Math.sin(time * BASE_SPEED * 2.2 * driver.freq + driver.phase) *
+      driver.amp *
+      falloff *
+      BASE_AMPLITUDE;
+  }
+
+  return offset;
+}
+
+function hueIndex(nx: number, ny: number, column: number, row: number): number {
+  const t = time * COLOR_SHIFT_SPEED;
+  const n1 = Math.sin(nx * 7.3 + ny * 5.1 + t) * 0.5 + 0.5;
+  const n2 = Math.sin(t * 1.37 + column * 0.19 + row * 0.27) * 0.5 + 0.5;
+  const n3 = Math.sin((nx + ny) * 11.2 + t * 0.85 + column * 0.07) * 0.5 + 0.5;
+  const n4 = Math.sin(nx * 22.1 - ny * 17.4 + t * 0.55) * 0.5 + 0.5;
+  const mix = n1 * 0.32 + n2 * 0.28 + n3 * 0.22 + n4 * 0.18;
+  return Math.min(HUE_VARIANTS - 1, Math.floor(mix * HUE_VARIANTS));
+}
+
+function draw(): void {
+  if (!ctx) return;
+  ctx.clearRect(0, 0, width, height);
+
+  const columns = Math.ceil(width / SPACING) + 2;
+  const rows = Math.ceil(height / SPACING) + 2;
+
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      const baseX = column * SPACING - SPACING;
+      const baseY = row * SPACING - SPACING;
+      const nx = baseX / width;
+      const ny = baseY / height;
+
+      const offset = pointOffset(nx, ny);
+      const x = baseX + offset * 0.35;
+      const y = baseY + offset;
+      const norm = Math.max(
+        0,
+        Math.min(1, (offset + BASE_AMPLITUDE * 2.8) / (BASE_AMPLITUDE * 2.8)),
+      );
+      const hue = hueIndex(nx, ny, column, row);
+      const waveTint = Math.round((norm - 0.5) * 4);
+      const image = dotImgs[(hue + waveTint + HUE_VARIANTS) % HUE_VARIANTS];
+      if (!image) continue;
+
+      ctx.globalAlpha = 0.14 + norm * 0.5;
+      ctx.drawImage(
+        image,
+        x - DOT_RADIUS,
+        y - DOT_RADIUS,
+        DOT_RADIUS * 2,
+        DOT_RADIUS * 2,
+      );
+    }
+  }
+
+  ctx.globalAlpha = 1;
+}
+
+function frame(now: number): void {
+  raf = window.requestAnimationFrame(frame);
+  if (document.hidden) return;
+  if (now - lastFrame < 1000 / TARGET_FPS) return;
+
+  const step = Math.min(2, Math.max(0.25, (now - lastFrame) / (1000 / 60)));
+  lastFrame = now;
+  time += step;
+  updateDrivers(step);
+  draw();
+}
+
+function onResize(): void {
+  resize();
+}
+
+function onVisibility(): void {
+  lastFrame = performance.now();
+}
+
+onMounted(() => {
+  resize();
+  initDrivers();
+  lastFrame = performance.now();
+  raf = window.requestAnimationFrame(frame);
+  window.addEventListener('resize', onResize);
+  document.addEventListener('visibilitychange', onVisibility);
+});
+
+onBeforeUnmount(() => {
+  window.cancelAnimationFrame(raf);
+  window.removeEventListener('resize', onResize);
+  document.removeEventListener('visibilitychange', onVisibility);
+});
 </script>
 
 <template>
-  <div
-    class="tech-dot-field pointer-events-none relative h-full w-full overflow-hidden"
-    :style="{ '--dot-gap': `${density}px` }"
-  >
-    <div class="tech-dot-base absolute inset-0" :style="dotStyle" aria-hidden="true" />
-
-    <div class="tech-dot-wave absolute inset-0" aria-hidden="true">
-      <div class="tech-wave tech-wave-a" />
-      <div class="tech-wave tech-wave-b" />
-    </div>
+  <div class="pointer-events-none relative h-full w-full overflow-hidden">
+    <canvas ref="canvas" class="block h-full w-full" :data-density="props.density" />
   </div>
 </template>
-
-<style scoped>
-.tech-dot-base {
-  background-image: radial-gradient(
-    circle,
-    rgba(148, 163, 184, 0.14) 1px,
-    transparent 1.25px
-  );
-  background-position: center center;
-  opacity: 0.5;
-}
-
-.tech-dot-wave {
-  overflow: hidden;
-  opacity: 0.38;
-  background: linear-gradient(
-    115deg,
-    #06b6d4,
-    #7c3aed 45%,
-    #db2777 74%,
-    #0284c7 100%
-  );
-  -webkit-mask-image: radial-gradient(circle, #000 1.2px, transparent 1.7px);
-  mask-image: radial-gradient(circle, #000 1.2px, transparent 1.7px);
-  -webkit-mask-size: var(--dot-gap) var(--dot-gap);
-  mask-size: var(--dot-gap) var(--dot-gap);
-  -webkit-mask-position: center;
-  mask-position: center;
-}
-
-.tech-wave {
-  position: absolute;
-  top: -40%;
-  left: -40%;
-  width: 180%;
-  height: 180%;
-  will-change: transform;
-  opacity: 0.95;
-}
-
-.tech-wave-a {
-  background: linear-gradient(
-    105deg,
-    transparent 16%,
-    #22d3ee 34%,
-    #a78bfa 48%,
-    #f472b6 62%,
-    transparent 82%
-  );
-  animation: tech-wave-a 4s linear infinite;
-}
-
-.tech-wave-b {
-  background: linear-gradient(
-    75deg,
-    transparent 22%,
-    #38bdf8 40%,
-    #d946ef 54%,
-    #818cf8 66%,
-    transparent 80%
-  );
-  opacity: 0.55;
-  animation: tech-wave-b 6.5s linear infinite;
-}
-
-@keyframes tech-wave-a {
-  from {
-    transform: translate3d(-34%, -8%, 0) rotate(8deg);
-  }
-  to {
-    transform: translate3d(34%, 8%, 0) rotate(8deg);
-  }
-}
-
-@keyframes tech-wave-b {
-  from {
-    transform: translate3d(30%, 7%, 0) rotate(-10deg);
-  }
-  to {
-    transform: translate3d(-30%, -7%, 0) rotate(-10deg);
-  }
-}
-
-</style>
