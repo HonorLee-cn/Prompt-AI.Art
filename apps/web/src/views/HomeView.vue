@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import PromptCard from '../components/PromptCard.vue';
 import PromptLightbox from '../components/PromptLightbox.vue';
-import TechDotField from '../components/TechDotField.vue';
+import HeroArtBackground from '../components/HeroArtBackground.vue';
 import ReportDialog from '../components/ReportDialog.vue';
 import TagBar from '../components/TagBar.vue';
 import { usePageHead } from '../composables/useHead';
@@ -300,20 +300,8 @@ watch(
 
 <template>
   <section class="relative mx-auto w-full px-4 pb-20 pt-10 sm:px-6 lg:px-8 2xl:px-12">
-    <div class="pointer-events-none absolute inset-x-0 -top-[50px] z-0 h-[300px] overflow-hidden">
-      <div
-        class="absolute inset-0"
-        :style="{
-          maskImage: 'linear-gradient(to bottom, black 0%, black 72%, transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 72%, transparent 100%)',
-        }"
-      >
-        <TechDotField />
-      </div>
-      <div
-        class="absolute inset-0 bg-white/[0.015] backdrop-blur-[1px] backdrop-saturate-150"
-        aria-hidden="true"
-      />
+    <div class="pointer-events-none absolute inset-x-0 top-0 z-0 h-[300px] overflow-hidden">
+      <HeroArtBackground />
     </div>
 
     <div class="relative z-10">
