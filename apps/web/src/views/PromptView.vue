@@ -88,24 +88,17 @@ watch(
 </script>
 
 <template>
-  <section class="mx-auto w-full px-4 py-10 sm:px-6 lg:px-8 2xl:px-12">
-    <RouterLink
-      :to="localePath('/gallery')"
-      class="text-xs text-neutral-500 transition hover:text-neutral-300"
-    >
-      ← {{ t('nav.gallery') }}
-    </RouterLink>
-
+  <section class="relative mx-auto w-full px-4 py-4 sm:px-6 lg:px-8 2xl:px-12">
     <div
       v-if="loading"
-      class="mt-8 animate-pulse rounded-2xl border border-white/5 bg-white/[0.03] p-8"
+      class="flex h-[calc(100vh-6rem)] items-center justify-center"
     >
-      <div class="h-64 rounded-xl bg-white/[0.04]" />
+      <div class="h-64 w-full max-w-3xl animate-pulse rounded-2xl border border-white/5 bg-white/[0.03]" />
     </div>
 
     <div
       v-else-if="error || !prompt"
-      class="mt-10 rounded-2xl border border-white/10 p-12 text-center"
+      class="flex h-[calc(100vh-6rem)] flex-col items-center justify-center rounded-2xl border border-white/10 p-12 text-center"
     >
       <h1 class="text-2xl text-neutral-200">{{ t('notFound.title') }}</h1>
       <p class="mt-2 text-sm text-neutral-500">{{ error }}</p>
@@ -117,11 +110,24 @@ watch(
       </RouterLink>
     </div>
 
-    <div v-else class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(24rem,0.9fr)]">
-      <PromptMedia :prompt="prompt" variant="l" />
-      <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+    <div
+      v-else
+      class="grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[34rem] lg:grid-cols-[minmax(0,1.65fr)_minmax(24rem,0.85fr)]"
+    >
+      <div class="relative flex h-[52vh] min-h-0 items-center justify-center overflow-hidden rounded-2xl bg-black/30 lg:h-full">
+        <RouterLink
+          :to="localePath('/gallery')"
+          class="absolute left-4 top-4 z-10 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-neutral-300 backdrop-blur transition hover:border-sky-400/40 hover:text-white"
+        >
+          ← {{ t('nav.gallery') }}
+        </RouterLink>
+        <PromptMedia :prompt="prompt" variant="l" class="h-full w-full" />
+      </div>
+
+      <div class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02] p-5 h-[70vh] lg:h-full">
         <PromptInfo
           :prompt="prompt"
+          modal
           @favorite="toggleFavorite"
           @share="share"
           @report="reportTarget = prompt.id"
