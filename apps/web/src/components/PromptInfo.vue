@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { localePath } from '../router';
 import { useToastStore } from '../stores/toast';
 import type { Prompt } from '../types';
 
-const props = defineProps<{ prompt: Prompt; showOpenLink?: boolean }>();
+const props = defineProps<{ prompt: Prompt; showOpenLink?: boolean; modal?: boolean }>();
 const emit = defineEmits<{
   favorite: [];
   report: [];
@@ -13,6 +13,19 @@ const emit = defineEmits<{
 }>();
 const { t, locale } = useI18n();
 const toast = useToastStore();
+
+const activeLanguage = ref<'zh' | 'en'>('zh');
+
+const languages = computed(() => {
+  const result: Array<'zh' | 'en'> = [];
+  if (props.prompt.promptZh) result.push('zh');
+  if (props.prompt.promptEn) result.push('en');
+  return result;
+});
+
+const activeText = computed(() =>
+  activeLanguage.value === 'zh' ? props.prompt.promptZh : props.prompt.promptEn,
+);
 
 const published = computed(() => {
   const value = props.prompt.publishedAt ?? props.prompt.createdAt;
@@ -22,6 +35,16 @@ const published = computed(() => {
     return value;
   }
 });
+
+watch(
+  () => props.prompt.id,
+  () => {
+    if (locale.value === 'en' && props.prompt.promptEn) activeLanguage.value = 'en';
+    else if (props.prompt.promptZh) activeLanguage.value = 'zh';
+    else if (props.prompt.promptEn) activeLanguage.value = 'en';
+  },
+  { immediate: true },
+);
 
 async function copyText(value: string | null | undefined): Promise<void> {
   if (!value) return;
@@ -36,84 +59,103 @@ async function copyText(value: string | null | undefined): Promise<void> {
 </script>
 
 <template>
-  <div class="flex h-full flex-col gap-5">
-    <div class="flex items-start justify-between gap-4">
-      <div class="min-w-0">
-        <h1 class="text-xl font-semibold text-neutral-100">
-          {{ prompt.title || prompt.promptZh || prompt.promptEn || t('detail.noPrompt') }}
-        </h1>
-        <p class="mt-1 text-xs text-neutral-500">
-          {{ t('detail.author') }} {{ prompt.author.nickname || prompt.author.username }} ·
-          {{ published }}
-        </p>
+  <div class="flex min-h-0 flex-col" :class="modal ? 'h-full' : ''">
+    <header class="shrink-0 space-y-3">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <h1 class="text-xl font-semibold text-neutral-100">
+            {{ prompt.title || prompt.promptZh || prompt.promptEn || t('detail.noPrompt') }}
+          </h1>
+          <p class="mt-1 text-xs text-neutral-500">
+            {{ t('detail.author') }} {{ prompt.author.nickname || prompt.author.username }} ·
+            {{ published }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="shrink-0 rounded-full border border-white/10 px-3 py-1.5 text-xs text-neutral-300 transition hover:border-sky-400/50 hover:text-white"
+          @click="emit('favorite')"
+        >
+          {{ prompt.favorited ? t('detail.favorited') : t('detail.favorite') }}
+        </button>
       </div>
+
+      <div v-if="prompt.tags.length > 0" class="flex flex-wrap gap-2">
+        <RouterLink
+          v-for="tag in prompt.tags"
+          :key="tag.id"
+          :to="localePath(`/tags/${tag.slug}`)"
+          class="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-neutral-300 transition hover:border-sky-400/40 hover:text-white"
+        >
+          #{{ tag.nameZh }}
+        </RouterLink>
+      </div>
+    </header>
+
+    <div
+      v-if="languages.length > 0"
+      class="mt-4 flex shrink-0 items-center gap-1 self-start rounded-full border border-white/10 bg-black/20 p-1"
+    >
       <button
+        v-if="prompt.promptZh"
         type="button"
-        class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-neutral-300 transition hover:border-sky-400/50 hover:text-white"
-        @click="emit('favorite')"
+        class="rounded-full px-3 py-1 text-xs transition"
+        :class="
+          activeLanguage === 'zh'
+            ? 'bg-sky-400/20 text-sky-100'
+            : 'text-neutral-500 hover:text-neutral-300'
+        "
+        @click="activeLanguage = 'zh'"
       >
-        {{ prompt.favorited ? t('detail.favorited') : t('detail.favorite') }}
+        {{ t('detail.langZh') }}
+      </button>
+      <button
+        v-if="prompt.promptEn"
+        type="button"
+        class="rounded-full px-3 py-1 text-xs transition"
+        :class="
+          activeLanguage === 'en'
+            ? 'bg-sky-400/20 text-sky-100'
+            : 'text-neutral-500 hover:text-neutral-300'
+        "
+        @click="activeLanguage = 'en'"
+      >
+        {{ t('detail.langEn') }}
       </button>
     </div>
 
-    <div v-if="prompt.tags.length > 0" class="flex flex-wrap gap-2">
-      <RouterLink
-        v-for="tag in prompt.tags"
-        :key="tag.id"
-        :to="localePath(`/tags/${tag.slug}`)"
-        class="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-neutral-300 transition hover:border-sky-400/40 hover:text-white"
-      >
-        #{{ tag.nameZh }}
-      </RouterLink>
+    <div class="mt-4 space-y-5" :class="modal ? 'min-h-0 flex-1 overflow-y-auto pr-1' : ''">
+      <section v-if="activeText" class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs uppercase tracking-[0.2em] text-neutral-500">
+            {{ activeLanguage === 'zh' ? t('detail.promptZh') : t('detail.promptEn') }}
+          </h2>
+          <button
+            type="button"
+            class="text-xs text-sky-300 hover:text-sky-200"
+            @click="copyText(activeText)"
+          >
+            {{ t('detail.copy') }}
+          </button>
+        </div>
+        <p class="whitespace-pre-wrap break-words text-sm leading-7 text-neutral-200">
+          {{ activeText }}
+        </p>
+      </section>
+
+      <section v-if="prompt.negativePrompt" class="space-y-2">
+        <h2 class="text-xs uppercase tracking-[0.2em] text-neutral-500">
+          {{ t('detail.negative') }}
+        </h2>
+        <p class="whitespace-pre-wrap break-words text-sm leading-7 text-neutral-400">
+          {{ prompt.negativePrompt }}
+        </p>
+      </section>
     </div>
 
-    <section v-if="prompt.promptZh" class="space-y-2">
-      <div class="flex items-center justify-between">
-        <h2 class="text-xs uppercase tracking-[0.2em] text-neutral-500">
-          {{ t('detail.promptZh') }}
-        </h2>
-        <button
-          type="button"
-          class="text-xs text-sky-300 hover:text-sky-200"
-          @click="copyText(prompt.promptZh)"
-        >
-          {{ t('detail.copy') }}
-        </button>
-      </div>
-      <p class="whitespace-pre-wrap break-words text-sm leading-7 text-neutral-200">
-        {{ prompt.promptZh }}
-      </p>
-    </section>
-
-    <section v-if="prompt.promptEn" class="space-y-2">
-      <div class="flex items-center justify-between">
-        <h2 class="text-xs uppercase tracking-[0.2em] text-neutral-500">
-          {{ t('detail.promptEn') }}
-        </h2>
-        <button
-          type="button"
-          class="text-xs text-sky-300 hover:text-sky-200"
-          @click="copyText(prompt.promptEn)"
-        >
-          {{ t('detail.copy') }}
-        </button>
-      </div>
-      <p class="whitespace-pre-wrap break-words text-sm leading-7 text-neutral-200">
-        {{ prompt.promptEn }}
-      </p>
-    </section>
-
-    <section v-if="prompt.negativePrompt" class="space-y-2">
-      <h2 class="text-xs uppercase tracking-[0.2em] text-neutral-500">
-        {{ t('detail.negative') }}
-      </h2>
-      <p class="whitespace-pre-wrap break-words text-sm leading-7 text-neutral-400">
-        {{ prompt.negativePrompt }}
-      </p>
-    </section>
-
-    <div
-      class="mt-auto flex flex-wrap items-center gap-3 border-t border-white/5 pt-4 text-xs text-neutral-500"
+    <footer
+      class="flex shrink-0 flex-wrap items-center gap-3 border-t border-white/5 pt-4 text-xs text-neutral-500"
+      :class="modal ? 'mt-0' : 'mt-5'"
     >
       <span>♥ {{ prompt.favoritesCount }}</span>
       <span>{{ t('detail.views') }} {{ prompt.viewsCount }}</span>
@@ -130,6 +172,6 @@ async function copyText(value: string | null | undefined): Promise<void> {
       >
         {{ t('detail.openPage') }}
       </RouterLink>
-    </div>
+    </footer>
   </div>
 </template>

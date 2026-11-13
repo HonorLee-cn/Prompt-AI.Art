@@ -53,17 +53,22 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <div
-      class="fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm"
+      class="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 p-2 backdrop-blur-xl sm:p-6"
       @click.self="emit('close')"
       @touchstart.passive="onTouchStart"
       @touchend.passive="onTouchEnd"
     >
-      <div class="mx-auto flex h-full w-full max-w-7xl flex-col px-3 py-3 sm:px-6 sm:py-5">
-        <div class="flex items-center justify-between pb-3">
+      <div
+        class="flex h-[94vh] max-h-[94vh] w-full max-w-[1500px] flex-col overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-br from-white/[0.09] via-neutral-900/70 to-neutral-950/80 shadow-[0_30px_120px_rgba(0,0,0,0.65)] ring-1 ring-white/10 backdrop-blur-2xl"
+        @click.stop
+      >
+        <div
+          class="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-2.5"
+        >
           <div class="flex items-center gap-2">
             <button
               type="button"
-              class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-neutral-300 disabled:opacity-30"
+              class="rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-xs text-neutral-300 transition hover:border-white/25 disabled:opacity-30"
               :disabled="!hasPrev"
               @click="emit('prev')"
             >
@@ -71,7 +76,7 @@ onBeforeUnmount(() => {
             </button>
             <button
               type="button"
-              class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-neutral-300 disabled:opacity-30"
+              class="rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-xs text-neutral-300 transition hover:border-white/25 disabled:opacity-30"
               :disabled="!hasNext"
               @click="emit('next')"
             >
@@ -80,7 +85,7 @@ onBeforeUnmount(() => {
           </div>
           <button
             type="button"
-            class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-neutral-300 hover:text-white"
+            class="rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-xs text-neutral-300 transition hover:border-white/25 hover:text-white"
             @click="emit('close')"
           >
             {{ t('detail.close') }} Esc
@@ -88,16 +93,17 @@ onBeforeUnmount(() => {
         </div>
 
         <div
-          class="grid min-h-0 flex-1 gap-4 overflow-hidden lg:grid-cols-[minmax(0,1.5fr)_minmax(22rem,1fr)]"
+          class="grid min-h-0 flex-1 overflow-hidden lg:grid-cols-[minmax(0,1.7fr)_minmax(24rem,0.9fr)]"
         >
-          <div class="min-h-0 overflow-hidden">
-            <PromptMedia :prompt="prompt" variant="l" />
+          <div class="min-h-0 max-h-[42vh] p-2 sm:p-3 lg:max-h-none lg:p-4">
+            <PromptMedia :prompt="prompt" variant="l" lightbox />
           </div>
           <div
-            class="min-h-0 overflow-y-auto rounded-2xl border border-white/10 bg-neutral-950/80 p-5"
+            class="flex min-h-0 flex-col overflow-hidden border-t border-white/10 bg-black/10 p-4 lg:border-l lg:border-t-0 lg:p-6"
           >
             <PromptInfo
               :prompt="prompt"
+              modal
               show-open-link
               @favorite="emit('favorite')"
               @report="emit('report')"

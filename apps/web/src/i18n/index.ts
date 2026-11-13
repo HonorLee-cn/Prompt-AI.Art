@@ -52,6 +52,8 @@ const zh = {
   detail: {
     promptZh: '中文提示词',
     promptEn: 'English prompt',
+    langZh: '中文',
+    langEn: 'English',
     negative: '反向提示词',
     noPrompt: '暂无提示词',
     tags: '标签',
@@ -142,6 +144,8 @@ const zh = {
     titleLabel: '标题',
     promptZh: '中文提示词',
     promptEn: 'English prompt',
+    langZh: '中文',
+    langEn: 'English',
     negative: '反向提示词',
     tags: '标签',
     nsfw: 'NSFW 等级',

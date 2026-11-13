@@ -3,7 +3,11 @@ import { computed, ref, watch } from 'vue';
 import type { Prompt } from '../types';
 import BlurhashCanvas from './BlurhashCanvas.vue';
 
-const props = defineProps<{ prompt: Prompt; variant?: 'm' | 'l' | 'orig' }>();
+const props = defineProps<{
+  prompt: Prompt;
+  variant?: 'm' | 'l' | 'orig';
+  lightbox?: boolean;
+}>();
 
 const media = computed(() => props.prompt.media[0]);
 const loaded = ref(false);
@@ -33,8 +37,11 @@ watch(
       v-if="src"
       :src="src"
       :alt="prompt.title || prompt.promptZh || prompt.promptEn || 'AI prompt'"
-      class="relative max-h-[78vh] w-full rounded-2xl object-contain transition duration-300"
-      :class="loaded ? 'opacity-100' : 'opacity-0'"
+      class="relative w-full rounded-2xl object-contain transition duration-300"
+      :class="[
+        loaded ? 'opacity-100' : 'opacity-0',
+        lightbox ? 'max-h-[42vh] lg:max-h-[80vh]' : 'max-h-[78vh]',
+      ]"
       loading="lazy"
       decoding="async"
       @load="loaded = true"
