@@ -3,11 +3,12 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import MeLayout from '../components/MeLayout.vue';
+import TagPicker from '../components/TagPicker.vue';
 import { ApiError, api } from '../lib/api';
 import { localePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
-import type { Prompt } from '../types';
+import type { Prompt, Tag } from '../types';
 
 interface EditorMedia {
   id: string;
@@ -25,6 +26,7 @@ const toast = useToastStore();
 const isNew = computed(() => !props.promptId);
 const draftKey = computed(() => `promptai.draft.${props.promptId ?? 'new'}`);
 const prompt = ref<Prompt | null>(null);
+const availableTags = ref<Tag[]>([]);
 const media = ref<EditorMedia[]>([]);
 const loading = ref(true);
 const saving = ref(false);
@@ -44,7 +46,7 @@ const form = reactive({
   promptEn: '',
   negativePrompt: '',
   nsfwLevel: 0,
-  tagsText: '',
+  tags: [] as string[],
 });
 
 const statusLabel = computed(() => {
@@ -63,7 +65,7 @@ function hydrate(value: Prompt): void {
   form.promptEn = value.promptEn ?? '';
   form.negativePrompt = value.negativePrompt ?? '';
   form.nsfwLevel = value.nsfwLevel;
-  form.tagsText = value.tags.map((tag) => tag.nameZh).join(', ');
+  form.tags = value.tags.map((tag) => tag.nameZh);
   media.value = value.media.map((item) => ({
     id: item.id,
     url: item.variants['m'] ?? item.variants['s'] ?? item.url,
@@ -103,7 +105,14 @@ function restoreDraft(): boolean {
     };
     if (!draft.form) return false;
 
-    Object.assign(form, draft.form);
+    const draftForm = draft.form as typeof form & { tagsText?: string };
+    Object.assign(form, draftForm);
+    form.tags = Array.isArray(draftForm.tags)
+      ? draftForm.tags
+      : (draftForm.tagsText ?? '')
+          .split(/[,，]/)
+          .map((value) => value.trim())
+          .filter(Boolean);
     media.value = Array.isArray(draft.media) ? draft.media : [];
     draftRestored.value = true;
     return true;
@@ -121,7 +130,16 @@ function applyReverseDraft(): boolean {
       form?: Partial<typeof form>;
       media?: EditorMedia;
     };
-    if (draft.form) Object.assign(form, draft.form);
+    if (draft.form) {
+      const reverseForm = draft.form as typeof form & { tagsText?: string };
+      Object.assign(form, reverseForm);
+      form.tags = Array.isArray(reverseForm.tags)
+        ? reverseForm.tags
+        : (reverseForm.tagsText ?? '')
+            .split(/[,，]/)
+            .map((value) => value.trim())
+            .filter(Boolean);
+    }
     if (draft.media) media.value = [draft.media];
     sessionStorage.removeItem('promptai.reverseDraft');
     reverseApplied.value = true;
@@ -139,6 +157,14 @@ function discardDraft(): void {
   draftSaved.value = false;
   skipDraft = true;
   if (prompt.value) hydrate(prompt.value);
+}
+
+async function loadTags(): Promise<void> {
+  try {
+    availableTags.value = (await api.getTags({ limit: 200 })).data;
+  } catch {
+    availableTags.value = [];
+  }
 }
 
 async function load(): Promise<void> {
@@ -175,10 +201,7 @@ async function save(publishAfter = false): Promise<void> {
       promptEn: form.promptEn.trim() || null,
       negativePrompt: form.negativePrompt.trim() || null,
       nsfwLevel: Number(form.nsfwLevel),
-      tags: form.tagsText
-        .split(/[,，]/)
-        .map((value) => value.trim())
-        .filter(Boolean),
+      tags: form.tags,
       mediaIds: media.value.map((item) => item.id),
     };
 
@@ -288,7 +311,7 @@ function removeMedia(index: number): void {
 
 onMounted(async () => {
   await auth.init();
-  await load();
+  await Promise.all([load(), loadTags()]);
 });
 
 watch([form, media], saveDraft, { deep: true });
@@ -484,23 +507,31 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
             <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
               t('me.tags')
             }}</label>
-            <input
-              v-model="form.tagsText"
-              :placeholder="t('me.tagsHint')"
-              class="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
-            />
+            <TagPicker v-model="form.tags" :available="availableTags" class="mt-2" />
 
             <label class="mt-4 block text-xs uppercase tracking-[0.2em] text-neutral-500">{{
               t('me.nsfwLabel')
             }}</label>
-            <select
-              v-model.number="form.nsfwLevel"
-              class="mt-2 w-full rounded-xl border border-white/10 bg-neutral-900 px-3 py-2.5 text-sm text-neutral-300 outline-none focus:border-sky-400/50"
-            >
-              <option :value="0">0 · SFW</option>
-              <option :value="1">1 · Suggestive</option>
-              <option :value="2">2 · NSFW</option>
-            </select>
+            <div class="mt-2 inline-flex h-10 items-center rounded-xl border border-white/10 bg-neutral-900/80 p-1">
+              <button
+                v-for="level in ([0, 1, 2] as const)"
+                :key="level"
+                type="button"
+                class="h-8 rounded-lg px-3 text-xs transition"
+                :class="
+                  Number(form.nsfwLevel) === level
+                    ? level === 2
+                      ? 'bg-rose-500/15 text-rose-200'
+                      : level === 1
+                        ? 'bg-amber-500/15 text-amber-200'
+                        : 'bg-emerald-500/15 text-emerald-200'
+                    : 'text-neutral-500 hover:text-neutral-300'
+                "
+                @click="form.nsfwLevel = level"
+              >
+                {{ level === 0 ? 'SFW' : level === 1 ? 'Suggestive' : 'NSFW' }}
+              </button>
+            </div>
           </div>
 
           <div class="space-y-2">

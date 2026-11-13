@@ -158,6 +158,14 @@ const zh = {
     errorGeneric: '反推失败，请稍后重试',
     reverseApplied: '已填入反推结果',
   },
+  tagPicker: {
+    placeholder: '输入新标签，回车加入',
+    filter: '筛选标签…',
+    all: '全选',
+    invert: '反选',
+    clear: '清空',
+    empty: '没有匹配标签',
+  },
   me: {
     reverse: '反推收录',
     prompts: '我的收录',
@@ -434,6 +442,14 @@ const en = {
     errorProvider: 'AI provider failed, please retry',
     errorGeneric: 'Reverse failed, please retry',
     reverseApplied: 'Reverse result loaded',
+  },
+  tagPicker: {
+    placeholder: 'Type a tag and press Enter',
+    filter: 'Filter tags…',
+    all: 'All',
+    invert: 'Invert',
+    clear: 'Clear',
+    empty: 'No matching tags',
   },
   me: {
     reverse: 'Reverse prompt',
