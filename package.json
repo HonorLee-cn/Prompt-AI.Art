@@ -1,0 +1,37 @@
+{
+  "name": "prompt-ai-art",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,green \"pnpm --filter @promptai/api dev\" \"pnpm --filter @promptai/web dev\"",
+    "dev:api": "pnpm --filter @promptai/api dev",
+    "dev:web": "pnpm --filter @promptai/web dev",
+    "build": "pnpm -r --if-present build",
+    "lint": "eslint . --max-warnings=0 && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "db:generate": "pnpm --filter @promptai/api db:generate",
+    "db:migrate": "pnpm --filter @promptai/api db:migrate",
+    "db:seed": "pnpm --filter @promptai/api db:seed",
+    "db:reset": "pnpm --filter @promptai/api db:reset",
+    "openapi": "pnpm --filter @promptai/api openapi && openapi-typescript packages/contracts/openapi.json -o packages/contracts/src/types.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.22.0",
+    "eslint-config-prettier": "^10.1.0",
+    "eslint-plugin-vue": "^10.0.0",
+    "globals": "^16.0.0",
+    "openapi-typescript": "^7.6.1",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.0"
+  }
+}

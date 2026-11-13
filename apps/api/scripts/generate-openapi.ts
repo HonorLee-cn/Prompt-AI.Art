@@ -1,0 +1,25 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { OpenApiGeneratorV31 } from '@asteasolutions/zod-to-openapi';
+import { config } from '../src/config/env';
+import { registry } from '../src/openapi/registry';
+
+const generator = new OpenApiGeneratorV31(registry.definitions);
+
+const document = generator.generateDocument({
+  openapi: '3.1.0',
+  info: {
+    title: 'Prompt-AI.ART API',
+    version: '0.1.0',
+    description: 'Prompt collection, review and reuse API.',
+  },
+  servers: [{ url: config.API_URL }],
+  tags: [{ name: 'system', description: 'Health and readiness' }],
+});
+
+const outDir = path.resolve(config.workspaceRoot, 'packages/contracts');
+await mkdir(outDir, { recursive: true });
+const outFile = path.join(outDir, 'openapi.json');
+await writeFile(outFile, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
+
+console.log(`wrote ${outFile}`);
