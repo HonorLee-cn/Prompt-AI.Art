@@ -22,17 +22,20 @@ let time = 0;
 let lastFrame = 0;
 let dotImgs: HTMLCanvasElement[] = [];
 let resizeObserver: ResizeObserver | null = null;
+let intersectionObserver: IntersectionObserver | null = null;
+let running = false;
+let visible = true;
 
 const SPACING = 12;
 const DOT_RADIUS = 3;
 const HUE_VARIANTS = 24;
 const HUE_MIN = 215;
 const HUE_MAX = 278;
-const COLOR_SHIFT_SPEED = 0.012;
+const COLOR_SHIFT_SPEED = 0.01;
 const BASE_AMPLITUDE = 14;
-const BASE_SPEED = 0.018;
+const BASE_SPEED = 0.016;
 const DRIVER_COUNT = 5;
-const TARGET_FPS = 30;
+const TARGET_FPS = 24;
 
 const drivers: Array<{
   x: number;
@@ -114,7 +117,7 @@ function updateDrivers(step: number): void {
   for (const driver of drivers) {
     driver.x += driver.vx * step;
     driver.y += driver.vy * step;
-    driver.phase += 0.006 * step;
+    driver.phase += 0.005 * step;
 
     if (driver.x < 0 || driver.x > 1) driver.vx *= -1;
     if (driver.y < 0 || driver.y > 1) driver.vy *= -1;
@@ -198,15 +201,31 @@ function draw(): void {
 }
 
 function frame(now: number): void {
+  if (!running) return;
   raf = window.requestAnimationFrame(frame);
-  if (document.hidden) return;
+  if (document.hidden || !visible) return;
   if (now - lastFrame < 1000 / TARGET_FPS) return;
 
-  const step = Math.min(2, Math.max(0.25, (now - lastFrame) / (1000 / 60)));
+  const step = Math.min(3, Math.max(0.25, (now - lastFrame) / (1000 / 60)));
   lastFrame = now;
   time += step;
   updateDrivers(step);
   draw();
+}
+
+function start(): void {
+  if (running) return;
+  running = true;
+  lastFrame = performance.now();
+  raf = window.requestAnimationFrame(frame);
+}
+
+function stop(): void {
+  running = false;
+  if (raf !== 0) {
+    window.cancelAnimationFrame(raf);
+    raf = 0;
+  }
 }
 
 function onResize(): void {
@@ -214,27 +233,37 @@ function onResize(): void {
 }
 
 function onVisibility(): void {
-  lastFrame = performance.now();
+  if (document.hidden) stop();
+  else if (visible) start();
 }
 
 onMounted(() => {
   resize();
   initDrivers();
-  lastFrame = performance.now();
-  raf = window.requestAnimationFrame(frame);
+  start();
   window.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', onVisibility);
   if (root.value) {
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(root.value);
+    intersectionObserver = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry?.isIntersecting ?? true;
+        if (visible) start();
+        else stop();
+      },
+      { threshold: 0.01 },
+    );
+    intersectionObserver.observe(root.value);
   }
 });
 
 onBeforeUnmount(() => {
-  window.cancelAnimationFrame(raf);
+  stop();
   window.removeEventListener('resize', onResize);
   document.removeEventListener('visibilitychange', onVisibility);
   resizeObserver?.disconnect();
+  intersectionObserver?.disconnect();
 });
 </script>
 
