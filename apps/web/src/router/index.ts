@@ -1,24 +1,98 @@
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
+import { i18n, type Locale } from '../i18n';
+
+interface RouteDef {
+  path: string;
+  name: string;
+  component: RouteRecordRaw['component'];
+  props?: RouteRecordRaw['props'];
+}
+
+const defs: RouteDef[] = [
+  { path: '/', name: 'home', component: () => import('../views/HomeView.vue') },
+  {
+    path: '/p/:slug',
+    name: 'prompt',
+    component: () => import('../views/PromptView.vue'),
+    props: (route) => ({ identifier: route.params.slug }),
+  },
+  {
+    path: '/i/:code',
+    name: 'short',
+    component: () => import('../views/PromptView.vue'),
+    props: (route) => ({ identifier: route.params.code }),
+  },
+  {
+    path: '/tags/:slug',
+    name: 'tag',
+    component: () => import('../views/HomeView.vue'),
+    props: (route) => ({ initialTag: route.params.slug }),
+  },
+  { path: '/search', name: 'search', component: () => import('../views/HomeView.vue') },
+  { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },
+  { path: '/register', name: 'register', component: () => import('../views/RegisterView.vue') },
+  { path: '/forgot', name: 'forgot', component: () => import('../views/ForgotView.vue') },
+  { path: '/reset', name: 'reset', component: () => import('../views/ResetView.vue') },
+  { path: '/verify', name: 'verify', component: () => import('../views/VerifyView.vue') },
+  { path: '/admin', name: 'admin', component: () => import('../views/AdminView.vue') },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'notFound',
+    component: () => import('../views/NotFoundView.vue'),
+  },
+];
+
+const routes: RouteRecordRaw[] = [];
+
+for (const prefix of ['', '/en']) {
+  for (const def of defs) {
+    const path = def.path === '/' ? (prefix === '' ? '/' : '/en') : `${prefix}${def.path}`;
+
+    routes.push({
+      path,
+      name: prefix === '' ? def.name : `en-${def.name}`,
+      component: def.component,
+      props: def.props,
+      meta: { locale: prefix === '' ? 'zh-CN' : 'en' },
+    } as RouteRecordRaw);
+  }
+}
 
 const router = createRouter({
   history: createWebHistory(),
-  routes: [
-    {
-      path: '/',
-      name: 'home',
-      component: () => import('../views/HomeView.vue'),
-    },
-    {
-      path: '/admin',
-      name: 'admin',
-      component: () => import('../views/AdminView.vue'),
-    },
-    {
-      path: '/:pathMatch(.*)*',
-      redirect: '/',
-    },
-  ],
-  scrollBehavior: () => ({ top: 0 }),
+  routes,
+  scrollBehavior: (to, _from, savedPosition) =>
+    savedPosition ?? (to.hash ? { el: to.hash } : { top: 0 }),
 });
+
+let initialRedirectDone = false;
+
+router.beforeEach((to) => {
+  if (!initialRedirectDone) {
+    initialRedirectDone = true;
+    if (to.path === '/' && localStorage.getItem('promptai.locale') === 'en') {
+      return '/en';
+    }
+  }
+
+  const locale = (to.meta.locale as Locale | undefined) ?? 'zh-CN';
+  i18n.global.locale.value = locale;
+  document.documentElement.lang = locale;
+  localStorage.setItem('promptai.locale', locale);
+  return true;
+});
+
+export function localePath(path: string): string {
+  const isEnglish = i18n.global.locale.value === 'en';
+  if (!isEnglish) return path;
+  return path === '/' ? '/en' : `/en${path}`;
+}
+
+export function switchLocalePath(currentPath: string, locale: Locale): string {
+  if (locale === 'en') {
+    return currentPath === '/' ? '/en' : `/en${currentPath}`;
+  }
+  return currentPath.replace(/^\/en(?=\/|$)/, '') || '/';
+}
 
 export default router;

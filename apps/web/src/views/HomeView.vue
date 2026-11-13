@@ -1,118 +1,457 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
+import PromptCard from '../components/PromptCard.vue';
+import PromptLightbox from '../components/PromptLightbox.vue';
+import ReportDialog from '../components/ReportDialog.vue';
+import TagBar from '../components/TagBar.vue';
+import { usePageHead } from '../composables/useHead';
+import { api } from '../lib/api';
+import { localePath } from '../router';
+import { useAuthStore } from '../stores/auth';
+import { useToastStore } from '../stores/toast';
+import type { Prompt, PromptListParams, Tag } from '../types';
 
-interface Health {
-  name: string;
-  version: string;
-  env: string;
-  uptime: number;
-}
+type SortMode = 'newest' | 'popular' | 'random';
+type LayoutMode = 'grid' | 'masonry';
 
+const props = defineProps<{ initialTag?: string }>();
 const { t, locale } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const auth = useAuthStore();
+const toast = useToastStore();
 
-const health = ref<Health | null>(null);
-const status = ref<'loading' | 'ok' | 'error'>('loading');
+const queryString = (value: unknown): string => (typeof value === 'string' ? value : '');
 
-onMounted(async () => {
-  try {
-    const response = await fetch('/healthz');
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    health.value = (await response.json()) as Health;
-    status.value = 'ok';
-  } catch {
-    status.value = 'error';
-  }
+const q = ref(queryString(route.query.q));
+const sort = ref<SortMode>(
+  (['newest', 'popular', 'random'] as const).includes(queryString(route.query.sort) as SortMode)
+    ? (queryString(route.query.sort) as SortMode)
+    : 'newest',
+);
+const layout = ref<LayoutMode>(
+  localStorage.getItem('promptai.layout') === 'grid' ? 'grid' : 'masonry',
+);
+const seed = ref<string | undefined>(queryString(route.query.seed) || undefined);
+const tags = ref<Tag[]>([]);
+const selected = ref<string[]>(
+  props.initialTag ? [props.initialTag] : queryString(route.query.tags).split(',').filter(Boolean),
+);
+
+const items = ref<Prompt[]>([]);
+const cursor = ref<string | null>(null);
+const loading = ref(false);
+const loadingMore = ref(false);
+const error = ref('');
+const hasMore = ref(true);
+const selectedIndex = ref<number | null>(null);
+const reportTarget = ref<string | null>(null);
+const suggestions = ref<Tag[]>([]);
+const showSuggestions = ref(false);
+const sentinel = ref<HTMLElement | null>(null);
+
+let observer: IntersectionObserver | null = null;
+let searchTimer: number | undefined;
+let requestId = 0;
+
+const selectedPrompt = computed(() =>
+  selectedIndex.value === null ? null : (items.value[selectedIndex.value] ?? null),
+);
+const selectedTagObjects = computed(() =>
+  selected.value.map(
+    (slug) =>
+      tags.value.find((tag) => tag.slug === slug) ?? {
+        id: slug,
+        slug,
+        nameZh: slug,
+        nameEn: null,
+        category: null,
+        status: 'active' as const,
+        usageCount: 0,
+      },
+  ),
+);
+const tagOptions = computed(() => {
+  const merged = new Map(tags.value.map((tag) => [tag.slug, tag]));
+  for (const tag of selectedTagObjects.value) merged.set(tag.slug, tag);
+  return [...merged.values()];
 });
 
-function toggleLocale(): void {
-  const next = locale.value === 'zh-CN' ? 'en' : 'zh-CN';
-  locale.value = next;
-  localStorage.setItem('promptai.locale', next);
-  document.documentElement.lang = next;
+usePageHead(() => ({
+  title: `${t('app.name')} · ${selectedTagObjects.value[0]?.nameZh || t('home.title')}`,
+  description: t('home.subtitle'),
+}));
+
+function syncUrl(): void {
+  const query: Record<string, string> = {};
+  if (q.value) query.q = q.value;
+  if (selected.value.length > 0) query.tags = selected.value.join(',');
+  if (sort.value !== 'newest') query.sort = sort.value;
+  if (sort.value === 'random' && seed.value) query.seed = seed.value;
+
+  void router.replace({ path: route.path, query });
 }
+
+async function load(reset = true): Promise<void> {
+  if (reset && loading.value) return;
+  if (!reset && (loadingMore.value || !hasMore.value)) return;
+
+  const currentRequest = ++requestId;
+  if (reset) {
+    loading.value = true;
+    error.value = '';
+  } else {
+    loadingMore.value = true;
+  }
+
+  if (sort.value === 'random' && !seed.value) {
+    seed.value = Math.random().toString(36).slice(2, 10);
+  }
+
+  const params: PromptListParams = {
+    limit: 24,
+    cursor: reset ? undefined : (cursor.value ?? undefined),
+    q: q.value || undefined,
+    tags: selected.value.join(',') || undefined,
+    tagMode: 'any',
+    sort: sort.value,
+    seed: sort.value === 'random' ? seed.value : undefined,
+  };
+
+  try {
+    const page = await api.getPrompts(params);
+    if (currentRequest !== requestId) return;
+
+    items.value = reset ? page.data : [...items.value, ...page.data];
+    cursor.value = page.nextCursor;
+    hasMore.value = Boolean(page.nextCursor);
+    if (page.seed) seed.value = page.seed;
+  } catch {
+    if (currentRequest === requestId && reset) {
+      error.value = t('home.error');
+      hasMore.value = false;
+    }
+  } finally {
+    if (currentRequest === requestId) {
+      loading.value = false;
+      loadingMore.value = false;
+    }
+  }
+}
+
+async function loadTags(): Promise<void> {
+  try {
+    const response = await api.getPopularTags(30);
+    tags.value = response.data;
+  } catch {
+    tags.value = [];
+  }
+}
+
+function handleSearchInput(): void {
+  window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(() => {
+    syncUrl();
+    void load(true);
+
+    if (q.value.trim().length >= 1) {
+      void api
+        .suggestTags(q.value.trim(), 6)
+        .then((response) => {
+          suggestions.value = response.data;
+          showSuggestions.value = response.data.length > 0;
+        })
+        .catch(() => {
+          suggestions.value = [];
+        });
+    } else {
+      suggestions.value = [];
+      showSuggestions.value = false;
+    }
+  }, 300);
+}
+
+function pickSuggestion(tag: Tag): void {
+  q.value = locale.value === 'en' ? tag.nameEn || tag.nameZh : tag.nameZh;
+  showSuggestions.value = false;
+  void load(true);
+}
+
+function toggleTag(slug: string): void {
+  selected.value = selected.value.includes(slug)
+    ? selected.value.filter((item) => item !== slug)
+    : [...selected.value, slug];
+  syncUrl();
+  void load(true);
+}
+
+function clearTags(): void {
+  selected.value = [];
+  syncUrl();
+  void load(true);
+}
+
+function setSort(value: string): void {
+  sort.value = value === 'popular' || value === 'random' ? value : 'newest';
+  if (sort.value === 'random') seed.value = Math.random().toString(36).slice(2, 10);
+  syncUrl();
+  void load(true);
+}
+
+function setLayout(value: LayoutMode): void {
+  const scrollY = window.scrollY;
+  layout.value = value;
+  localStorage.setItem('promptai.layout', value);
+  void nextTick(() => window.scrollTo({ top: scrollY }));
+}
+
+function openAt(index: number): void {
+  selectedIndex.value = index;
+}
+
+function closeLightbox(): void {
+  selectedIndex.value = null;
+}
+
+function prevPrompt(): void {
+  if (selectedIndex.value === null) return;
+  if (selectedIndex.value > 0) selectedIndex.value -= 1;
+}
+
+function nextPrompt(): void {
+  if (selectedIndex.value === null) return;
+  if (selectedIndex.value < items.value.length - 1) selectedIndex.value += 1;
+}
+
+async function toggleFavorite(prompt: Prompt): Promise<void> {
+  if (!auth.user) {
+    await router.push(localePath('/login'));
+    return;
+  }
+
+  try {
+    if (prompt.favorited) {
+      await api.unfavorite(prompt.id);
+    } else {
+      await api.favorite(prompt.id);
+    }
+
+    prompt.favorited = !prompt.favorited;
+    prompt.favoritesCount += prompt.favorited ? 1 : -1;
+  } catch {
+    toast.push(t('auth.genericError'), 'error');
+  }
+}
+
+async function sharePrompt(prompt: Prompt): Promise<void> {
+  const url = `${window.location.origin}/i/${prompt.shortCode}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.push(t('detail.shareCopied'));
+  } catch {
+    toast.push(url);
+  }
+}
+
+function onMountedObserver(): void {
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (entries[0]?.isIntersecting && hasMore.value && !loading.value) {
+        void load(false);
+      }
+    },
+    { rootMargin: '600px' },
+  );
+
+  if (sentinel.value) observer.observe(sentinel.value);
+}
+
+onMounted(() => {
+  void loadTags();
+  void load(true);
+  onMountedObserver();
+});
+
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  window.clearTimeout(searchTimer);
+});
+
+watch(
+  () => props.initialTag,
+  (value) => {
+    if (!value) return;
+    selected.value = [value];
+    syncUrl();
+    void load(true);
+  },
+);
+
+watch(
+  () => [auth.user?.id, auth.user?.nsfwPref],
+  () => {
+    void load(true);
+  },
+);
 </script>
 
 <template>
-  <div class="relative min-h-screen overflow-hidden">
-    <div
-      class="pointer-events-none absolute -top-40 left-1/2 h-[32rem] w-[32rem] -translate-x-1/2 rounded-full bg-sky-500/20 blur-3xl"
-    />
-    <div
-      class="pointer-events-none absolute -bottom-52 right-0 h-[28rem] w-[28rem] rounded-full bg-fuchsia-500/10 blur-3xl"
-    />
-
-    <header class="relative mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
-      <span class="text-sm font-semibold tracking-[0.24em] text-sky-300">PROMPT-AI.ART</span>
-      <button
-        type="button"
-        class="rounded-full border border-white/15 px-4 py-1.5 text-sm text-neutral-200 transition hover:border-sky-400/60 hover:text-white"
-        @click="toggleLocale"
-      >
-        {{ t('actions.switchLanguage') }}
-      </button>
+  <section class="mx-auto w-full max-w-7xl px-6 pb-20 pt-10">
+    <header class="max-w-3xl">
+      <p class="text-xs uppercase tracking-[0.3em] text-sky-300/80">PROMPT-AI.ART</p>
+      <h1 class="mt-3 text-4xl font-semibold text-neutral-100 sm:text-5xl">
+        {{ t('home.title') }}
+      </h1>
+      <p class="mt-3 text-sm leading-7 text-neutral-400">{{ t('home.subtitle') }}</p>
     </header>
 
-    <main class="relative mx-auto flex w-full max-w-6xl flex-col gap-14 px-6 pb-20 pt-10">
-      <section class="max-w-3xl">
-        <p class="mb-4 text-xs uppercase tracking-[0.3em] text-neutral-500">
-          {{ t('actions.stage') }}
-        </p>
-        <h1
-          class="bg-gradient-to-br from-white via-sky-100 to-sky-400 bg-clip-text text-5xl font-semibold leading-tight text-transparent sm:text-6xl"
-        >
-          {{ t('app.name') }}
-        </h1>
-        <p class="mt-5 text-xl text-neutral-200">{{ t('app.tagline') }}</p>
-        <p class="mt-3 max-w-2xl text-sm leading-7 text-neutral-400">
-          {{ t('app.description') }}
-        </p>
-
-        <div class="mt-8 flex flex-wrap items-center gap-3">
-          <span
-            class="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm"
-            :class="{
-              'border-emerald-400/30 bg-emerald-400/10 text-emerald-300': status === 'ok',
-              'border-rose-400/30 bg-rose-400/10 text-rose-300': status === 'error',
-              'border-white/10 bg-white/5 text-neutral-400': status === 'loading',
-            }"
+    <div class="mt-8 space-y-4">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div class="relative flex-1">
+          <input
+            v-model="q"
+            type="search"
+            :placeholder="t('home.searchPlaceholder')"
+            class="w-full rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+            @input="handleSearchInput"
+            @focus="showSuggestions = suggestions.length > 0"
+          />
+          <div
+            v-if="showSuggestions && suggestions.length > 0"
+            class="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 shadow-2xl backdrop-blur"
           >
-            <span
-              class="h-1.5 w-1.5 rounded-full"
-              :class="{
-                'bg-emerald-300': status === 'ok',
-                'bg-rose-300': status === 'error',
-                'bg-neutral-500': status === 'loading',
-              }"
-            />
-            {{
-              status === 'ok'
-                ? t('health.ok')
-                : status === 'error'
-                  ? t('health.error')
-                  : t('health.loading')
-            }}
-          </span>
-          <span v-if="health" class="text-xs text-neutral-500">
-            {{ t('health.version') }} {{ health.version }} · {{ t('health.env') }} {{ health.env }}
-          </span>
+            <button
+              v-for="tag in suggestions"
+              :key="tag.id"
+              type="button"
+              class="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm text-neutral-300 transition hover:bg-white/5"
+              @mousedown.prevent="pickSuggestion(tag)"
+            >
+              <span>#{{ locale === 'en' ? tag.nameEn || tag.nameZh : tag.nameZh }}</span>
+              <span class="text-xs text-neutral-600">{{ tag.usageCount }}</span>
+            </button>
+          </div>
         </div>
-      </section>
 
-      <section class="grid gap-4 sm:grid-cols-3">
-        <article
-          v-for="card in ['web', 'ext', 'comfy'] as const"
-          :key="card"
-          class="rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur transition hover:border-sky-400/40 hover:bg-white/[0.05]"
-        >
-          <h2 class="text-base font-medium text-neutral-100">
-            {{ t(`features.${card}.title`) }}
-          </h2>
-          <p class="mt-2 text-sm leading-6 text-neutral-400">
-            {{ t(`features.${card}.body`) }}
-          </p>
-        </article>
-      </section>
-    </main>
-  </div>
+        <div class="flex items-center gap-2">
+          <select
+            :value="sort"
+            class="rounded-2xl border border-white/10 bg-neutral-900 px-3 py-3 text-sm text-neutral-300 outline-none focus:border-sky-400/50"
+            @change="setSort(($event.target as HTMLSelectElement).value)"
+          >
+            <option value="newest">{{ t('home.newest') }}</option>
+            <option value="popular">{{ t('home.popular') }}</option>
+            <option value="random">{{ t('home.random') }}</option>
+          </select>
+
+          <div class="flex rounded-2xl border border-white/10 p-1">
+            <button
+              type="button"
+              class="rounded-xl px-3 py-1.5 text-xs transition"
+              :class="layout === 'grid' ? 'bg-white/10 text-white' : 'text-neutral-500'"
+              @click="setLayout('grid')"
+            >
+              {{ t('home.grid') }}
+            </button>
+            <button
+              type="button"
+              class="rounded-xl px-3 py-1.5 text-xs transition"
+              :class="layout === 'masonry' ? 'bg-white/10 text-white' : 'text-neutral-500'"
+              @click="setLayout('masonry')"
+            >
+              {{ t('home.masonry') }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <TagBar :tags="tagOptions" :selected="selected" @toggle="toggleTag" @clear="clearTags" />
+
+      <p v-if="!auth.user" class="text-xs text-neutral-600">{{ t('home.nsfwHint') }}</p>
+    </div>
+
+    <div v-if="loading" class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+      <div
+        v-for="index in 8"
+        :key="index"
+        class="animate-pulse rounded-2xl border border-white/5 bg-white/[0.03]"
+      >
+        <div class="aspect-[4/3] rounded-t-2xl bg-white/[0.04]" />
+        <div class="space-y-2 p-3">
+          <div class="h-3 w-3/4 rounded bg-white/[0.05]" />
+          <div class="h-3 w-1/3 rounded bg-white/[0.04]" />
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-else-if="error"
+      class="mt-10 rounded-2xl border border-rose-400/20 bg-rose-500/5 p-8 text-center"
+    >
+      <p class="text-sm text-rose-200">{{ error }}</p>
+      <button
+        type="button"
+        class="mt-4 rounded-full border border-white/10 px-4 py-2 text-sm text-neutral-300 hover:text-white"
+        @click="load(true)"
+      >
+        {{ t('home.retry') }}
+      </button>
+    </div>
+
+    <div
+      v-else-if="items.length === 0"
+      class="mt-10 rounded-2xl border border-white/10 p-12 text-center"
+    >
+      <p class="text-lg text-neutral-300">{{ t('home.empty') }}</p>
+      <p class="mt-2 text-sm text-neutral-500">{{ t('home.emptyHint') }}</p>
+    </div>
+
+    <div
+      v-else
+      class="mt-8"
+      :class="
+        layout === 'masonry'
+          ? 'columns-2 gap-4 md:columns-3 xl:columns-4'
+          : 'grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4'
+      "
+    >
+      <div
+        v-for="(prompt, index) in items"
+        :key="prompt.id"
+        :class="layout === 'masonry' ? 'mb-4 break-inside-avoid' : ''"
+      >
+        <PromptCard :prompt="prompt" :masonry="layout === 'masonry'" @open="openAt(index)" />
+      </div>
+    </div>
+
+    <div ref="sentinel" class="h-10" />
+    <p v-if="loadingMore" class="py-6 text-center text-xs text-neutral-500">
+      {{ t('home.loading') }}
+    </p>
+    <p v-else-if="!hasMore && items.length > 0" class="py-8 text-center text-xs text-neutral-600">
+      {{ t('home.end') }}
+    </p>
+
+    <PromptLightbox
+      v-if="selectedPrompt"
+      :prompt="selectedPrompt"
+      :has-prev="(selectedIndex ?? 0) > 0"
+      :has-next="(selectedIndex ?? 0) < items.length - 1"
+      @close="closeLightbox"
+      @prev="prevPrompt"
+      @next="nextPrompt"
+      @favorite="toggleFavorite(selectedPrompt)"
+      @share="sharePrompt(selectedPrompt)"
+      @report="reportTarget = selectedPrompt.id"
+    />
+
+    <ReportDialog
+      v-if="reportTarget"
+      :prompt-id="reportTarget"
+      @close="reportTarget = null"
+      @submitted="reportTarget = null"
+    />
+  </section>
 </template>

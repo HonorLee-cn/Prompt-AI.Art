@@ -21,3 +21,20 @@ body {
 ::selection {
   background: rgb(56 189 248 / 0.35);
 }
+
+html {
+  color-scheme: dark;
+  scrollbar-color: rgb(64 64 64) transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}

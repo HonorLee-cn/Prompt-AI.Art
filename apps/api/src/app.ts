@@ -1,3 +1,4 @@
+import path from 'node:path';
 import cors, { type CorsOptions } from 'cors';
 import cookieParser from 'cookie-parser';
 import express from 'express';
@@ -8,6 +9,7 @@ import { authenticate } from './middleware/auth';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { requestId } from './middleware/request-id';
 import { apiRouter } from './routes';
+import { serveSpaIndex, siteRouter, webDistPath } from './routes/site';
 import { healthRouter } from './routes/health';
 
 const corsOptions: CorsOptions = {
@@ -50,6 +52,7 @@ export function createApp(): express.Express {
 
   app.use('/healthz', healthRouter);
   app.use('/api/v1', authenticate, apiRouter);
+  app.use(siteRouter);
 
   // Media files are immutable once written; public URLs are long-cacheable.
   app.use(
@@ -61,8 +64,47 @@ export function createApp(): express.Express {
     }),
   );
 
+  app.use(
+    '/assets',
+    express.static(path.join(webDistPath, 'assets'), {
+      maxAge: '365d',
+      immutable: true,
+      fallthrough: true,
+    }),
+  );
+  app.use(express.static(webDistPath, { index: false, maxAge: '5m', fallthrough: true }));
+
+  app.use(async (req, res, next) => {
+    if (req.method !== 'GET' || !isSpaPath(req.path)) {
+      next();
+      return;
+    }
+    try {
+      await serveSpaIndex(res, req.path);
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.use(notFoundHandler);
   app.use(errorHandler);
 
   return app;
+}
+
+const SPA_PREFIXES = ['/p/', '/i/', '/tags/', '/me', '/admin'];
+
+function isSpaPath(pathname: string): boolean {
+  if (pathname === '/' || pathname === '/en' || pathname === '/en/') return true;
+  if (['/search', '/login', '/register', '/forgot', '/reset', '/verify'].includes(pathname)) {
+    return true;
+  }
+  if (pathname === '/en' || pathname.startsWith('/en/')) {
+    const stripped = pathname.replace(/^\/en/, '') || '/';
+    if (['/search', '/login', '/register', '/forgot', '/reset', '/verify'].includes(stripped)) {
+      return true;
+    }
+    return SPA_PREFIXES.some((prefix) => stripped.startsWith(prefix));
+  }
+  return SPA_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
