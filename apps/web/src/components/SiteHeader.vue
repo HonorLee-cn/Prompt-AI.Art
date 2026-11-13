@@ -27,7 +27,6 @@ async function toggleNsfw(): Promise<void> {
   }
 
   try {
-    if (!auth.user.nsfwPref && !window.confirm(t('nsfw.confirm'))) return;
     await auth.setNsfw(!auth.user.nsfwPref);
   } catch {
     toast.push(t('auth.genericError'), 'error');
