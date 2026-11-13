@@ -33,16 +33,16 @@ const dotStyle = computed(() => ({
 .tech-dot-base {
   background-image: radial-gradient(
     circle,
-    rgba(148, 163, 184, 0.22) 1px,
+    rgba(148, 163, 184, 0.14) 1px,
     transparent 1.25px
   );
   background-position: center center;
-  opacity: 0.72;
+  opacity: 0.5;
 }
 
 .tech-dot-wave {
   overflow: hidden;
-  opacity: 0.85;
+  opacity: 0.38;
   background: linear-gradient(
     115deg,
     #06b6d4,
@@ -50,8 +50,8 @@ const dotStyle = computed(() => ({
     #db2777 74%,
     #0284c7 100%
   );
-  -webkit-mask-image: radial-gradient(circle, #000 1.6px, transparent 2.2px);
-  mask-image: radial-gradient(circle, #000 1.6px, transparent 2.2px);
+  -webkit-mask-image: radial-gradient(circle, #000 1.2px, transparent 1.7px);
+  mask-image: radial-gradient(circle, #000 1.2px, transparent 1.7px);
   -webkit-mask-size: var(--dot-gap) var(--dot-gap);
   mask-size: var(--dot-gap) var(--dot-gap);
   -webkit-mask-position: center;
