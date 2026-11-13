@@ -638,6 +638,7 @@ const createPromptRequest = z.object({
   nsfwLevel: z.number().int().min(0).max(2).optional(),
   mediaIds: z.array(z.string().uuid()).max(9).optional(),
   tags: z.array(z.string().max(50)).max(10).optional(),
+  clientRef: z.string().min(8).max(100).optional(),
   meta: z.record(z.unknown()).optional(),
   source: z.enum(['web', 'extension', 'comfyui', 'api', 'import']).optional(),
   sourceUrl: z.string().url().optional(),

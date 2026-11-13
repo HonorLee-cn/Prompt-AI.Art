@@ -1360,6 +1360,7 @@ export interface paths {
                         nsfwLevel?: number;
                         mediaIds?: string[];
                         tags?: string[];
+                        clientRef?: string;
                         meta?: {
                             [key: string]: unknown;
                         };
@@ -1681,6 +1682,7 @@ export interface paths {
                         nsfwLevel?: number;
                         mediaIds?: string[];
                         tags?: string[];
+                        clientRef?: string;
                         meta?: {
                             [key: string]: unknown;
                         };

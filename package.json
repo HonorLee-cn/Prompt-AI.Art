@@ -21,6 +21,8 @@
     "db:seed": "pnpm --filter @promptai/api db:seed",
     "db:reset": "pnpm --filter @promptai/api db:reset",
     "db:perf": "pnpm --filter @promptai/api db:perf",
+    "package:extension": "node scripts/package-extension.mjs",
+    "build:extension": "pnpm --filter @promptai/web exec vite build --config vite.extension.config.ts",
     "openapi": "pnpm --filter @promptai/api openapi && openapi-typescript packages/contracts/openapi.json -o packages/contracts/src/types.ts"
   },
   "devDependencies": {

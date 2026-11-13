@@ -237,7 +237,27 @@ export async function createPrompt(
     media: mediaHashesOf(mediaRows),
   });
 
+  const externalRef = input.clientRef ? `ext:${input.clientRef}` : null;
   const ownerCondition = ownerId ? eq(prompts.ownerId, ownerId) : isNull(prompts.ownerId);
+
+  if (externalRef) {
+    const [existing] = await db
+      .select()
+      .from(prompts)
+      .where(and(eq(prompts.externalRef, externalRef), ownerCondition))
+      .limit(1);
+
+    if (existing) {
+      if (actor) return detailForRow(existing, actor);
+      return {
+        id: existing.id,
+        slug: existing.slug,
+        shortCode: existing.shortCode,
+        isPublic: false,
+      };
+    }
+  }
+
   const [duplicate] = await db
     .select({ id: prompts.id, slug: prompts.slug })
     .from(prompts)
@@ -273,8 +293,9 @@ export async function createPrompt(
         negativePrompt: cleanText(input.negativePrompt),
         langPrimary: primaryLanguage(cleanText(input.promptZh), cleanText(input.promptEn)),
         nsfwLevel: input.nsfwLevel,
-        visibility: 'private',
-        reviewStatus: 'none',
+        visibility: actor ? 'private' : 'public',
+        reviewStatus: actor ? 'none' : 'pending',
+        externalRef,
         contentHash: hash,
         source: input.source ?? 'web',
         sourceUrl: cleanText(input.sourceUrl),
@@ -307,6 +328,16 @@ export async function createPrompt(
   });
 
   await refreshPromptSearchText(created.id);
+
+  if (!actor) {
+    return {
+      id: created.id,
+      slug: created.slug,
+      shortCode: created.shortCode,
+      isPublic: false,
+    };
+  }
+
   return getPromptDetail(created.id, actor);
 }
 

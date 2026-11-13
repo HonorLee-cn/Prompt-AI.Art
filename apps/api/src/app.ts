@@ -23,7 +23,7 @@ const corsOptions: CorsOptions = {
       callback(null, true);
       return;
     }
-    if (!config.isProd && origin.startsWith('chrome-extension://')) {
+    if (origin.startsWith('chrome-extension://')) {
       callback(null, true);
       return;
     }

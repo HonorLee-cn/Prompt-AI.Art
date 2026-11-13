@@ -17,6 +17,13 @@ export const createPromptSchema = z
     nsfwLevel: z.number().int().min(0).max(2).default(0),
     mediaIds: mediaIds.default([]),
     tags: z.array(z.string().trim().min(1).max(50)).max(10).optional(),
+    clientRef: z
+      .string()
+      .trim()
+      .min(8)
+      .max(100)
+      .regex(/^[A-Za-z0-9_-]+$/)
+      .optional(),
     meta: z.record(z.unknown()).optional(),
     source: z.enum(['web', 'extension', 'comfyui', 'api', 'import']).optional(),
     sourceUrl: z.string().trim().url().max(2048).nullable().optional(),
@@ -36,6 +43,13 @@ export const updatePromptSchema = z
     nsfwLevel: z.number().int().min(0).max(2).optional(),
     mediaIds: mediaIds.optional(),
     tags: z.array(z.string().trim().min(1).max(50)).max(10).optional(),
+    clientRef: z
+      .string()
+      .trim()
+      .min(8)
+      .max(100)
+      .regex(/^[A-Za-z0-9_-]+$/)
+      .optional(),
     meta: z.record(z.unknown()).optional(),
     sourceUrl: z.string().trim().url().max(2048).nullable().optional(),
     sourceSite: z.string().trim().max(100).nullable().optional(),
@@ -55,6 +69,13 @@ export const adminEditPromptSchema = z
     adminNsfwLevel: z.number().int().min(0).max(2).nullable().optional(),
     mediaIds: mediaIds.optional(),
     tags: z.array(z.string().trim().min(1).max(50)).max(10).optional(),
+    clientRef: z
+      .string()
+      .trim()
+      .min(8)
+      .max(100)
+      .regex(/^[A-Za-z0-9_-]+$/)
+      .optional(),
     meta: z.record(z.unknown()).optional(),
     featured: z.boolean().optional(),
     reviewNote: z.string().trim().max(1000).nullable().optional(),
