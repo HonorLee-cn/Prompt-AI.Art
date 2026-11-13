@@ -299,18 +299,23 @@ watch(
 </script>
 
 <template>
-  <section class="mx-auto w-full px-4 pb-20 pt-10 sm:px-6 lg:px-8 2xl:px-12">
-    <div class="relative rounded-3xl border border-white/5 bg-white/[0.015]">
-      <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-3xl">
-        <TechDotField />
-        <div
-          class="absolute inset-0 bg-gradient-to-b from-white/[0.015] via-transparent to-white/[0.01] backdrop-blur-[1.5px]"
-          aria-hidden="true"
-        />
-      </div>
+  <section class="relative mx-auto w-full px-4 pb-20 pt-10 sm:px-6 lg:px-8 2xl:px-12">
+    <div
+      class="pointer-events-none absolute inset-x-0 top-0 z-0 h-[400px] overflow-hidden"
+      :style="{
+        maskImage: 'linear-gradient(to bottom, black 0%, black 72%, transparent 100%)',
+        WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 72%, transparent 100%)',
+      }"
+    >
+      <TechDotField />
+      <div
+        class="absolute inset-0 bg-gradient-to-b from-white/[0.01] via-transparent to-transparent backdrop-blur-[1px]"
+        aria-hidden="true"
+      />
+    </div>
 
-      <div class="relative z-10 p-6 sm:p-8">
-        <header class="max-w-3xl">
+    <div class="relative z-10">
+      <header class="max-w-3xl">
           <p class="text-xs uppercase tracking-[0.3em] text-sky-300/80">PROMPT-AI.ART</p>
           <h1 class="mt-3 text-4xl font-semibold text-neutral-100 sm:text-5xl">
             {{ t('home.title') }}
@@ -382,10 +387,9 @@ watch(
 
           <p v-if="!auth.user" class="text-xs text-neutral-600">{{ t('home.nsfwHint') }}</p>
         </div>
-      </div>
     </div>
 
-    <div v-if="loading" class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+    <div v-if="loading" class="relative z-10 mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
       <div
         v-for="index in 10"
         :key="index"
@@ -401,7 +405,7 @@ watch(
 
     <div
       v-else-if="error"
-      class="mt-10 rounded-2xl border border-rose-400/20 bg-rose-500/5 p-8 text-center"
+      class="relative z-10 mt-10 rounded-2xl border border-rose-400/20 bg-rose-500/5 p-8 text-center"
     >
       <p class="text-sm text-rose-200">{{ error }}</p>
       <button
@@ -415,7 +419,7 @@ watch(
 
     <div
       v-else-if="items.length === 0"
-      class="mt-10 rounded-2xl border border-white/10 p-12 text-center"
+      class="relative z-10 mt-10 rounded-2xl border border-white/10 p-12 text-center"
     >
       <p class="text-lg text-neutral-300">{{ t('home.empty') }}</p>
       <p class="mt-2 text-sm text-neutral-500">{{ t('home.emptyHint') }}</p>
@@ -423,7 +427,7 @@ watch(
 
     <div
       v-else
-      class="mt-8"
+      class="relative z-10 mt-8"
       :class="
         layout === 'masonry'
           ? 'columns-2 gap-4 md:columns-3 xl:columns-4 2xl:columns-5'
