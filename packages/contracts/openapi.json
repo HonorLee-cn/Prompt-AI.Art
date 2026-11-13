@@ -32,6 +32,10 @@
       "description": "Image upload, link import and signed media access"
     },
     {
+      "name": "prompts",
+      "description": "Prompt collection, review state, favorites and reports"
+    },
+    {
       "name": "admin",
       "description": "Admin-only endpoints"
     }
@@ -531,6 +535,614 @@
           "url",
           "variants",
           "variantSizes"
+        ]
+      },
+      "Prompt": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "shortCode": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "promptZh": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "promptEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "negativePrompt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "langPrimary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nsfwLevel": {
+            "type": "number"
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                },
+                "mime": {
+                  "type": "string"
+                },
+                "bytes": {
+                  "type": "number"
+                },
+                "blurhash": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "main",
+                    "gallery"
+                  ]
+                },
+                "sort": {
+                  "type": "number"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "variants": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "width",
+                "height",
+                "mime",
+                "bytes",
+                "blurhash",
+                "role",
+                "sort",
+                "url",
+                "variants"
+              ]
+            }
+          },
+          "author": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "username": {
+                "type": "string"
+              },
+              "nickname": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "avatarMediaId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "id",
+              "username",
+              "nickname",
+              "avatarMediaId"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceSite": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "credit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "isPublic": {
+            "type": "boolean"
+          },
+          "isOwner": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "favoritesCount": {
+            "type": "number"
+          },
+          "viewsCount": {
+            "type": "number"
+          },
+          "copiesCount": {
+            "type": "number"
+          },
+          "publishedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "favorited": {
+            "type": "boolean"
+          },
+          "review": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "pending",
+                  "approved"
+                ]
+              },
+              "visibility": {
+                "type": "string",
+                "enum": [
+                  "private",
+                  "public"
+                ]
+              },
+              "contentHash": {
+                "type": "string"
+              },
+              "reviewedHash": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reviewedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "blockedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "blockedReason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "visibility",
+              "contentHash",
+              "reviewedHash",
+              "reviewedAt",
+              "note",
+              "blockedAt",
+              "blockedReason"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "shortCode",
+          "type",
+          "title",
+          "promptZh",
+          "promptEn",
+          "negativePrompt",
+          "langPrimary",
+          "nsfwLevel",
+          "media",
+          "author",
+          "source",
+          "sourceUrl",
+          "sourceSite",
+          "credit",
+          "featured",
+          "isPublic",
+          "isOwner",
+          "canEdit",
+          "favoritesCount",
+          "viewsCount",
+          "copiesCount",
+          "publishedAt",
+          "createdAt",
+          "updatedAt",
+          "favorited"
+        ]
+      },
+      "PromptPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "shortCode": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "promptZh": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "promptEn": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "negativePrompt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "langPrimary": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "nsfwLevel": {
+                  "type": "number"
+                },
+                "media": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "width": {
+                        "type": "number"
+                      },
+                      "height": {
+                        "type": "number"
+                      },
+                      "mime": {
+                        "type": "string"
+                      },
+                      "bytes": {
+                        "type": "number"
+                      },
+                      "blurhash": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "main",
+                          "gallery"
+                        ]
+                      },
+                      "sort": {
+                        "type": "number"
+                      },
+                      "url": {
+                        "type": "string"
+                      },
+                      "variants": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "width",
+                      "height",
+                      "mime",
+                      "bytes",
+                      "blurhash",
+                      "role",
+                      "sort",
+                      "url",
+                      "variants"
+                    ]
+                  }
+                },
+                "author": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "nickname": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "avatarMediaId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "nickname",
+                    "avatarMediaId"
+                  ]
+                },
+                "source": {
+                  "type": "string"
+                },
+                "sourceUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sourceSite": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "credit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "featured": {
+                  "type": "boolean"
+                },
+                "isPublic": {
+                  "type": "boolean"
+                },
+                "isOwner": {
+                  "type": "boolean"
+                },
+                "canEdit": {
+                  "type": "boolean"
+                },
+                "favoritesCount": {
+                  "type": "number"
+                },
+                "viewsCount": {
+                  "type": "number"
+                },
+                "copiesCount": {
+                  "type": "number"
+                },
+                "publishedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "favorited": {
+                  "type": "boolean"
+                },
+                "review": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "pending",
+                        "approved"
+                      ]
+                    },
+                    "visibility": {
+                      "type": "string",
+                      "enum": [
+                        "private",
+                        "public"
+                      ]
+                    },
+                    "contentHash": {
+                      "type": "string"
+                    },
+                    "reviewedHash": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "reviewedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "blockedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "blockedReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "visibility",
+                    "contentHash",
+                    "reviewedHash",
+                    "reviewedAt",
+                    "note",
+                    "blockedAt",
+                    "blockedReason"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "slug",
+                "shortCode",
+                "type",
+                "title",
+                "promptZh",
+                "promptEn",
+                "negativePrompt",
+                "langPrimary",
+                "nsfwLevel",
+                "media",
+                "author",
+                "source",
+                "sourceUrl",
+                "sourceSite",
+                "credit",
+                "featured",
+                "isPublic",
+                "isOwner",
+                "canEdit",
+                "favoritesCount",
+                "viewsCount",
+                "copiesCount",
+                "publishedAt",
+                "createdAt",
+                "updatedAt",
+                "favorited"
+              ]
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "nextCursor"
         ]
       }
     },
@@ -2675,6 +3287,3404 @@
                   },
                   "required": [
                     "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/prompts": {
+      "get": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Public prompt feed (approved, hash-confirmed only)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video"
+              ]
+            },
+            "required": false,
+            "name": "type",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Prompt page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "shortCode": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "promptZh": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "promptEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "negativePrompt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "langPrimary": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "nsfwLevel": {
+                            "type": "number"
+                          },
+                          "media": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "width": {
+                                  "type": "number"
+                                },
+                                "height": {
+                                  "type": "number"
+                                },
+                                "mime": {
+                                  "type": "string"
+                                },
+                                "bytes": {
+                                  "type": "number"
+                                },
+                                "blurhash": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "role": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "gallery"
+                                  ]
+                                },
+                                "sort": {
+                                  "type": "number"
+                                },
+                                "url": {
+                                  "type": "string"
+                                },
+                                "variants": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "width",
+                                "height",
+                                "mime",
+                                "bytes",
+                                "blurhash",
+                                "role",
+                                "sort",
+                                "url",
+                                "variants"
+                              ]
+                            }
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "username": {
+                                "type": "string"
+                              },
+                              "nickname": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "avatarMediaId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "username",
+                              "nickname",
+                              "avatarMediaId"
+                            ]
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sourceSite": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "credit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "featured": {
+                            "type": "boolean"
+                          },
+                          "isPublic": {
+                            "type": "boolean"
+                          },
+                          "isOwner": {
+                            "type": "boolean"
+                          },
+                          "canEdit": {
+                            "type": "boolean"
+                          },
+                          "favoritesCount": {
+                            "type": "number"
+                          },
+                          "viewsCount": {
+                            "type": "number"
+                          },
+                          "copiesCount": {
+                            "type": "number"
+                          },
+                          "publishedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "favorited": {
+                            "type": "boolean"
+                          },
+                          "review": {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "none",
+                                  "pending",
+                                  "approved"
+                                ]
+                              },
+                              "visibility": {
+                                "type": "string",
+                                "enum": [
+                                  "private",
+                                  "public"
+                                ]
+                              },
+                              "contentHash": {
+                                "type": "string"
+                              },
+                              "reviewedHash": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reviewedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "blockedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "blockedReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "visibility",
+                              "contentHash",
+                              "reviewedHash",
+                              "reviewedAt",
+                              "note",
+                              "blockedAt",
+                              "blockedReason"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "shortCode",
+                          "type",
+                          "title",
+                          "promptZh",
+                          "promptEn",
+                          "negativePrompt",
+                          "langPrimary",
+                          "nsfwLevel",
+                          "media",
+                          "author",
+                          "source",
+                          "sourceUrl",
+                          "sourceSite",
+                          "credit",
+                          "featured",
+                          "isPublic",
+                          "isOwner",
+                          "canEdit",
+                          "favoritesCount",
+                          "viewsCount",
+                          "copiesCount",
+                          "publishedAt",
+                          "createdAt",
+                          "updatedAt",
+                          "favorited"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Create a private prompt (anonymous or authenticated)",
+        "security": [
+          {},
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "image"
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "promptZh": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "promptEn": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "negativePrompt": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "nsfwLevel": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2
+                  },
+                  "mediaIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "maxItems": 9
+                  },
+                  "meta": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "web",
+                      "extension",
+                      "comfyui",
+                      "api",
+                      "import"
+                    ]
+                  },
+                  "sourceUrl": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "sourceSite": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "credit": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "prompt": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "shortCode": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "promptZh": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "promptEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "langPrimary": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "nsfwLevel": {
+                          "type": "number"
+                        },
+                        "media": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "width": {
+                                "type": "number"
+                              },
+                              "height": {
+                                "type": "number"
+                              },
+                              "mime": {
+                                "type": "string"
+                              },
+                              "bytes": {
+                                "type": "number"
+                              },
+                              "blurhash": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "main",
+                                  "gallery"
+                                ]
+                              },
+                              "sort": {
+                                "type": "number"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "variants": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "width",
+                              "height",
+                              "mime",
+                              "bytes",
+                              "blurhash",
+                              "role",
+                              "sort",
+                              "url",
+                              "variants"
+                            ]
+                          }
+                        },
+                        "author": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "nickname": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "avatarMediaId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "username",
+                            "nickname",
+                            "avatarMediaId"
+                          ]
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceSite": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "credit": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "featured": {
+                          "type": "boolean"
+                        },
+                        "isPublic": {
+                          "type": "boolean"
+                        },
+                        "isOwner": {
+                          "type": "boolean"
+                        },
+                        "canEdit": {
+                          "type": "boolean"
+                        },
+                        "favoritesCount": {
+                          "type": "number"
+                        },
+                        "viewsCount": {
+                          "type": "number"
+                        },
+                        "copiesCount": {
+                          "type": "number"
+                        },
+                        "publishedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "favorited": {
+                          "type": "boolean"
+                        },
+                        "review": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "none",
+                                "pending",
+                                "approved"
+                              ]
+                            },
+                            "visibility": {
+                              "type": "string",
+                              "enum": [
+                                "private",
+                                "public"
+                              ]
+                            },
+                            "contentHash": {
+                              "type": "string"
+                            },
+                            "reviewedHash": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reviewedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "note": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "blockedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "blockedReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "visibility",
+                            "contentHash",
+                            "reviewedHash",
+                            "reviewedAt",
+                            "note",
+                            "blockedAt",
+                            "blockedReason"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "slug",
+                        "shortCode",
+                        "type",
+                        "title",
+                        "promptZh",
+                        "promptEn",
+                        "negativePrompt",
+                        "langPrimary",
+                        "nsfwLevel",
+                        "media",
+                        "author",
+                        "source",
+                        "sourceUrl",
+                        "sourceSite",
+                        "credit",
+                        "featured",
+                        "isPublic",
+                        "isOwner",
+                        "canEdit",
+                        "favoritesCount",
+                        "viewsCount",
+                        "copiesCount",
+                        "publishedAt",
+                        "createdAt",
+                        "updatedAt",
+                        "favorited"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "prompt"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/prompts/{identifier}": {
+      "get": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Prompt detail by id, slug or short code",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "identifier",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Prompt detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "prompt": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "shortCode": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "promptZh": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "promptEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "langPrimary": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "nsfwLevel": {
+                          "type": "number"
+                        },
+                        "media": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "width": {
+                                "type": "number"
+                              },
+                              "height": {
+                                "type": "number"
+                              },
+                              "mime": {
+                                "type": "string"
+                              },
+                              "bytes": {
+                                "type": "number"
+                              },
+                              "blurhash": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "main",
+                                  "gallery"
+                                ]
+                              },
+                              "sort": {
+                                "type": "number"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "variants": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "width",
+                              "height",
+                              "mime",
+                              "bytes",
+                              "blurhash",
+                              "role",
+                              "sort",
+                              "url",
+                              "variants"
+                            ]
+                          }
+                        },
+                        "author": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "nickname": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "avatarMediaId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "username",
+                            "nickname",
+                            "avatarMediaId"
+                          ]
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceSite": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "credit": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "featured": {
+                          "type": "boolean"
+                        },
+                        "isPublic": {
+                          "type": "boolean"
+                        },
+                        "isOwner": {
+                          "type": "boolean"
+                        },
+                        "canEdit": {
+                          "type": "boolean"
+                        },
+                        "favoritesCount": {
+                          "type": "number"
+                        },
+                        "viewsCount": {
+                          "type": "number"
+                        },
+                        "copiesCount": {
+                          "type": "number"
+                        },
+                        "publishedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "favorited": {
+                          "type": "boolean"
+                        },
+                        "review": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "none",
+                                "pending",
+                                "approved"
+                              ]
+                            },
+                            "visibility": {
+                              "type": "string",
+                              "enum": [
+                                "private",
+                                "public"
+                              ]
+                            },
+                            "contentHash": {
+                              "type": "string"
+                            },
+                            "reviewedHash": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reviewedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "note": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "blockedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "blockedReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "visibility",
+                            "contentHash",
+                            "reviewedHash",
+                            "reviewedAt",
+                            "note",
+                            "blockedAt",
+                            "blockedReason"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "slug",
+                        "shortCode",
+                        "type",
+                        "title",
+                        "promptZh",
+                        "promptEn",
+                        "negativePrompt",
+                        "langPrimary",
+                        "nsfwLevel",
+                        "media",
+                        "author",
+                        "source",
+                        "sourceUrl",
+                        "sourceSite",
+                        "credit",
+                        "featured",
+                        "isPublic",
+                        "isOwner",
+                        "canEdit",
+                        "favoritesCount",
+                        "viewsCount",
+                        "copiesCount",
+                        "publishedAt",
+                        "createdAt",
+                        "updatedAt",
+                        "favorited"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "prompt"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/prompts/{id}": {
+      "patch": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Edit an owned prompt; public edits return to pending",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "promptZh": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "promptEn": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "negativePrompt": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "nsfwLevel": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2
+                  },
+                  "mediaIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "maxItems": 9
+                  },
+                  "meta": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  },
+                  "sourceUrl": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "sourceSite": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "credit": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "prompt": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "shortCode": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "promptZh": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "promptEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "langPrimary": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "nsfwLevel": {
+                          "type": "number"
+                        },
+                        "media": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "width": {
+                                "type": "number"
+                              },
+                              "height": {
+                                "type": "number"
+                              },
+                              "mime": {
+                                "type": "string"
+                              },
+                              "bytes": {
+                                "type": "number"
+                              },
+                              "blurhash": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "main",
+                                  "gallery"
+                                ]
+                              },
+                              "sort": {
+                                "type": "number"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "variants": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "width",
+                              "height",
+                              "mime",
+                              "bytes",
+                              "blurhash",
+                              "role",
+                              "sort",
+                              "url",
+                              "variants"
+                            ]
+                          }
+                        },
+                        "author": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "nickname": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "avatarMediaId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "username",
+                            "nickname",
+                            "avatarMediaId"
+                          ]
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceSite": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "credit": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "featured": {
+                          "type": "boolean"
+                        },
+                        "isPublic": {
+                          "type": "boolean"
+                        },
+                        "isOwner": {
+                          "type": "boolean"
+                        },
+                        "canEdit": {
+                          "type": "boolean"
+                        },
+                        "favoritesCount": {
+                          "type": "number"
+                        },
+                        "viewsCount": {
+                          "type": "number"
+                        },
+                        "copiesCount": {
+                          "type": "number"
+                        },
+                        "publishedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "favorited": {
+                          "type": "boolean"
+                        },
+                        "review": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "none",
+                                "pending",
+                                "approved"
+                              ]
+                            },
+                            "visibility": {
+                              "type": "string",
+                              "enum": [
+                                "private",
+                                "public"
+                              ]
+                            },
+                            "contentHash": {
+                              "type": "string"
+                            },
+                            "reviewedHash": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reviewedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "note": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "blockedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "blockedReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "visibility",
+                            "contentHash",
+                            "reviewedHash",
+                            "reviewedAt",
+                            "note",
+                            "blockedAt",
+                            "blockedReason"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "slug",
+                        "shortCode",
+                        "type",
+                        "title",
+                        "promptZh",
+                        "promptEn",
+                        "negativePrompt",
+                        "langPrimary",
+                        "nsfwLevel",
+                        "media",
+                        "author",
+                        "source",
+                        "sourceUrl",
+                        "sourceSite",
+                        "credit",
+                        "featured",
+                        "isPublic",
+                        "isOwner",
+                        "canEdit",
+                        "favoritesCount",
+                        "viewsCount",
+                        "copiesCount",
+                        "publishedAt",
+                        "createdAt",
+                        "updatedAt",
+                        "favorited"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "prompt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Soft-delete an owned prompt",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        }
+      }
+    },
+    "/api/v1/prompts/{id}/publish": {
+      "post": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Request publication (or instant republish when hash is unchanged)",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Publication requested or applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "prompt": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "shortCode": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "promptZh": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "promptEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "langPrimary": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "nsfwLevel": {
+                          "type": "number"
+                        },
+                        "media": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "width": {
+                                "type": "number"
+                              },
+                              "height": {
+                                "type": "number"
+                              },
+                              "mime": {
+                                "type": "string"
+                              },
+                              "bytes": {
+                                "type": "number"
+                              },
+                              "blurhash": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "main",
+                                  "gallery"
+                                ]
+                              },
+                              "sort": {
+                                "type": "number"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "variants": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "width",
+                              "height",
+                              "mime",
+                              "bytes",
+                              "blurhash",
+                              "role",
+                              "sort",
+                              "url",
+                              "variants"
+                            ]
+                          }
+                        },
+                        "author": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "nickname": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "avatarMediaId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "username",
+                            "nickname",
+                            "avatarMediaId"
+                          ]
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceSite": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "credit": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "featured": {
+                          "type": "boolean"
+                        },
+                        "isPublic": {
+                          "type": "boolean"
+                        },
+                        "isOwner": {
+                          "type": "boolean"
+                        },
+                        "canEdit": {
+                          "type": "boolean"
+                        },
+                        "favoritesCount": {
+                          "type": "number"
+                        },
+                        "viewsCount": {
+                          "type": "number"
+                        },
+                        "copiesCount": {
+                          "type": "number"
+                        },
+                        "publishedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "favorited": {
+                          "type": "boolean"
+                        },
+                        "review": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "none",
+                                "pending",
+                                "approved"
+                              ]
+                            },
+                            "visibility": {
+                              "type": "string",
+                              "enum": [
+                                "private",
+                                "public"
+                              ]
+                            },
+                            "contentHash": {
+                              "type": "string"
+                            },
+                            "reviewedHash": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reviewedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "note": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "blockedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "blockedReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "visibility",
+                            "contentHash",
+                            "reviewedHash",
+                            "reviewedAt",
+                            "note",
+                            "blockedAt",
+                            "blockedReason"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "slug",
+                        "shortCode",
+                        "type",
+                        "title",
+                        "promptZh",
+                        "promptEn",
+                        "negativePrompt",
+                        "langPrimary",
+                        "nsfwLevel",
+                        "media",
+                        "author",
+                        "source",
+                        "sourceUrl",
+                        "sourceSite",
+                        "credit",
+                        "featured",
+                        "isPublic",
+                        "isOwner",
+                        "canEdit",
+                        "favoritesCount",
+                        "viewsCount",
+                        "copiesCount",
+                        "publishedAt",
+                        "createdAt",
+                        "updatedAt",
+                        "favorited"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "prompt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/prompts/{id}/unpublish": {
+      "post": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Withdraw publication",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Unpublished",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "prompt": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "shortCode": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "promptZh": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "promptEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "langPrimary": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "nsfwLevel": {
+                          "type": "number"
+                        },
+                        "media": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "width": {
+                                "type": "number"
+                              },
+                              "height": {
+                                "type": "number"
+                              },
+                              "mime": {
+                                "type": "string"
+                              },
+                              "bytes": {
+                                "type": "number"
+                              },
+                              "blurhash": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "main",
+                                  "gallery"
+                                ]
+                              },
+                              "sort": {
+                                "type": "number"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "variants": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "width",
+                              "height",
+                              "mime",
+                              "bytes",
+                              "blurhash",
+                              "role",
+                              "sort",
+                              "url",
+                              "variants"
+                            ]
+                          }
+                        },
+                        "author": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            },
+                            "username": {
+                              "type": "string"
+                            },
+                            "nickname": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "avatarMediaId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "username",
+                            "nickname",
+                            "avatarMediaId"
+                          ]
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceSite": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "credit": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "featured": {
+                          "type": "boolean"
+                        },
+                        "isPublic": {
+                          "type": "boolean"
+                        },
+                        "isOwner": {
+                          "type": "boolean"
+                        },
+                        "canEdit": {
+                          "type": "boolean"
+                        },
+                        "favoritesCount": {
+                          "type": "number"
+                        },
+                        "viewsCount": {
+                          "type": "number"
+                        },
+                        "copiesCount": {
+                          "type": "number"
+                        },
+                        "publishedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "favorited": {
+                          "type": "boolean"
+                        },
+                        "review": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "none",
+                                "pending",
+                                "approved"
+                              ]
+                            },
+                            "visibility": {
+                              "type": "string",
+                              "enum": [
+                                "private",
+                                "public"
+                              ]
+                            },
+                            "contentHash": {
+                              "type": "string"
+                            },
+                            "reviewedHash": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reviewedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "note": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "blockedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "blockedReason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "visibility",
+                            "contentHash",
+                            "reviewedHash",
+                            "reviewedAt",
+                            "note",
+                            "blockedAt",
+                            "blockedReason"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "slug",
+                        "shortCode",
+                        "type",
+                        "title",
+                        "promptZh",
+                        "promptEn",
+                        "negativePrompt",
+                        "langPrimary",
+                        "nsfwLevel",
+                        "media",
+                        "author",
+                        "source",
+                        "sourceUrl",
+                        "sourceSite",
+                        "credit",
+                        "featured",
+                        "isPublic",
+                        "isOwner",
+                        "canEdit",
+                        "favoritesCount",
+                        "viewsCount",
+                        "copiesCount",
+                        "publishedAt",
+                        "createdAt",
+                        "updatedAt",
+                        "favorited"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "prompt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/prompts/{id}/favorite": {
+      "post": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Add to favorites",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "folderId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Favorited"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Remove from favorites",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          }
+        }
+      }
+    },
+    "/api/v1/prompts/{id}/report": {
+      "post": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Report a prompt",
+        "security": [
+          {},
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "copyright",
+                      "nsfw",
+                      "spam",
+                      "other"
+                    ]
+                  },
+                  "detail": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Report accepted"
+          }
+        }
+      }
+    },
+    "/api/v1/prompts/{id}/revisions": {
+      "get": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "List prompt revisions (owner or admin)",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revisions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "contentHash": {
+                            "type": "string"
+                          },
+                          "snapshot": {},
+                          "editorId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "contentHash",
+                          "editorId",
+                          "createdAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/prompts": {
+      "get": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "List own prompts (includes private and pending)",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "private",
+                "public",
+                "pending",
+                "approved"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video"
+              ]
+            },
+            "required": false,
+            "name": "type",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Prompt page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "shortCode": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "promptZh": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "promptEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "negativePrompt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "langPrimary": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "nsfwLevel": {
+                            "type": "number"
+                          },
+                          "media": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "width": {
+                                  "type": "number"
+                                },
+                                "height": {
+                                  "type": "number"
+                                },
+                                "mime": {
+                                  "type": "string"
+                                },
+                                "bytes": {
+                                  "type": "number"
+                                },
+                                "blurhash": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "role": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "gallery"
+                                  ]
+                                },
+                                "sort": {
+                                  "type": "number"
+                                },
+                                "url": {
+                                  "type": "string"
+                                },
+                                "variants": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "width",
+                                "height",
+                                "mime",
+                                "bytes",
+                                "blurhash",
+                                "role",
+                                "sort",
+                                "url",
+                                "variants"
+                              ]
+                            }
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "username": {
+                                "type": "string"
+                              },
+                              "nickname": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "avatarMediaId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "username",
+                              "nickname",
+                              "avatarMediaId"
+                            ]
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sourceSite": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "credit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "featured": {
+                            "type": "boolean"
+                          },
+                          "isPublic": {
+                            "type": "boolean"
+                          },
+                          "isOwner": {
+                            "type": "boolean"
+                          },
+                          "canEdit": {
+                            "type": "boolean"
+                          },
+                          "favoritesCount": {
+                            "type": "number"
+                          },
+                          "viewsCount": {
+                            "type": "number"
+                          },
+                          "copiesCount": {
+                            "type": "number"
+                          },
+                          "publishedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "favorited": {
+                            "type": "boolean"
+                          },
+                          "review": {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "none",
+                                  "pending",
+                                  "approved"
+                                ]
+                              },
+                              "visibility": {
+                                "type": "string",
+                                "enum": [
+                                  "private",
+                                  "public"
+                                ]
+                              },
+                              "contentHash": {
+                                "type": "string"
+                              },
+                              "reviewedHash": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reviewedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "blockedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "blockedReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "visibility",
+                              "contentHash",
+                              "reviewedHash",
+                              "reviewedAt",
+                              "note",
+                              "blockedAt",
+                              "blockedReason"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "shortCode",
+                          "type",
+                          "title",
+                          "promptZh",
+                          "promptEn",
+                          "negativePrompt",
+                          "langPrimary",
+                          "nsfwLevel",
+                          "media",
+                          "author",
+                          "source",
+                          "sourceUrl",
+                          "sourceSite",
+                          "credit",
+                          "featured",
+                          "isPublic",
+                          "isOwner",
+                          "canEdit",
+                          "favoritesCount",
+                          "viewsCount",
+                          "copiesCount",
+                          "publishedAt",
+                          "createdAt",
+                          "updatedAt",
+                          "favorited"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/favorites": {
+      "get": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "List favorites",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "folderId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Prompt page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "shortCode": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "promptZh": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "promptEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "negativePrompt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "langPrimary": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "nsfwLevel": {
+                            "type": "number"
+                          },
+                          "media": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "width": {
+                                  "type": "number"
+                                },
+                                "height": {
+                                  "type": "number"
+                                },
+                                "mime": {
+                                  "type": "string"
+                                },
+                                "bytes": {
+                                  "type": "number"
+                                },
+                                "blurhash": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "role": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "gallery"
+                                  ]
+                                },
+                                "sort": {
+                                  "type": "number"
+                                },
+                                "url": {
+                                  "type": "string"
+                                },
+                                "variants": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "width",
+                                "height",
+                                "mime",
+                                "bytes",
+                                "blurhash",
+                                "role",
+                                "sort",
+                                "url",
+                                "variants"
+                              ]
+                            }
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "username": {
+                                "type": "string"
+                              },
+                              "nickname": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "avatarMediaId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "username",
+                              "nickname",
+                              "avatarMediaId"
+                            ]
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sourceSite": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "credit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "featured": {
+                            "type": "boolean"
+                          },
+                          "isPublic": {
+                            "type": "boolean"
+                          },
+                          "isOwner": {
+                            "type": "boolean"
+                          },
+                          "canEdit": {
+                            "type": "boolean"
+                          },
+                          "favoritesCount": {
+                            "type": "number"
+                          },
+                          "viewsCount": {
+                            "type": "number"
+                          },
+                          "copiesCount": {
+                            "type": "number"
+                          },
+                          "publishedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "favorited": {
+                            "type": "boolean"
+                          },
+                          "review": {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "none",
+                                  "pending",
+                                  "approved"
+                                ]
+                              },
+                              "visibility": {
+                                "type": "string",
+                                "enum": [
+                                  "private",
+                                  "public"
+                                ]
+                              },
+                              "contentHash": {
+                                "type": "string"
+                              },
+                              "reviewedHash": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reviewedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "blockedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "blockedReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "visibility",
+                              "contentHash",
+                              "reviewedHash",
+                              "reviewedAt",
+                              "note",
+                              "blockedAt",
+                              "blockedReason"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "shortCode",
+                          "type",
+                          "title",
+                          "promptZh",
+                          "promptEn",
+                          "negativePrompt",
+                          "langPrimary",
+                          "nsfwLevel",
+                          "media",
+                          "author",
+                          "source",
+                          "sourceUrl",
+                          "sourceSite",
+                          "credit",
+                          "featured",
+                          "isPublic",
+                          "isOwner",
+                          "canEdit",
+                          "favoritesCount",
+                          "viewsCount",
+                          "copiesCount",
+                          "publishedAt",
+                          "createdAt",
+                          "updatedAt",
+                          "favorited"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/favorite-folders": {
+      "get": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "List favorite folders",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Folders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "sort": {
+                            "type": "number"
+                          },
+                          "count": {
+                            "type": "number"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "sort",
+                          "count",
+                          "createdAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Create a favorite folder",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50
+                  },
+                  "sort": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "folder": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "sort": {
+                          "type": "number"
+                        },
+                        "count": {
+                          "type": "number"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "sort",
+                        "count",
+                        "createdAt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "folder"
                   ]
                 }
               }

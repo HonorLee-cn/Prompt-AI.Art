@@ -65,3 +65,22 @@ export function extractToken(text: string, key: 'token'): string {
   if (!match?.[1]) throw new Error(`token not found in mail: ${text}`);
   return match[1];
 }
+
+export interface LoggedInUser {
+  agent: TestAgent;
+  csrf: string;
+  userId: string;
+}
+
+export async function loginUser(identifier: string, password: string): Promise<LoggedInUser> {
+  const agent = createAgent();
+  const response = await agent
+    .post('/api/v1/auth/login')
+    .send({ identifier, password })
+    .expect(200);
+
+  const csrf = cookieValue(response, 'pa_csrf');
+  if (!csrf) throw new Error('login did not set CSRF cookie');
+
+  return { agent, csrf, userId: response.body.user.id as string };
+}

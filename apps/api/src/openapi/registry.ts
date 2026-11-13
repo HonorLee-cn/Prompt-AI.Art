@@ -544,6 +544,393 @@ registry.registerPath({
   },
 });
 
+const promptAuthor = z.object({
+  id: z.string().uuid().nullable(),
+  username: z.string(),
+  nickname: z.string().nullable(),
+  avatarMediaId: z.string().uuid().nullable(),
+});
+
+const promptMedia = z.object({
+  id: z.string().uuid(),
+  width: z.number(),
+  height: z.number(),
+  mime: z.string(),
+  bytes: z.number(),
+  blurhash: z.string().nullable(),
+  role: z.enum(['main', 'gallery']),
+  sort: z.number(),
+  url: z.string(),
+  variants: z.record(z.string(), z.string()),
+});
+
+const promptReview = z.object({
+  status: z.enum(['none', 'pending', 'approved']),
+  visibility: z.enum(['private', 'public']),
+  contentHash: z.string(),
+  reviewedHash: z.string().nullable(),
+  reviewedAt: z.string().nullable(),
+  note: z.string().nullable(),
+  blockedAt: z.string().nullable(),
+  blockedReason: z.string().nullable(),
+});
+
+const prompt = z.object({
+  id: z.string().uuid(),
+  slug: z.string(),
+  shortCode: z.string(),
+  type: z.string(),
+  title: z.string().nullable(),
+  promptZh: z.string().nullable(),
+  promptEn: z.string().nullable(),
+  negativePrompt: z.string().nullable(),
+  langPrimary: z.string().nullable(),
+  nsfwLevel: z.number(),
+  media: z.array(promptMedia),
+  author: promptAuthor,
+  source: z.string(),
+  sourceUrl: z.string().nullable(),
+  sourceSite: z.string().nullable(),
+  credit: z.string().nullable(),
+  featured: z.boolean(),
+  isPublic: z.boolean(),
+  isOwner: z.boolean(),
+  canEdit: z.boolean(),
+  favoritesCount: z.number(),
+  viewsCount: z.number(),
+  copiesCount: z.number(),
+  publishedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  favorited: z.boolean(),
+  review: promptReview.optional(),
+});
+
+const promptPage = z.object({
+  data: z.array(prompt),
+  nextCursor: z.string().nullable(),
+});
+
+const promptResponse = z.object({ prompt });
+
+const createPromptRequest = z.object({
+  type: z.literal('image').optional(),
+  title: z.string().max(200).optional(),
+  promptZh: z.string().max(20_000).optional(),
+  promptEn: z.string().max(20_000).optional(),
+  negativePrompt: z.string().max(20_000).optional(),
+  nsfwLevel: z.number().int().min(0).max(2).optional(),
+  mediaIds: z.array(z.string().uuid()).max(9).optional(),
+  meta: z.record(z.unknown()).optional(),
+  source: z.enum(['web', 'extension', 'comfyui', 'api', 'import']).optional(),
+  sourceUrl: z.string().url().optional(),
+  sourceSite: z.string().max(100).optional(),
+  credit: z.string().max(200).optional(),
+});
+
+const updatePromptRequest = createPromptRequest.omit({ type: true, source: true });
+
+const folder = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  sort: z.number(),
+  count: z.number(),
+  createdAt: z.string(),
+});
+
+registry.register('Prompt', prompt);
+registry.register('PromptPage', promptPage);
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/prompts',
+  tags: ['prompts'],
+  summary: 'Public prompt feed (approved, hash-confirmed only)',
+  request: {
+    query: z.object({
+      cursor: z.string().optional(),
+      limit: z.coerce.number().int().min(1).max(60).optional(),
+      type: z.enum(['image', 'video']).optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Prompt page',
+      content: { 'application/json': { schema: promptPage } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/prompts/{identifier}',
+  tags: ['prompts'],
+  summary: 'Prompt detail by id, slug or short code',
+  request: { params: z.object({ identifier: z.string() }) },
+  responses: {
+    200: {
+      description: 'Prompt detail',
+      content: { 'application/json': { schema: promptResponse } },
+    },
+    404: {
+      description: 'Not found or not visible',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/prompts',
+  tags: ['prompts'],
+  summary: 'Create a private prompt (anonymous or authenticated)',
+  security: [{}, { cookieAuth: [] }, { bearerAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: { 'application/json': { schema: createPromptRequest } },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Created',
+      content: { 'application/json': { schema: promptResponse } },
+    },
+    409: {
+      description: 'Duplicate content',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+    422: {
+      description: 'Validation failed',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/v1/prompts/{id}',
+  tags: ['prompts'],
+  summary: 'Edit an owned prompt; public edits return to pending',
+  security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: {
+      required: true,
+      content: { 'application/json': { schema: updatePromptRequest } },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Updated',
+      content: { 'application/json': { schema: promptResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/v1/prompts/{id}',
+  tags: ['prompts'],
+  summary: 'Soft-delete an owned prompt',
+  security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: { 204: { description: 'Deleted' } },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/prompts/{id}/publish',
+  tags: ['prompts'],
+  summary: 'Request publication (or instant republish when hash is unchanged)',
+  security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: {
+      description: 'Publication requested or applied',
+      content: { 'application/json': { schema: promptResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/prompts/{id}/unpublish',
+  tags: ['prompts'],
+  summary: 'Withdraw publication',
+  security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: {
+      description: 'Unpublished',
+      content: { 'application/json': { schema: promptResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/prompts/{id}/favorite',
+  tags: ['prompts'],
+  summary: 'Add to favorites',
+  security: [{ cookieAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: {
+      required: false,
+      content: {
+        'application/json': {
+          schema: z.object({ folderId: z.string().uuid().nullable().optional() }),
+        },
+      },
+    },
+  },
+  responses: { 204: { description: 'Favorited' } },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/v1/prompts/{id}/favorite',
+  tags: ['prompts'],
+  summary: 'Remove from favorites',
+  security: [{ cookieAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: { 204: { description: 'Removed' } },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/prompts/{id}/report',
+  tags: ['prompts'],
+  summary: 'Report a prompt',
+  security: [{}, { cookieAuth: [] }, { bearerAuth: [] }],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.object({
+            reason: z.enum(['copyright', 'nsfw', 'spam', 'other']),
+            detail: z.string().max(1000).optional(),
+          }),
+        },
+      },
+    },
+  },
+  responses: { 202: { description: 'Report accepted' } },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/prompts/{id}/revisions',
+  tags: ['prompts'],
+  summary: 'List prompt revisions (owner or admin)',
+  security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: {
+      description: 'Revisions',
+      content: {
+        'application/json': {
+          schema: z.object({
+            data: z.array(
+              z.object({
+                id: z.string().uuid(),
+                contentHash: z.string(),
+                snapshot: z.unknown(),
+                editorId: z.string().uuid().nullable(),
+                createdAt: z.string(),
+              }),
+            ),
+          }),
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/me/prompts',
+  tags: ['prompts'],
+  summary: 'List own prompts (includes private and pending)',
+  security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+  request: {
+    query: z.object({
+      cursor: z.string().optional(),
+      limit: z.coerce.number().int().min(1).max(60).optional(),
+      status: z.enum(['private', 'public', 'pending', 'approved']).optional(),
+      type: z.enum(['image', 'video']).optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Prompt page',
+      content: { 'application/json': { schema: promptPage } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/me/favorites',
+  tags: ['prompts'],
+  summary: 'List favorites',
+  security: [{ cookieAuth: [] }],
+  request: {
+    query: z.object({
+      cursor: z.string().optional(),
+      limit: z.coerce.number().int().min(1).max(60).optional(),
+      folderId: z.string().uuid().optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Prompt page',
+      content: { 'application/json': { schema: promptPage } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/me/favorite-folders',
+  tags: ['prompts'],
+  summary: 'List favorite folders',
+  security: [{ cookieAuth: [] }],
+  responses: {
+    200: {
+      description: 'Folders',
+      content: { 'application/json': { schema: z.object({ data: z.array(folder) }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/me/favorite-folders',
+  tags: ['prompts'],
+  summary: 'Create a favorite folder',
+  security: [{ cookieAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.object({ name: z.string().min(1).max(50), sort: z.number().optional() }),
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Created',
+      content: { 'application/json': { schema: z.object({ folder }) } },
+    },
+  },
+});
+
 registry.registerPath({
   method: 'get',
   path: '/api/v1/admin/ping',
