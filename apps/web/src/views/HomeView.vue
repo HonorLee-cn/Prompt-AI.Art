@@ -309,7 +309,7 @@ watch(
     >
       <TechDotField />
       <div
-        class="absolute inset-0 bg-gradient-to-b from-white/[0.01] via-transparent to-transparent backdrop-blur-[1px]"
+        class="absolute inset-0 bg-gradient-to-b from-white/[0.01] via-transparent to-transparent backdrop-blur-[2px]"
         aria-hidden="true"
       />
     </div>
