@@ -103,19 +103,20 @@ async function logout(): Promise<void> {
 
             <button
               type="button"
+              role="switch"
+              :aria-checked="auth.user.nsfwPref"
               class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm text-neutral-300 transition hover:bg-white/5"
               @click="toggleNsfw"
             >
               <span>{{ t('nsfw.label') }}</span>
               <span
-                class="rounded-full px-2 py-0.5 text-[11px]"
-                :class="
-                  auth.user.nsfwPref
-                    ? 'bg-rose-500/20 text-rose-200'
-                    : 'bg-white/5 text-neutral-500'
-                "
+                class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition"
+                :class="auth.user.nsfwPref ? 'bg-rose-500/80' : 'bg-neutral-700'"
               >
-                {{ auth.user.nsfwPref ? t('nsfw.enabled') : t('nsfw.disabled') }}
+                <span
+                  class="absolute h-4 w-4 rounded-full bg-white shadow transition-transform"
+                  :class="auth.user.nsfwPref ? 'translate-x-4' : 'translate-x-0.5'"
+                />
               </span>
             </button>
 
