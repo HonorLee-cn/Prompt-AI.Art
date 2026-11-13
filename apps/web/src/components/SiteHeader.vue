@@ -94,6 +94,13 @@ async function logout(): Promise<void> {
           <div
             class="absolute right-0 mt-2 w-52 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 p-1.5 shadow-2xl backdrop-blur"
           >
+            <RouterLink
+              :to="localePath('/me/prompts')"
+              class="block rounded-xl px-3 py-2 text-sm text-neutral-300 transition hover:bg-white/5"
+            >
+              {{ t('nav.account') }}
+            </RouterLink>
+
             <button
               type="button"
               class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm text-neutral-300 transition hover:bg-white/5"
