@@ -153,12 +153,20 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer));
         <h1 class="text-2xl font-semibold text-neutral-100">{{ t('me.listTitle') }}</h1>
         <p class="mt-1 text-sm text-neutral-500">{{ t('me.listSubtitle') }}</p>
       </div>
-      <RouterLink
-        :to="localePath('/me/prompts/new')"
-        class="rounded-full bg-sky-500 px-4 py-2 text-sm font-medium text-neutral-950 hover:bg-sky-400"
-      >
-        + {{ t('me.newPrompt') }}
-      </RouterLink>
+      <div class="flex gap-2">
+        <RouterLink
+          :to="localePath('/me/reverse')"
+          class="rounded-full border border-white/10 px-4 py-2 text-sm text-neutral-300 hover:text-white"
+        >
+          {{ t('me.reverse') }}
+        </RouterLink>
+        <RouterLink
+          :to="localePath('/me/prompts/new')"
+          class="rounded-full bg-sky-500 px-4 py-2 text-sm font-medium text-neutral-950 hover:bg-sky-400"
+        >
+          + {{ t('me.newPrompt') }}
+        </RouterLink>
+      </div>
     </header>
 
     <div class="mt-6 flex flex-col gap-3">

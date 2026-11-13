@@ -12,6 +12,7 @@ import { requireAdminSession } from '../middleware/auth';
 import { requireCsrf } from '../middleware/csrf';
 import { revokeAllSessions } from '../auth/service';
 import { getPublicSiteSettings, updateSiteSettings, type SiteSettings } from './settings';
+import { testAiConnection } from '../ai/provider';
 
 const usersQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
@@ -166,6 +167,11 @@ adminUsersRouter.delete('/:id', requireAdminSession, requireCsrf, async (req, re
   logger.info({ actorId: actor.user.id, userId: id }, 'admin deleted user');
 
   res.status(204).end();
+});
+
+adminSettingsRouter.post('/ai/test', requireAdminSession, requireCsrf, async (_req, res) => {
+  const result = await testAiConnection();
+  res.json({ ok: true, ...result });
 });
 
 adminSettingsRouter.get('/', requireAdminSession, async (_req, res) => {

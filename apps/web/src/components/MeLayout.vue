@@ -13,6 +13,7 @@ const ready = ref(false);
 
 const links = computed(() => [
   { path: '/me/prompts', label: t('me.prompts') },
+  { path: '/me/reverse', label: t('me.reverse') },
   { path: '/me/favorites', label: t('me.favorites') },
   { path: '/me/settings', label: t('me.settings') },
   { path: '/me/api-keys', label: t('me.apiKeys') },

@@ -980,6 +980,109 @@ const adminSettings = z.object({
   systemPrompt: z.string().nullable(),
 });
 
+const aiJob = z.object({
+  id: z.string().uuid(),
+  status: z.enum(['queued', 'running', 'succeeded', 'failed']),
+  result: z.unknown().nullable(),
+  errorCode: z.string().nullable(),
+  errorMessage: z.string().nullable(),
+  cached: z.boolean(),
+  attempts: z.number(),
+  media: mediaSchema.nullable(),
+  createdAt: z.string(),
+  startedAt: z.string().nullable(),
+  finishedAt: z.string().nullable(),
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/ai/reverse',
+  tags: ['ai'],
+  summary: 'Queue reverse-prompt analysis for an uploaded image',
+  security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        'multipart/form-data': {
+          schema: z.object({
+            file: z.string().openapi({ type: 'string', format: 'binary' }),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    202: {
+      description: 'Queued job',
+      content: { 'application/json': { schema: z.object({ job: aiJob }) } },
+    },
+    429: {
+      description: 'Daily quota exceeded',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+    503: {
+      description: 'AI not configured',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/ai/reverse/url',
+  tags: ['ai'],
+  summary: 'Queue reverse-prompt analysis for an image URL',
+  security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': { schema: z.object({ url: z.string().url() }) },
+      },
+    },
+  },
+  responses: {
+    202: {
+      description: 'Queued job',
+      content: { 'application/json': { schema: z.object({ job: aiJob }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/ai/jobs/{id}',
+  tags: ['ai'],
+  summary: 'Poll an AI reverse job',
+  security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: {
+      description: 'Job status',
+      content: { 'application/json': { schema: z.object({ job: aiJob }) } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/admin/settings/ai/test',
+  tags: ['admin'],
+  summary: 'Test configured AI provider connectivity',
+  security: [{ cookieAuth: [] }],
+  responses: {
+    200: {
+      description: 'Connection result',
+      content: {
+        'application/json': {
+          schema: z.object({ ok: z.boolean(), model: z.string(), latencyMs: z.number() }),
+        },
+      },
+    },
+  },
+});
+
 registry.registerPath({
   method: 'get',
   path: '/api/v1/admin/queue',

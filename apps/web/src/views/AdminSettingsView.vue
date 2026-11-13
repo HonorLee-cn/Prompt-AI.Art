@@ -10,6 +10,8 @@ const message = ref('');
 const masked = ref<string | null>(null);
 const aiApiKey = ref('');
 const clearAiApiKey = ref(false);
+const testing = ref(false);
+const testMessage = ref('');
 
 const form = reactive({
   siteName: 'Prompt-AI.ART',
@@ -43,6 +45,19 @@ async function load(): Promise<void> {
     apply(response.settings);
   } finally {
     loading.value = false;
+  }
+}
+
+async function testProvider(): Promise<void> {
+  testing.value = true;
+  testMessage.value = '';
+  try {
+    const result = await adminApi.testAi();
+    testMessage.value = `连通成功 · ${result.model} · ${result.latencyMs}ms`;
+  } catch {
+    testMessage.value = '连通失败，请检查 Base URL、模型与 Key';
+  } finally {
+    testing.value = false;
   }
 }
 
@@ -159,6 +174,17 @@ onMounted(() => void load());
             <input v-model="clearAiApiKey" type="checkbox" class="accent-rose-400" />
             清除已保存密钥
           </label>
+          <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
+            <button
+              type="button"
+              class="rounded-xl border border-white/10 px-4 py-2 text-xs text-neutral-300 hover:text-white disabled:opacity-50"
+              :disabled="testing"
+              @click="testProvider"
+            >
+              {{ testing ? '测试中…' : '测试连通' }}
+            </button>
+            <span v-if="testMessage" class="text-xs text-neutral-400">{{ testMessage }}</span>
+          </div>
           <label class="space-y-1.5 text-xs text-neutral-500 sm:col-span-2">
             系统提示词
             <textarea

@@ -52,6 +52,11 @@ const defs: RouteDef[] = [
     props: (route) => ({ promptId: route.params.id }),
   },
   {
+    path: '/me/reverse',
+    name: 'me-reverse',
+    component: () => import('../views/ReverseView.vue'),
+  },
+  {
     path: '/me/favorites',
     name: 'me-favorites',
     component: () => import('../views/MeFavoritesView.vue'),

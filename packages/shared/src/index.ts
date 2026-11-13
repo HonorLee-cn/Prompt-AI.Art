@@ -37,6 +37,11 @@ export const ERROR_CODES = {
   INTERNAL_ERROR: { status: 500, message: 'Something went wrong.' },
   TRANSLATION_UNAVAILABLE: { status: 503, message: 'Translation is not configured.' },
   TRANSLATION_FAILED: { status: 502, message: 'Translation failed.' },
+  AI_NOT_CONFIGURED: { status: 503, message: 'AI provider is not configured.' },
+  AI_QUOTA_EXCEEDED: { status: 429, message: 'Daily AI quota exceeded.' },
+  AI_PROVIDER_ERROR: { status: 502, message: 'AI provider request failed.' },
+  AI_TIMEOUT: { status: 504, message: 'AI provider timed out.' },
+  AI_INVALID_RESPONSE: { status: 502, message: 'AI returned an invalid response.' },
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_CODES;

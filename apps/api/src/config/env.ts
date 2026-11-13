@@ -28,6 +28,9 @@ const envSchema = z
     SMTP_SECURE: boolFromEnv.default('false'),
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
+    AI_DAILY_LIMIT: z.coerce.number().int().min(1).max(1000).default(20),
+    AI_TIMEOUT_MS: z.coerce.number().int().min(5000).max(180000).default(60000),
+    AI_PROMPT_VERSION: z.string().default('v1'),
     TRANSLATE_BASE_URL: z.string().url().optional(),
     TRANSLATE_API_KEY: z.string().min(1).optional(),
     TRANSLATE_MODEL: z.string().default('gpt-4o-mini'),
@@ -104,6 +107,11 @@ export const config = {
   seedAdmin: {
     email: raw.SEED_ADMIN_EMAIL,
     password: raw.SEED_ADMIN_PASSWORD,
+  },
+  ai: {
+    dailyLimit: raw.AI_DAILY_LIMIT,
+    timeoutMs: raw.AI_TIMEOUT_MS,
+    promptVersion: raw.AI_PROMPT_VERSION,
   },
   translate: {
     enabled: Boolean(raw.TRANSLATE_BASE_URL),

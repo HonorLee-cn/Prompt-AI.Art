@@ -23,6 +23,7 @@ const document = generator.generateDocument({
     { name: 'prompts', description: 'Prompt collection, review state, favorites and reports' },
     { name: 'tags', description: 'Tags, autocomplete and search suggestions' },
     { name: 'admin', description: 'Single-admin moderation, users and site settings' },
+    { name: 'ai', description: 'Reverse-prompt jobs and provider status' },
     { name: 'admin', description: 'Admin-only endpoints' },
   ],
 });

@@ -3,9 +3,11 @@ import { config } from './config/env';
 import { closeDb } from './db/client';
 import { ensureDirs } from './lib/fs';
 import { logger } from './lib/logger';
+import { recoverAiJobs } from './ai/service';
 import { cleanupExpiredMedia } from './media/service';
 
 await ensureDirs([config.uploadDir, config.mailDir]);
+if (!config.isTest) await recoverAiJobs();
 
 const app = createApp();
 const server = app.listen(config.PORT, () => {

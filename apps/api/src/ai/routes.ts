@@ -1,0 +1,90 @@
+import { Router } from 'express';
+import multer from 'multer';
+import { z } from 'zod';
+import { UPLOAD_LIMITS } from '@promptai/shared';
+import { AppError } from '../errors';
+import { requireUuidParam } from '../lib/params';
+import { validate } from '../lib/validate';
+import { requireAuth } from '../middleware/auth';
+import { requireCsrf } from '../middleware/csrf';
+import { rateLimit } from '../middleware/rate-limit';
+import { createMediaFromBuffer, createMediaFromUrl } from '../media/service';
+import { createReverseJob, getOwnedJob } from './service';
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: UPLOAD_LIMITS.imageMaxBytes, files: 1 },
+});
+
+const urlSchema = z.object({
+  url: z.string().trim().url('Invalid URL.').max(2048),
+});
+
+export const aiRouter = Router();
+
+const reverseLimit = rateLimit({
+  points: 10,
+  duration: 60 * 60,
+  keyPrefix: 'ai-reverse',
+  key: (req) => req.auth?.user.id ?? req.ip ?? 'unknown',
+});
+
+aiRouter.post(
+  '/reverse',
+  requireAuth,
+  requireCsrf,
+  reverseLimit,
+  upload.single('file'),
+  async (req, res) => {
+    const auth = req.auth;
+    if (!auth) throw new AppError('AUTH_REQUIRED');
+    if (!req.file) throw new AppError('VALIDATION_FAILED', 'File is required.', { field: 'file' });
+
+    const created = await createMediaFromBuffer({
+      buffer: req.file.buffer,
+      ownerId: auth.user.id,
+    });
+
+    const job = await createReverseJob({
+      userId: auth.user.id,
+      mediaId: created.media.id,
+      imageSha256: created.media.sha256,
+      sourceType: 'upload',
+    });
+
+    res.status(202).json({ job });
+  },
+);
+
+aiRouter.post(
+  '/reverse/url',
+  requireAuth,
+  requireCsrf,
+  reverseLimit,
+  validate(urlSchema),
+  async (req, res) => {
+    const auth = req.auth;
+    if (!auth) throw new AppError('AUTH_REQUIRED');
+
+    const { url } = req.body as { url: string };
+    const created = await createMediaFromUrl({ url, ownerId: auth.user.id });
+
+    const job = await createReverseJob({
+      userId: auth.user.id,
+      mediaId: created.media.id,
+      imageSha256: created.media.sha256,
+      sourceType: 'url',
+      sourceUrl: url,
+    });
+
+    res.status(202).json({ job });
+  },
+);
+
+aiRouter.get('/jobs/:id', requireAuth, async (req, res) => {
+  const auth = req.auth;
+  if (!auth) throw new AppError('AUTH_REQUIRED');
+
+  const id = requireUuidParam(req.params.id);
+  res.json({ job: await getOwnedJob(auth.user.id, id) });
+});

@@ -31,6 +31,7 @@ const saving = ref(false);
 const translating = ref(false);
 const error = ref('');
 const draftRestored = ref(false);
+const reverseApplied = ref(false);
 const draftSaved = ref(false);
 const ready = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -111,6 +112,27 @@ function restoreDraft(): boolean {
   }
 }
 
+function applyReverseDraft(): boolean {
+  const raw = sessionStorage.getItem('promptai.reverseDraft');
+  if (!raw) return false;
+
+  try {
+    const draft = JSON.parse(raw) as {
+      form?: Partial<typeof form>;
+      media?: EditorMedia;
+    };
+    if (draft.form) Object.assign(form, draft.form);
+    if (draft.media) media.value = [draft.media];
+    sessionStorage.removeItem('promptai.reverseDraft');
+    reverseApplied.value = true;
+    skipDraft = true;
+    return true;
+  } catch {
+    sessionStorage.removeItem('promptai.reverseDraft');
+    return false;
+  }
+}
+
 function discardDraft(): void {
   localStorage.removeItem(draftKey.value);
   draftRestored.value = false;
@@ -128,7 +150,8 @@ async function load(): Promise<void> {
       if (!response.prompt.canEdit) throw new Error('forbidden');
       hydrate(response.prompt);
     }
-    restoreDraft();
+    if (!props.promptId) applyReverseDraft();
+    if (!reverseApplied.value) restoreDraft();
     skipDraft = true;
   } catch {
     error.value = t('auth.genericError');
@@ -318,6 +341,9 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
         >
           {{ t('me.discardDraft') }}
         </button>
+        <span v-else-if="reverseApplied" class="rounded-full bg-sky-500/10 px-3 py-1 text-sky-200">
+          {{ t('reverse.reverseApplied') }}
+        </span>
         <span v-else-if="draftSaved">{{ t('me.saved') }}</span>
       </div>
 

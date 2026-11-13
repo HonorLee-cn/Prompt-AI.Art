@@ -1,5 +1,6 @@
 import type {
   AdminReport,
+  AiJob,
   AdminSettings,
   AdminStats,
   AdminUser,
@@ -361,6 +362,52 @@ export const api = {
   },
 };
 
+function aiUpload(file: File) {
+  const headers = new Headers();
+  const csrf = readCookie('pa_csrf');
+  if (csrf) headers.set('x-csrf-token', csrf);
+
+  const form = new FormData();
+  form.append('file', file);
+
+  return fetch(`${BASE}/ai/reverse`, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: form,
+  }).then(async (response) => {
+    if (!response.ok) {
+      const payload = (await response.json().catch(() => null)) as {
+        error?: { code?: string; message?: string; details?: unknown };
+      } | null;
+      throw new ApiError(
+        payload?.error?.code ?? 'INTERNAL_ERROR',
+        payload?.error?.message ?? response.statusText,
+        response.status,
+        payload?.error?.details,
+      );
+    }
+    return (await response.json()) as { job: AiJob };
+  });
+}
+
+export const aiApi = {
+  reverseUpload(file: File) {
+    return aiUpload(file);
+  },
+
+  reverseUrl(url: string) {
+    return request<{ job: AiJob }>('/ai/reverse/url', {
+      method: 'POST',
+      body: { url },
+    });
+  },
+
+  getJob(id: string) {
+    return request<{ job: AiJob }>(`/ai/jobs/${id}`);
+  },
+};
+
 export const adminApi = {
   stats() {
     return request<AdminStats>('/admin/stats');
@@ -475,6 +522,12 @@ export const adminApi = {
 
   settings() {
     return request<{ settings: AdminSettings }>('/admin/settings');
+  },
+
+  testAi() {
+    return request<{ ok: boolean; model: string; latencyMs: number }>('/admin/settings/ai/test', {
+      method: 'POST',
+    });
   },
 
   updateSettings(input: Record<string, unknown>) {

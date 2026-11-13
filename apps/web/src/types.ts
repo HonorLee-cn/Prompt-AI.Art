@@ -203,3 +203,26 @@ export interface AdminSettings {
   aiApiKeyMasked: string | null;
   systemPrompt: string | null;
 }
+
+export interface ReverseResult {
+  title: string;
+  promptZh: string;
+  promptEn: string;
+  negativePrompt: string;
+  nsfwLevel: number;
+  tags: string[];
+}
+
+export interface AiJob {
+  id: string;
+  status: 'queued' | 'running' | 'succeeded' | 'failed';
+  result: ReverseResult | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  cached: boolean;
+  attempts: number;
+  media: MediaUpload | null;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}

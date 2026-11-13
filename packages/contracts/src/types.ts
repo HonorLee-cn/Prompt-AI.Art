@@ -2480,6 +2480,322 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue reverse-prompt analysis for an uploaded image */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Queued job */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            job: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "queued" | "running" | "succeeded" | "failed";
+                                result?: unknown;
+                                errorCode: string | null;
+                                errorMessage: string | null;
+                                cached: boolean;
+                                attempts: number;
+                                media: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    width: number;
+                                    height: number;
+                                    mime: string;
+                                    bytes: number;
+                                    blurhash: string | null;
+                                    /** @enum {string} */
+                                    status: "temp" | "active" | "deleted";
+                                    expiresAt: string | null;
+                                    createdAt: string;
+                                    url: string;
+                                    variants: {
+                                        s: string;
+                                        m: string;
+                                        l: string;
+                                    };
+                                    variantSizes: {
+                                        name: string;
+                                        width: number;
+                                        height: number;
+                                        bytes: number;
+                                    }[];
+                                } | null;
+                                createdAt: string;
+                                startedAt: string | null;
+                                finishedAt: string | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Daily quota exceeded */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description AI not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/reverse/url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue reverse-prompt analysis for an image URL */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uri */
+                        url: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Queued job */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            job: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "queued" | "running" | "succeeded" | "failed";
+                                result?: unknown;
+                                errorCode: string | null;
+                                errorMessage: string | null;
+                                cached: boolean;
+                                attempts: number;
+                                media: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    width: number;
+                                    height: number;
+                                    mime: string;
+                                    bytes: number;
+                                    blurhash: string | null;
+                                    /** @enum {string} */
+                                    status: "temp" | "active" | "deleted";
+                                    expiresAt: string | null;
+                                    createdAt: string;
+                                    url: string;
+                                    variants: {
+                                        s: string;
+                                        m: string;
+                                        l: string;
+                                    };
+                                    variantSizes: {
+                                        name: string;
+                                        width: number;
+                                        height: number;
+                                        bytes: number;
+                                    }[];
+                                } | null;
+                                createdAt: string;
+                                startedAt: string | null;
+                                finishedAt: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Poll an AI reverse job */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Job status */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            job: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "queued" | "running" | "succeeded" | "failed";
+                                result?: unknown;
+                                errorCode: string | null;
+                                errorMessage: string | null;
+                                cached: boolean;
+                                attempts: number;
+                                media: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    width: number;
+                                    height: number;
+                                    mime: string;
+                                    bytes: number;
+                                    blurhash: string | null;
+                                    /** @enum {string} */
+                                    status: "temp" | "active" | "deleted";
+                                    expiresAt: string | null;
+                                    createdAt: string;
+                                    url: string;
+                                    variants: {
+                                        s: string;
+                                        m: string;
+                                        l: string;
+                                    };
+                                    variantSizes: {
+                                        name: string;
+                                        width: number;
+                                        height: number;
+                                        bytes: number;
+                                    }[];
+                                } | null;
+                                createdAt: string;
+                                startedAt: string | null;
+                                finishedAt: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/ai/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test configured AI provider connectivity */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Connection result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                            model: string;
+                            latencyMs: number;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/queue": {
         parameters: {
             query?: never;

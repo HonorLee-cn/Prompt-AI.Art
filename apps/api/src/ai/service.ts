@@ -1,0 +1,242 @@
+import { readFile } from 'node:fs/promises';
+import sharp from 'sharp';
+import { and, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
+import { db } from '../db/client';
+import { aiJobs, media } from '../db/schema';
+import { config } from '../config/env';
+import { AppError } from '../errors';
+import { logger } from '../lib/logger';
+import { absolutePath } from '../media/paths';
+import { getMediaWithVariants, serializeMedia } from '../media/service';
+import { getAiConfig, chatCompletion, type ChatMessage } from './provider';
+import { parseJsonObject, reverseResultSchema, SYSTEM_PROMPT, type ReverseResult } from './prompt';
+
+type AiJobRow = typeof aiJobs.$inferSelect;
+
+export async function serializeJob(job: AiJobRow): Promise<Record<string, unknown>> {
+  let mediaPayload: Record<string, unknown> | null = null;
+
+  if (job.mediaId) {
+    try {
+      const result = await getMediaWithVariants(job.mediaId);
+      mediaPayload = serializeMedia(result.media, result.variants);
+    } catch {
+      mediaPayload = null;
+    }
+  }
+
+  return {
+    id: job.id,
+    status: job.status,
+    result: job.result,
+    errorCode: job.errorCode,
+    errorMessage: job.errorMessage,
+    cached: job.cached,
+    attempts: job.attempts,
+    media: mediaPayload,
+    createdAt: job.createdAt,
+    startedAt: job.startedAt,
+    finishedAt: job.finishedAt,
+  };
+}
+
+async function prepareImage(imageMediaId: string): Promise<string> {
+  const [row] = await db.select().from(media).where(eq(media.id, imageMediaId)).limit(1);
+
+  if (!row || row.status === 'deleted') throw new AppError('MEDIA_INVALID');
+  if (row.kind !== 'image') throw new AppError('MEDIA_INVALID', 'Only images can be reversed.');
+
+  const buffer = await readFile(absolutePath(row.storageKey));
+  const processed = await sharp(buffer)
+    .rotate()
+    .resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 82 })
+    .toBuffer();
+
+  return `data:image/jpeg;base64,${processed.toString('base64')}`;
+}
+
+async function reverseImage(imageDataUrl: string): Promise<ReverseResult> {
+  const ai = await getAiConfig();
+  if (!ai.enabled) throw new AppError('AI_NOT_CONFIGURED');
+
+  const messages: ChatMessage[] = [
+    { role: 'system', content: ai.systemPrompt || SYSTEM_PROMPT },
+    {
+      role: 'user',
+      content: [
+        { type: 'text', text: 'Reverse-engineer this image into a generation prompt.' },
+        { type: 'image_url', image_url: { url: imageDataUrl } },
+      ],
+    },
+  ];
+
+  let lastError = '';
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const content = await chatCompletion(ai, messages, { maxTokens: 2000, json: true });
+
+    try {
+      const parsed = parseJsonObject(content);
+      return reverseResultSchema.parse(parsed);
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : 'Invalid JSON';
+      messages.push(
+        { role: 'assistant', content },
+        {
+          role: 'user',
+          content:
+            `Your previous response was invalid: ${lastError}. ` +
+            'Return ONLY a valid JSON object matching the required schema, no markdown.',
+        },
+      );
+    }
+  }
+
+  throw new AppError('AI_INVALID_RESPONSE', lastError);
+}
+
+export async function runAiJob(jobId: string): Promise<void> {
+  const [job] = await db.select().from(aiJobs).where(eq(aiJobs.id, jobId)).limit(1);
+  if (!job || job.status !== 'queued') return;
+
+  await db
+    .update(aiJobs)
+    .set({
+      status: 'running',
+      startedAt: new Date(),
+      attempts: sql`${aiJobs.attempts} + 1`,
+    })
+    .where(and(eq(aiJobs.id, jobId), eq(aiJobs.status, 'queued')));
+
+  try {
+    if (!job.mediaId) throw new AppError('MEDIA_INVALID');
+
+    const image = await prepareImage(job.mediaId);
+    const result = await reverseImage(image);
+
+    await db
+      .update(aiJobs)
+      .set({
+        status: 'succeeded',
+        result,
+        errorCode: null,
+        errorMessage: null,
+        finishedAt: new Date(),
+      })
+      .where(eq(aiJobs.id, jobId));
+  } catch (error) {
+    const code = error instanceof AppError ? error.code : 'AI_PROVIDER_ERROR';
+    const message = error instanceof Error ? error.message : 'AI provider request failed.';
+
+    await db
+      .update(aiJobs)
+      .set({
+        status: 'failed',
+        errorCode: code,
+        errorMessage: message,
+        finishedAt: new Date(),
+      })
+      .where(eq(aiJobs.id, jobId));
+
+    logger.warn({ err: error, jobId, userId: job.userId }, 'AI reverse job failed');
+  }
+}
+
+export async function createReverseJob(input: {
+  userId: string;
+  mediaId: string;
+  imageSha256: string;
+  sourceType: 'upload' | 'url';
+  sourceUrl?: string | null;
+}): Promise<Record<string, unknown>> {
+  const ai = await getAiConfig();
+  if (!ai.enabled || !ai.model) throw new AppError('AI_NOT_CONFIGURED');
+
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const [usage] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(aiJobs)
+    .where(and(eq(aiJobs.userId, input.userId), gte(aiJobs.createdAt, startOfDay)));
+
+  if ((usage?.count ?? 0) >= config.ai.dailyLimit) {
+    throw new AppError('AI_QUOTA_EXCEEDED');
+  }
+
+  const [cached] = await db
+    .select()
+    .from(aiJobs)
+    .where(
+      and(
+        eq(aiJobs.imageSha256, input.imageSha256),
+        eq(aiJobs.model, ai.model),
+        eq(aiJobs.promptVersion, config.ai.promptVersion),
+        eq(aiJobs.status, 'succeeded'),
+        isNotNull(aiJobs.result),
+      ),
+    )
+    .orderBy(desc(aiJobs.createdAt))
+    .limit(1);
+
+  const [job] = await db
+    .insert(aiJobs)
+    .values({
+      userId: input.userId,
+      mediaId: input.mediaId,
+      sourceType: input.sourceType,
+      sourceUrl: input.sourceUrl ?? null,
+      imageSha256: input.imageSha256,
+      model: ai.model,
+      promptVersion: config.ai.promptVersion,
+      status: cached?.result ? 'succeeded' : 'queued',
+      cached: Boolean(cached?.result),
+      result: cached?.result ?? null,
+      finishedAt: cached?.result ? new Date() : null,
+    })
+    .returning();
+
+  if (!job) throw new AppError('INTERNAL_ERROR');
+
+  if (!job.cached) {
+    setTimeout(() => void runAiJob(job.id), 0);
+  }
+
+  return serializeJob(job);
+}
+
+export async function getOwnedJob(userId: string, jobId: string): Promise<Record<string, unknown>> {
+  const [job] = await db
+    .select()
+    .from(aiJobs)
+    .where(and(eq(aiJobs.id, jobId), eq(aiJobs.userId, userId)))
+    .limit(1);
+
+  if (!job) throw new AppError('NOT_FOUND', 'AI job not found.');
+  return serializeJob(job);
+}
+
+export async function recoverAiJobs(): Promise<void> {
+  await db
+    .update(aiJobs)
+    .set({
+      status: 'failed',
+      errorCode: 'AI_TIMEOUT',
+      errorMessage: 'Job was interrupted by a server restart.',
+      finishedAt: new Date(),
+    })
+    .where(eq(aiJobs.status, 'queued'));
+
+  await db
+    .update(aiJobs)
+    .set({
+      status: 'failed',
+      errorCode: 'AI_TIMEOUT',
+      errorMessage: 'Job was interrupted by a server restart.',
+      finishedAt: new Date(),
+    })
+    .where(
+      and(eq(aiJobs.status, 'running'), sql`${aiJobs.startedAt} < now() - interval '5 minutes'`),
+    );
+}

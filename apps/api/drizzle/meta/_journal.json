@@ -43,6 +43,13 @@
       "when": 1794584163130,
       "tag": "0005_parched_talon",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794585103687,
+      "tag": "0006_illegal_tomorrow_man",
+      "breakpoints": true
     }
   ]
 }
