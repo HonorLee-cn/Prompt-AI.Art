@@ -10,9 +10,14 @@ await ensureDirs([config.uploadDir, config.mailDir]);
 if (!config.isTest) await recoverAiJobs();
 
 const app = createApp();
-const server = app.listen(config.PORT, () => {
+const server = app.listen(config.PORT, config.HOST, () => {
   logger.info(
-    { port: config.PORT, env: config.NODE_ENV, uploadDir: config.uploadDir },
+    {
+      host: config.HOST,
+      port: config.PORT,
+      env: config.NODE_ENV,
+      uploadDir: config.uploadDir,
+    },
     'api started',
   );
 });
