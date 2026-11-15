@@ -101,6 +101,12 @@ adminMediaRouter.post(
 );
 
 adminMediaRouter.post('/retry/:id', requireAdminSession, requireCsrf, async (req, res) => {
+  const settings = await getSiteSettings();
+  if (settings.storageMode === 'local') {
+    throw new AppError('VALIDATION_FAILED', 'Storage mode is local; switch to hybrid or cloud first.');
+  }
+  if (!r2ConfigFromSettings(settings)) throw new AppError('STORAGE_NOT_CONFIGURED');
+
   const [record] = await db
     .select({ id: media.id, remoteState: media.remoteState })
     .from(media)

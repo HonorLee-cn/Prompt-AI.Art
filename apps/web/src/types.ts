@@ -8,6 +8,8 @@ export interface Tag {
   usageCount: number;
 }
 
+export type MediaRemoteState = 'none' | 'pending' | 'uploading' | 'ready' | 'failed';
+
 export interface PromptMedia {
   id: string;
   width: number;
@@ -19,6 +21,9 @@ export interface PromptMedia {
   sort: number;
   url: string;
   variants: Record<string, string>;
+  remoteState?: MediaRemoteState;
+  remoteProvider?: string | null;
+  remoteError?: string | null;
 }
 
 export interface PromptAuthor {
@@ -117,6 +122,8 @@ export interface MediaUpload {
   status: string;
   url: string;
   variants: Record<string, string>;
+  remoteState?: MediaRemoteState;
+  remoteError?: string | null;
 }
 
 export interface FavoriteFolder {

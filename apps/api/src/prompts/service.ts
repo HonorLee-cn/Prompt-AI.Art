@@ -362,6 +362,7 @@ async function detailForRow(
 
   return serializePrompt(row, mediaMap.get(row.id) ?? [], owner, viewer, {
     includeReview: Boolean(actor && (isAdmin || actor.id === row.ownerId)),
+    includeStorage: isAdmin,
     favorited: favoriteSet.has(row.id),
     tags: tagMap.get(row.id) ?? [],
   });

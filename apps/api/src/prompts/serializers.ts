@@ -74,7 +74,7 @@ export function authorOf(
   };
 }
 
-function serializeMediaItem(item: PromptMediaItem, publicView: boolean) {
+function serializeMediaItem(item: PromptMediaItem, publicView: boolean, includeStorage = false) {
   const privateView = !publicView;
   return {
     id: item.media.id,
@@ -91,6 +91,13 @@ function serializeMediaItem(item: PromptMediaItem, publicView: boolean) {
       m: deliveryUrl(item.media, item.variants, 'm', privateView) ?? '',
       l: deliveryUrl(item.media, item.variants, 'l', privateView) ?? '',
     },
+    ...(includeStorage
+      ? {
+          remoteState: item.media.remoteState,
+          remoteProvider: item.media.remoteProvider,
+          remoteError: item.media.remoteError,
+        }
+      : {}),
   };
 }
 
@@ -99,7 +106,12 @@ export function serializePrompt(
   mediaItems: PromptMediaItem[],
   owner: Parameters<typeof authorOf>[0],
   viewer: ViewerContext | null,
-  options: { includeReview?: boolean; favorited?: boolean; tags?: TagRecord[] } = {},
+  options: {
+    includeReview?: boolean;
+    includeStorage?: boolean;
+    favorited?: boolean;
+    tags?: TagRecord[];
+  } = {},
 ): Record<string, unknown> {
   const publicView = isPubliclyVisible(row);
   const isOwner = Boolean(viewer && viewer.id === row.ownerId);
@@ -118,7 +130,9 @@ export function serializePrompt(
     langPrimary: row.langPrimary,
     nsfwLevel,
     tags: (options.tags ?? []).map(publicTag),
-    media: mediaItems.map((item) => serializeMediaItem(item, publicView)),
+    media: mediaItems.map((item) =>
+      serializeMediaItem(item, publicView, options.includeStorage ?? false),
+    ),
     author: authorOf(owner),
     source: row.source,
     sourceUrl: row.sourceUrl,

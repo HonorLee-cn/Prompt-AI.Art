@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { adminApi, api } from '../lib/api';
 import { localizedTagName, tagSearchText } from '../lib/tagLabel';
-import type { Prompt, PromptRevision, Tag } from '../types';
+import type { MediaRemoteState, Prompt, PromptRevision, Tag } from '../types';
 
 const props = defineProps<{ prompt: Prompt }>();
 const { locale } = useI18n();
@@ -12,6 +12,8 @@ const emit = defineEmits<{ updated: [Prompt] }>();
 interface EditorMedia {
   id: string;
   url: string;
+  remoteState: MediaRemoteState;
+  remoteError: string | null;
 }
 
 const form = reactive({
@@ -33,6 +35,9 @@ const saving = ref(false);
 const uploading = ref(false);
 const message = ref('');
 const fileInput = ref<HTMLInputElement | null>(null);
+const cloudEnabled = ref(false);
+const syncingId = ref<string | null>(null);
+let refreshTimer: number | undefined;
 
 const previous = computed(() => revisions.value[1]?.snapshot ?? null);
 
@@ -82,7 +87,19 @@ function hydrate(prompt: Prompt): void {
   media.value = prompt.media.map((item) => ({
     id: item.id,
     url: item.variants['m'] ?? item.variants['s'] ?? item.url,
+    remoteState: item.remoteState ?? 'none',
+    remoteError: item.remoteError ?? null,
   }));
+}
+
+async function loadCloudSettings(): Promise<void> {
+  try {
+    const overview = await adminApi.mediaOverview();
+    cloudEnabled.value =
+      overview.settings.storageMode !== 'local' && overview.settings.r2Configured;
+  } catch {
+    cloudEnabled.value = false;
+  }
 }
 
 async function loadTags(): Promise<void> {
@@ -233,10 +250,80 @@ async function onFiles(event: Event): Promise<void> {
       media.value.push({
         id: uploaded.id,
         url: uploaded.variants['m'] ?? uploaded.variants['s'] ?? uploaded.url,
+        remoteState: uploaded.remoteState ?? 'none',
+        remoteError: uploaded.remoteError ?? null,
       });
     }
   } finally {
     uploading.value = false;
+  }
+}
+
+function cloudLabel(state: MediaRemoteState): string {
+  switch (state) {
+    case 'ready':
+      return '已上云';
+    case 'pending':
+    case 'uploading':
+      return '同步中';
+    case 'failed':
+      return '同步失败';
+    default:
+      return '未上云';
+  }
+}
+
+function canSync(item: EditorMedia): boolean {
+  return (
+    cloudEnabled.value &&
+    (item.remoteState === 'none' || item.remoteState === 'failed') &&
+    syncingId.value === null
+  );
+}
+
+async function refreshMediaStates(): Promise<void> {
+  try {
+    const response = await adminApi.prompt(props.prompt.id);
+    const states = new Map(response.prompt.media.map((item) => [item.id, item]));
+    media.value = media.value.map((item) => {
+      const next = states.get(item.id);
+      return next
+        ? {
+            ...item,
+            remoteState: next.remoteState ?? item.remoteState,
+            remoteError: next.remoteError ?? null,
+          }
+        : item;
+    });
+    if (media.value.some((item) => item.remoteState === 'pending' || item.remoteState === 'uploading')) {
+      refreshTimer = window.setTimeout(() => void refreshMediaStates(), 2000);
+    }
+  } catch {
+    // Status polling is best-effort; the dialog remains usable.
+  }
+}
+
+function scheduleMediaRefresh(): void {
+  if (refreshTimer) window.clearTimeout(refreshTimer);
+  refreshTimer = window.setTimeout(() => void refreshMediaStates(), 1200);
+}
+
+async function syncMedia(item: EditorMedia): Promise<void> {
+  if (!canSync(item)) return;
+  if (!window.confirm('确认将这张图片同步到云端？')) return;
+
+  syncingId.value = item.id;
+  message.value = '';
+  try {
+    await adminApi.retryMedia(item.id);
+    item.remoteState = 'pending';
+    item.remoteError = null;
+    message.value = '已加入云端同步队列';
+    scheduleMediaRefresh();
+  } catch {
+    message.value = '加入云端同步失败';
+  } finally {
+    syncingId.value = null;
   }
 }
 
@@ -260,8 +347,13 @@ watch(
 
 onMounted(() => {
   hydrate(props.prompt);
+  void loadCloudSettings();
   void loadTags();
   void loadRevisions();
+});
+
+onBeforeUnmount(() => {
+  if (refreshTimer) window.clearTimeout(refreshTimer);
 });
 </script>
 
@@ -546,9 +638,44 @@ onMounted(() => {
           <div
             v-for="(item, index) in media"
             :key="item.id"
-            class="overflow-hidden rounded-xl border border-white/10"
+            class="relative overflow-hidden rounded-xl border border-white/10"
           >
             <img :src="item.url" alt="" class="aspect-square w-full object-cover" />
+            <button
+              v-if="cloudEnabled"
+              type="button"
+              class="absolute right-1 top-1 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] backdrop-blur-md transition"
+              :class="[
+                item.remoteState === 'ready'
+                  ? 'border-emerald-400/30 bg-emerald-950/70 text-emerald-200'
+                  : item.remoteState === 'pending' || item.remoteState === 'uploading'
+                    ? 'border-amber-400/30 bg-amber-950/70 text-amber-200'
+                    : item.remoteState === 'failed'
+                      ? 'border-rose-400/40 bg-rose-950/70 text-rose-200'
+                      : 'border-white/20 bg-neutral-950/70 text-neutral-300',
+                canSync(item) ? 'cursor-pointer hover:border-sky-400/50' : 'cursor-default',
+              ]"
+              :disabled="!canSync(item)"
+              :title="
+                item.remoteError ??
+                (canSync(item) ? '点击同步到云端' : cloudLabel(item.remoteState))
+              "
+              @click="syncMedia(item)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                class="h-3 w-3"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18Z" />
+              </svg>
+              {{ cloudLabel(item.remoteState) }}
+            </button>
             <div class="flex items-center justify-between px-1.5 py-1 text-[10px] text-neutral-500">
               <button type="button" :disabled="index === 0" @click="moveMedia(index, -1)">←</button>
               <span v-if="index === 0" class="text-sky-300">主图</span>

@@ -291,6 +291,8 @@ export function serializeMedia(
     bytes: record.bytes,
     blurhash: record.blurhash,
     status: record.status,
+    remoteState: record.remoteState,
+    remoteError: record.remoteError,
     expiresAt: record.expiresAt,
     createdAt: record.createdAt,
     url: urls.url,
