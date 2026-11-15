@@ -6,6 +6,7 @@ import { requireAdminSession } from '../middleware/auth';
 import { requireCsrf } from '../middleware/csrf';
 import { actorOf } from './routes';
 import {
+  adminBatchUpdatePrompts,
   adminDeletePrompt,
   adminPublishPrompt,
   adminRestorePrompt,
@@ -19,6 +20,7 @@ import {
   updatePrompt,
 } from './service';
 import {
+  adminBatchUpdatePromptSchema,
   adminEditPromptSchema,
   adminPromptQuerySchema,
   blockPromptSchema,
@@ -46,6 +48,26 @@ adminRouter.get('/prompts', requireAdminSession, async (req, res) => {
     }),
   );
 });
+
+adminRouter.post(
+  '/prompts/batch',
+  requireAdminSession,
+  requireCsrf,
+  validate(adminBatchUpdatePromptSchema),
+  async (req, res) => {
+    const actor = actorOf(req);
+    if (!actor) throw new AppError('AUTH_REQUIRED');
+
+    res.json(
+      await adminBatchUpdatePrompts(actor, req.body as {
+        ids: string[];
+        visibility?: 'public' | 'private';
+        nsfwLevel?: number;
+        ownerId?: string | null;
+      }),
+    );
+  },
+);
 
 adminRouter.get('/prompts/:id', requireAdminSession, async (req, res) => {
   const id = requireUuidParam(req.params.id);

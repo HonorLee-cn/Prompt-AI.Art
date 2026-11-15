@@ -85,6 +85,21 @@ export const adminEditPromptSchema = z
     message: 'At least one field is required.',
   });
 
+export const adminBatchUpdatePromptSchema = z
+  .object({
+    ids: z.array(z.string().uuid()).min(1).max(50),
+    visibility: z.enum(['public', 'private']).optional(),
+    nsfwLevel: z.number().int().min(0).max(2).optional(),
+    ownerId: z.string().uuid().nullable().optional(),
+  })
+  .refine(
+    (value) =>
+      value.visibility !== undefined ||
+      value.nsfwLevel !== undefined ||
+      value.ownerId !== undefined,
+    { message: 'At least one batch field is required.' },
+  );
+
 export const publishPromptSchema = z.object({
   note: z.string().trim().max(1000).optional(),
 });

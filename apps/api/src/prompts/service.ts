@@ -16,7 +16,12 @@ import { AppError } from '../errors';
 import type { MediaRecord } from '../media/service';
 import { randomToken } from '../auth/tokens';
 import { tagSlug, normalizeTagKey } from '../tags/keys';
-import { loadPromptTags, refreshPromptSearchText, setPromptTags } from '../tags/service';
+import {
+  loadPromptTags,
+  refreshPromptSearchText,
+  refreshPromptSearchTextBatch,
+  setPromptTags,
+} from '../tags/service';
 import { decodeDateCursor, decodeRawCursor, encodeDateCursor, encodeRawCursor } from './cursor';
 import { computeContentHash } from './hash';
 import { isUuid, makeShortCode, makeSlug } from './ids';
@@ -921,6 +926,102 @@ export async function publishPrompt(
   });
 
   return getPromptDetail(row.id, actor);
+}
+
+export interface AdminBatchUpdateResult {
+  updated: number;
+  skipped: number;
+}
+
+export async function adminBatchUpdatePrompts(
+  actor: Actor,
+  input: {
+    ids: string[];
+    visibility?: 'public' | 'private';
+    nsfwLevel?: number;
+    ownerId?: string | null;
+  },
+): Promise<AdminBatchUpdateResult> {
+  if (input.ownerId) {
+    const [owner] = await db
+      .select({ id: users.id, role: users.role, status: users.status })
+      .from(users)
+      .where(eq(users.id, input.ownerId))
+      .limit(1);
+    if (!owner || owner.role === 'system' || owner.status !== 'active') {
+      throw new AppError('VALIDATION_FAILED', 'Target user is not an active account.', {
+        field: 'ownerId',
+      });
+    }
+  }
+
+  const rows = await db.select().from(prompts).where(inArray(prompts.id, input.ids));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const updatedIds: string[] = [];
+  let skipped = 0;
+  const now = new Date();
+
+  await db.transaction(async (tx) => {
+    for (const id of input.ids) {
+      const row = byId.get(id);
+      if (!row || row.deletedAt) {
+        skipped += 1;
+        continue;
+      }
+      if (input.visibility === 'public' && row.blockedAt) {
+        skipped += 1;
+        continue;
+      }
+
+      const changes: Partial<typeof prompts.$inferInsert> = { updatedAt: now };
+      if (input.visibility === 'public') {
+        changes.visibility = 'public';
+        changes.reviewStatus = 'approved';
+        changes.reviewedHash = row.contentHash;
+        changes.reviewedBy = actor.id;
+        changes.reviewedAt = now;
+        changes.publishedAt = now;
+      } else if (input.visibility === 'private') {
+        changes.visibility = 'private';
+        changes.publishedAt = null;
+        if (row.reviewStatus === 'pending') changes.reviewStatus = 'none';
+      }
+      if (input.nsfwLevel !== undefined) {
+        changes.nsfwLevel = input.nsfwLevel;
+        changes.adminNsfwLevel = null;
+      }
+      if (input.ownerId !== undefined) changes.ownerId = input.ownerId;
+
+      await tx.update(prompts).set(changes).where(eq(prompts.id, id));
+
+      if (input.visibility) {
+        await insertReviewLog(tx, {
+          promptId: id,
+          action: input.visibility === 'public' ? 'approve' : 'unpublish',
+          actorId: actor.id,
+          note: '批量设置',
+        });
+      }
+      updatedIds.push(id);
+    }
+  });
+
+  if (input.ownerId !== undefined && updatedIds.length > 0) {
+    const mediaIds = new Set<string>();
+    for (const promptId of updatedIds) {
+      for (const mediaId of await getPromptMediaIds(promptId)) mediaIds.add(mediaId);
+    }
+    if (mediaIds.size > 0) {
+      await db
+        .update(media)
+        .set({ ownerId: input.ownerId })
+        .where(inArray(media.id, [...mediaIds]));
+    }
+  }
+
+  if (updatedIds.length > 0) await refreshPromptSearchTextBatch(updatedIds);
+
+  return { updated: updatedIds.length, skipped };
 }
 
 export async function unpublishPrompt(

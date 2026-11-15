@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const localeSchema = z.enum(['zh-CN', 'en']);
 
-const usernameSchema = z
+export const usernameSchema = z
   .string()
   .trim()
   .min(3, 'Username must be at least 3 characters.')
@@ -12,9 +12,9 @@ const usernameSchema = z
     'Username may only contain letters, numbers, dot, dash and underscore.',
   );
 
-const emailSchema = z.string().trim().toLowerCase().email('Invalid email address.');
+export const emailSchema = z.string().trim().toLowerCase().email('Invalid email address.');
 
-const passwordSchema = z
+export const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters.')
   .max(128, 'Password must be at most 128 characters.')

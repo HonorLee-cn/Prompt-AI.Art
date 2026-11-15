@@ -4,6 +4,8 @@ import type {
   AdminMediaOverview,
   AdminSettings,
   AdminStats,
+  AdminBatchUpdateInput,
+  AdminBatchUpdateResult,
   AdminUser,
   ApiKey,
   FavoriteFolder,
@@ -445,6 +447,13 @@ export const adminApi = {
     });
   },
 
+  batchUpdatePrompts(input: AdminBatchUpdateInput) {
+    return request<AdminBatchUpdateResult>('/admin/prompts/batch', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
   unpublishPrompt(id: string) {
     return request<{ prompt: Prompt }>(`/prompts/${id}/unpublish`, {
       method: 'POST',
@@ -518,6 +527,31 @@ export const adminApi = {
 
   users(params: { q?: string; status?: string; limit?: number } = {}) {
     return request<{ data: AdminUser[] }>(`/admin/users${buildQuery(params)}`);
+  },
+
+  createUser(input: {
+    username: string;
+    email: string;
+    password: string;
+    nickname?: string | null;
+    role: 'user' | 'admin';
+  }) {
+    return request<{ user: AdminUser }>('/admin/users', { method: 'POST', body: input });
+  },
+
+  updateUser(
+    id: string,
+    input: {
+      nickname?: string | null;
+      email?: string;
+      role?: 'user' | 'admin';
+      password?: string;
+    },
+  ) {
+    return request<{ user: AdminUser }>(`/admin/users/${id}`, {
+      method: 'PATCH',
+      body: input,
+    });
   },
 
   suspendUser(id: string) {

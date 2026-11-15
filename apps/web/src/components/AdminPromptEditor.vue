@@ -193,19 +193,6 @@ async function save(): Promise<void> {
   }
 }
 
-async function block(): Promise<void> {
-  const reason = window.prompt('下架原因', '管理员下架');
-  if (!reason?.trim()) return;
-
-  try {
-    const response = await adminApi.blockPrompt(props.prompt.id, reason.trim());
-    message.value = '已下架';
-    emit('updated', response.prompt);
-  } catch {
-    message.value = '操作失败';
-  }
-}
-
 async function unblock(): Promise<void> {
   try {
     const response = await adminApi.unblockPrompt(props.prompt.id);
@@ -447,19 +434,11 @@ onBeforeUnmount(() => {
         <button
           v-if="!prompt.deletedAt"
           type="button"
-          class="rounded-full bg-sky-500 px-3 py-1.5 font-medium text-neutral-950 disabled:opacity-50"
+          class="min-w-24 rounded-full bg-sky-500 px-6 py-2 font-medium text-neutral-950 disabled:opacity-50"
           :disabled="saving"
           @click="save"
         >
           保存
-        </button>
-        <button
-          v-if="!prompt.deletedAt && !prompt.review?.blockedAt"
-          type="button"
-          class="rounded-full border border-rose-400/30 px-3 py-1.5 text-rose-200"
-          @click="block"
-        >
-          下架
         </button>
         <button
           v-if="prompt.review?.blockedAt"
@@ -472,7 +451,7 @@ onBeforeUnmount(() => {
         <button
           v-if="!prompt.deletedAt"
           type="button"
-          class="rounded-full border border-white/10 px-3 py-1.5 text-neutral-400"
+          class="rounded-full border border-rose-900/60 bg-rose-950/60 px-3 py-1.5 text-rose-200 transition hover:bg-rose-900/60"
           @click="remove"
         >
           删除

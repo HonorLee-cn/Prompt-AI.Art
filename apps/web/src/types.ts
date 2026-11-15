@@ -200,6 +200,18 @@ export interface AdminUser {
   promptCount: number;
 }
 
+export interface AdminBatchUpdateInput {
+  ids: string[];
+  visibility?: 'public' | 'private';
+  nsfwLevel?: number;
+  ownerId?: string | null;
+}
+
+export interface AdminBatchUpdateResult {
+  updated: number;
+  skipped: number;
+}
+
 export interface AdminSettings {
   siteName: string;
   siteDescription: string;
