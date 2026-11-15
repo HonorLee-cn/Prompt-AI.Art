@@ -37,6 +37,7 @@ const message = ref('');
 const fileInput = ref<HTMLInputElement | null>(null);
 const cloudEnabled = ref(false);
 const syncingId = ref<string | null>(null);
+const syncTarget = ref<EditorMedia | null>(null);
 let refreshTimer: number | undefined;
 
 const previous = computed(() => revisions.value[1]?.snapshot ?? null);
@@ -277,7 +278,8 @@ function canSync(item: EditorMedia): boolean {
   return (
     cloudEnabled.value &&
     (item.remoteState === 'none' || item.remoteState === 'failed') &&
-    syncingId.value === null
+    syncingId.value === null &&
+    syncTarget.value === null
   );
 }
 
@@ -308,9 +310,19 @@ function scheduleMediaRefresh(): void {
   refreshTimer = window.setTimeout(() => void refreshMediaStates(), 1200);
 }
 
-async function syncMedia(item: EditorMedia): Promise<void> {
+function openSyncConfirm(item: EditorMedia): void {
   if (!canSync(item)) return;
-  if (!window.confirm('确认将这张图片同步到云端？')) return;
+  syncTarget.value = item;
+}
+
+function closeSyncConfirm(): void {
+  if (syncingId.value) return;
+  syncTarget.value = null;
+}
+
+async function confirmSync(): Promise<void> {
+  const item = syncTarget.value;
+  if (!item || !cloudEnabled.value) return;
 
   syncingId.value = item.id;
   message.value = '';
@@ -319,6 +331,7 @@ async function syncMedia(item: EditorMedia): Promise<void> {
     item.remoteState = 'pending';
     item.remoteError = null;
     message.value = '已加入云端同步队列';
+    syncTarget.value = null;
     scheduleMediaRefresh();
   } catch {
     message.value = '加入云端同步失败';
@@ -644,7 +657,7 @@ onBeforeUnmount(() => {
             <button
               v-if="cloudEnabled"
               type="button"
-              class="absolute right-1 top-1 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] backdrop-blur-md transition"
+              class="absolute right-1 top-1 z-10 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] backdrop-blur-md transition"
               :class="[
                 item.remoteState === 'ready'
                   ? 'border-emerald-400/30 bg-emerald-950/70 text-emerald-200'
@@ -660,7 +673,7 @@ onBeforeUnmount(() => {
                 item.remoteError ??
                 (canSync(item) ? '点击同步到云端' : cloudLabel(item.remoteState))
               "
-              @click="syncMedia(item)"
+              @click.stop="openSyncConfirm(item)"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -694,5 +707,64 @@ onBeforeUnmount(() => {
         </div>
       </aside>
     </div>
+
+  <Teleport to="body">
+    <div
+      v-if="syncTarget"
+      class="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      @click.self="closeSyncConfirm"
+    >
+      <div
+        class="w-full max-w-sm rounded-2xl border border-white/10 bg-neutral-950 p-5 shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sync-media-title"
+      >
+        <div class="flex items-center gap-2">
+          <svg
+            viewBox="0 0 24 24"
+            class="h-4 w-4 text-sky-300"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18Z" />
+          </svg>
+          <h3 id="sync-media-title" class="text-sm font-medium text-neutral-100">同步到云端</h3>
+        </div>
+        <p class="mt-3 text-xs leading-5 text-neutral-300">
+          {{
+            syncTarget.remoteState === 'failed'
+              ? '上次同步失败，确认重试这张图片？'
+              : '确认将这张图片同步到云端？'
+          }}
+        </p>
+        <p class="mt-2 text-[11px] leading-5 text-neutral-500">
+          原图及所有尺寸将上传到 R2；同步失败时本地文件仍会保留。
+        </p>
+        <div class="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-neutral-300 transition hover:border-white/20 disabled:opacity-50"
+            :disabled="syncingId !== null"
+            @click="closeSyncConfirm"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            class="rounded-full bg-sky-500 px-4 py-1.5 text-xs font-medium text-neutral-950 transition hover:bg-sky-400 disabled:opacity-50"
+            :disabled="syncingId !== null"
+            @click="confirmSync"
+          >
+            {{ syncingId ? '同步中…' : '确认同步' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
   </div>
 </template>
