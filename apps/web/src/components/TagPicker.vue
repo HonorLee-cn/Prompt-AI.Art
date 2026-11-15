@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Tag } from '../types';
+import { localizedTagName, tagSearchText } from '../lib/tagLabel';
 
 const props = withDefaults(
   defineProps<{
@@ -16,7 +17,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{ 'update:modelValue': [string[]] }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const filter = ref('');
 const draft = ref('');
 
@@ -35,21 +36,24 @@ const options = computed(() => {
       usageCount: 0,
     });
   }
-  return [...map.values()].sort((a, b) => a.nameZh.localeCompare(b.nameZh, 'zh-CN'));
+  return [...map.values()].sort((a, b) =>
+    localizedTagName(a, locale.value).localeCompare(localizedTagName(b, locale.value), locale.value),
+  );
 });
 
 const filtered = computed(() => {
   const query = filter.value.trim().toLowerCase();
   if (!query) return options.value;
-  return options.value.filter(
-    (tag) =>
-      tag.nameZh.toLowerCase().includes(query) ||
-      (tag.nameEn ?? '').toLowerCase().includes(query),
-  );
+  return options.value.filter((tag) => tagSearchText(tag).includes(query));
 });
 
 function update(next: string[]): void {
   emit('update:modelValue', [...new Set(next)].slice(0, props.max));
+}
+
+function displayName(name: string): string {
+  const tag = options.value.find((item) => item.nameZh === name);
+  return tag ? localizedTagName(tag, locale.value) : name;
 }
 
 function toggle(name: string): void {
@@ -95,7 +99,7 @@ function clear(): void {
         :key="name"
         class="inline-flex items-center gap-1 rounded-full border border-sky-400/20 bg-sky-400/10 px-2 py-0.5 text-[11px] text-sky-100"
       >
-        #{{ name }}
+        #{{ displayName(name) }}
         <button type="button" class="text-sky-300/70 hover:text-white" @click="toggle(name)">×</button>
       </span>
       <input
@@ -141,7 +145,7 @@ function clear(): void {
           "
           @click="toggle(tag.nameZh)"
         >
-          #{{ tag.nameZh }}
+          #{{ localizedTagName(tag, locale) }}
         </button>
       </div>
     </div>

@@ -9,6 +9,7 @@ import ReportDialog from '../components/ReportDialog.vue';
 import TagBar from '../components/TagBar.vue';
 import { usePageHead } from '../composables/useHead';
 import { api } from '../lib/api';
+import { localizedTagName } from '../lib/tagLabel';
 import { localePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
@@ -124,7 +125,11 @@ const tagOptions = computed(() => {
 });
 
 usePageHead(() => ({
-  title: `${t('app.name')} · ${selectedTagObjects.value[0]?.nameZh || t('home.title')}`,
+  title: `${t('app.name')} · ${
+    selectedTagObjects.value[0]
+      ? localizedTagName(selectedTagObjects.value[0], locale.value)
+      : t('home.title')
+  }`,
   description: t('home.subtitle'),
 }));
 
@@ -218,7 +223,7 @@ function handleSearchInput(): void {
 }
 
 function pickSuggestion(tag: Tag): void {
-  q.value = locale.value === 'en' ? tag.nameEn || tag.nameZh : tag.nameZh;
+  q.value = localizedTagName(tag, locale.value);
   showSuggestions.value = false;
   void load(true);
 }
@@ -401,7 +406,7 @@ watch(
               class="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm text-neutral-300 transition hover:bg-white/5"
               @mousedown.prevent="pickSuggestion(tag)"
             >
-              <span>#{{ locale === 'en' ? tag.nameEn || tag.nameZh : tag.nameZh }}</span>
+              <span>#{{ localizedTagName(tag, locale) }}</span>
               <span class="text-xs text-neutral-600">{{ tag.usageCount }}</span>
             </button>
           </div>

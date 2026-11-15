@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { adminApi, api } from '../lib/api';
+import { localizedTagName, tagSearchText } from '../lib/tagLabel';
 import type { Prompt, PromptRevision, Tag } from '../types';
 
 const props = defineProps<{ prompt: Prompt }>();
+const { locale } = useI18n();
 const emit = defineEmits<{ updated: [Prompt] }>();
 
 interface EditorMedia {
@@ -54,17 +57,15 @@ const tagOptions = computed(() => {
       });
     }
   }
-  return [...map.values()].sort((a, b) => a.nameZh.localeCompare(b.nameZh, 'zh-CN'));
+  return [...map.values()].sort((a, b) =>
+    localizedTagName(a, locale.value).localeCompare(localizedTagName(b, locale.value), locale.value),
+  );
 });
 
 const filteredTags = computed(() => {
   const query = tagFilter.value.trim().toLowerCase();
   if (!query) return tagOptions.value;
-  return tagOptions.value.filter(
-    (tag) =>
-      tag.nameZh.toLowerCase().includes(query) ||
-      (tag.nameEn ?? '').toLowerCase().includes(query),
-  );
+  return tagOptions.value.filter((tag) => tagSearchText(tag).includes(query));
 });
 
 function hydrate(prompt: Prompt): void {
@@ -91,6 +92,11 @@ async function loadTags(): Promise<void> {
   } catch {
     availableTags.value = [];
   }
+}
+
+function displayTagName(name: string): string {
+  const tag = tagOptions.value.find((item) => item.nameZh === name);
+  return tag ? localizedTagName(tag, locale.value) : name;
 }
 
 function toggleTag(name: string): void {
@@ -445,7 +451,7 @@ onMounted(() => {
                 :key="name"
                 class="inline-flex items-center gap-1 rounded-full border border-sky-400/20 bg-sky-400/10 px-2 py-0.5 text-[11px] text-sky-100"
               >
-                #{{ name }}
+                #{{ displayTagName(name) }}
                 <button type="button" class="text-sky-300/70 hover:text-white" @click="toggleTag(name)">
                   ×
                 </button>
@@ -486,7 +492,7 @@ onMounted(() => {
                   "
                   @click="toggleTag(tag.nameZh)"
                 >
-                  #{{ tag.nameZh }}
+                  #{{ localizedTagName(tag, locale) }}
                 </button>
               </div>
             </div>

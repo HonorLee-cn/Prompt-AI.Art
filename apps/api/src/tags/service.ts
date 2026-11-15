@@ -316,11 +316,15 @@ export async function createTag(input: {
   if (!name) throw new AppError('VALIDATION_FAILED', 'Tag name is required.');
 
   const key = normalizeTagKey(name);
-  const [existing] = await db
-    .select({ id: tags.id })
-    .from(tags)
-    .where(or(eq(tags.slug, tagSlug(name)), sql`lower(${tags.nameZh}) = ${key}`))
-    .limit(1);
+  const nameEn = input.nameEn?.normalize('NFKC').trim() || null;
+  const existingCondition = nameEn
+    ? or(
+        eq(tags.slug, tagSlug(name)),
+        sql`lower(${tags.nameZh}) = ${key}`,
+        sql`lower(coalesce(${tags.nameEn}, '')) = ${normalizeTagKey(nameEn)}`,
+      )
+    : or(eq(tags.slug, tagSlug(name)), sql`lower(${tags.nameZh}) = ${key}`);
+  const [existing] = await db.select({ id: tags.id }).from(tags).where(existingCondition).limit(1);
 
   if (existing) throw new AppError('DUPLICATE_CONTENT', 'Tag already exists.');
 
@@ -339,7 +343,7 @@ export async function createTag(input: {
     .values({
       slug,
       nameZh: name,
-      nameEn: input.nameEn?.trim() || null,
+      nameEn,
       category: input.category?.trim() || null,
     })
     .returning();
@@ -438,10 +442,16 @@ export async function mergeTags(sourceId: string, targetId: string): Promise<Tag
 
     await tx.update(tags).set({ status: 'hidden', usageCount: 0 }).where(eq(tags.id, sourceId));
 
-    await tx
-      .insert(tagAliases)
-      .values({ tagId: targetId, alias: normalizeTagKey(source.nameZh) })
-      .onConflictDoNothing();
+    const sourceAliases = [source.nameZh, source.nameEn ?? '']
+      .map((alias) => normalizeTagKey(alias))
+      .filter((alias) => alias.length > 0);
+
+    if (sourceAliases.length > 0) {
+      await tx
+        .insert(tagAliases)
+        .values(sourceAliases.map((alias) => ({ tagId: targetId, alias })))
+        .onConflictDoNothing();
+    }
 
     await recalcTagCounts(tx, [targetId]);
 

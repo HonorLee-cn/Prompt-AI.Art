@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import AdminLayout from '../components/AdminLayout.vue';
 import AdminPromptDialog from '../components/AdminPromptDialog.vue';
 import { adminApi } from '../lib/api';
+import { localizedTagName } from '../lib/tagLabel';
 import { useAdminStore } from '../stores/admin';
 import type { AdminReport, Prompt } from '../types';
 
@@ -154,7 +155,7 @@ onMounted(() => void load());
               {{ new Date(item.createdAt).toLocaleString() }}
             </p>
             <p class="mt-1 truncate text-[11px] text-neutral-600">
-              {{ item.tags.map((tag) => tag.nameZh).join(' / ') || '无标签' }}
+              {{ item.tags.map((tag) => localizedTagName(tag, 'zh')).join(' / ') || '无标签' }}
             </p>
           </div>
           <span class="shrink-0 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] text-amber-200">

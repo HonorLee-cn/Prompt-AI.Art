@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { localePath } from '../router';
+import { localizedTagName } from '../lib/tagLabel';
 import { useToastStore } from '../stores/toast';
 import type { Prompt } from '../types';
 
@@ -203,7 +204,7 @@ async function copyText(value: string | null | undefined): Promise<void> {
           :to="localePath(`/tags/${tag.slug}`)"
           class="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-neutral-300 transition hover:border-sky-400/40 hover:text-white"
         >
-          #{{ tag.nameZh }}
+          #{{ localizedTagName(tag, locale) }}
         </RouterLink>
       </div>
     </header>

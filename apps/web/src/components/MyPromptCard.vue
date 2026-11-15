@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { localePath } from '../router';
+import { localizedTagName } from '../lib/tagLabel';
 import type { Prompt } from '../types';
 
 const props = defineProps<{ prompt: Prompt; selected: boolean }>();
@@ -11,7 +12,7 @@ const emit = defineEmits<{
   publish: [];
   unpublish: [];
 }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const image = computed(
   () =>
@@ -101,7 +102,7 @@ const canWithdraw = computed(
           :key="tag.id"
           class="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-neutral-400"
         >
-          #{{ tag.nameZh }}
+          #{{ localizedTagName(tag, locale) }}
         </span>
       </div>
 

@@ -12,6 +12,7 @@ const nameEn = ref('');
 const category = ref('');
 const editingId = ref<string | null>(null);
 const editName = ref('');
+const editNameEn = ref('');
 const editCategory = ref('');
 const editStatus = ref<'active' | 'hidden'>('active');
 const mergeSource = ref('');
@@ -52,6 +53,7 @@ async function create(): Promise<void> {
 function startEdit(tag: Tag): void {
   editingId.value = tag.id;
   editName.value = tag.nameZh;
+  editNameEn.value = tag.nameEn ?? '';
   editCategory.value = tag.category ?? '';
   editStatus.value = tag.status;
 }
@@ -60,6 +62,7 @@ async function saveEdit(tag: Tag): Promise<void> {
   try {
     await adminApi.updateTag(tag.id, {
       nameZh: editName.value.trim() || tag.nameZh,
+      nameEn: editNameEn.value.trim() || null,
       category: editCategory.value.trim() || null,
       status: editStatus.value,
     });
@@ -74,7 +77,7 @@ async function saveEdit(tag: Tag): Promise<void> {
 async function merge(): Promise<void> {
   if (!source.value || !target.value) return;
   const confirmed = window.confirm(
-    `确认将「${source.value.nameZh}」合并到「${target.value.nameZh}」？\n` +
+    `确认将「${source.value.nameZh}${source.value.nameEn ? ` / ${source.value.nameEn}` : ''}」合并到「${target.value.nameZh}${target.value.nameEn ? ` / ${target.value.nameEn}` : ''}」？\n` +
       `来源使用数 ${source.value.usageCount}，目标使用数 ${target.value.usageCount}。合并后来源将隐藏。`,
   );
   if (!confirmed) return;
@@ -102,7 +105,7 @@ onBeforeUnmount(() => window.clearTimeout(timer));
 
 <template>
   <AdminLayout>
-    <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_30rem]">
       <div>
         <input
           v-model="q"
@@ -111,10 +114,15 @@ onBeforeUnmount(() => window.clearTimeout(timer));
           class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
         />
       </div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <input
           v-model="nameZh"
           placeholder="中文名"
+          class="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-neutral-200 outline-none placeholder:text-neutral-600"
+        />
+        <input
+          v-model="nameEn"
+          placeholder="English name"
           class="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-neutral-200 outline-none placeholder:text-neutral-600"
         />
         <input
@@ -132,13 +140,17 @@ onBeforeUnmount(() => window.clearTimeout(timer));
       </div>
     </div>
 
+    <p class="mt-2 text-xs text-neutral-500">
+      用户输入的中/英文标签会汇总到这里；请补充中文名/英文名，或合并重复标签。网站和插件会按当前语言自动显示对应名称。
+    </p>
+
     <p v-if="message" class="mt-3 text-xs text-neutral-400">{{ message }}</p>
 
     <div class="mt-4 overflow-hidden rounded-2xl border border-white/10">
       <table class="w-full text-left text-sm">
         <thead class="bg-white/[0.03] text-xs text-neutral-500">
           <tr>
-            <th class="px-4 py-3">名称</th>
+            <th class="px-4 py-3">名称（中 / 英）</th>
             <th class="px-4 py-3">Slug</th>
             <th class="px-4 py-3">分类</th>
             <th class="px-4 py-3">使用</th>
@@ -149,12 +161,22 @@ onBeforeUnmount(() => window.clearTimeout(timer));
         <tbody>
           <tr v-for="tag in tags" :key="tag.id" class="border-t border-white/5">
             <td class="px-4 py-2">
-              <input
-                v-if="editingId === tag.id"
-                v-model="editName"
-                class="w-full rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-sm text-neutral-200"
-              />
-              <span v-else class="text-neutral-200">{{ tag.nameZh }}</span>
+              <div v-if="editingId === tag.id" class="space-y-1">
+                <input
+                  v-model="editName"
+                  placeholder="中文名"
+                  class="w-full rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-sm text-neutral-200"
+                />
+                <input
+                  v-model="editNameEn"
+                  placeholder="English name"
+                  class="w-full rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-sm text-neutral-200"
+                />
+              </div>
+              <div v-else class="space-y-0.5">
+                <p class="text-neutral-200">{{ tag.nameZh }}</p>
+                <p class="text-xs text-neutral-500">{{ tag.nameEn || '未填写英文名' }}</p>
+              </div>
             </td>
             <td class="px-4 py-2 font-mono text-xs text-neutral-500">{{ tag.slug }}</td>
             <td class="px-4 py-2">
@@ -222,7 +244,7 @@ onBeforeUnmount(() => window.clearTimeout(timer));
         >
           <option value="">来源标签</option>
           <option v-for="tag in tags" :key="tag.id" :value="tag.id">
-            {{ tag.nameZh }}（{{ tag.usageCount }}）
+            {{ tag.nameZh }}{{ tag.nameEn ? ` / ${tag.nameEn}` : '' }}（{{ tag.usageCount }}）
           </option>
         </select>
         <span class="text-neutral-600">→</span>
@@ -232,7 +254,7 @@ onBeforeUnmount(() => window.clearTimeout(timer));
         >
           <option value="">目标标签</option>
           <option v-for="tag in tags" :key="tag.id" :value="tag.id">
-            {{ tag.nameZh }}（{{ tag.usageCount }}）
+            {{ tag.nameZh }}{{ tag.nameEn ? ` / ${tag.nameEn}` : '' }}（{{ tag.usageCount }}）
           </option>
         </select>
         <button
