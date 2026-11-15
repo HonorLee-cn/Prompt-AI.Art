@@ -146,16 +146,6 @@ onMounted(() => void load());
               class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
             />
           </label>
-          <label class="space-y-1.5 text-xs text-neutral-500">
-            上传上限（MB）
-            <input
-              v-model.number="form.uploadMb"
-              type="number"
-              min="1"
-              max="20"
-              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
-            />
-          </label>
           <label class="space-y-1.5 text-xs text-neutral-500 sm:col-span-2">
             站点描述
             <textarea
@@ -258,6 +248,19 @@ onMounted(() => void load());
               <option value="cdn">云端 CDN</option>
             </select>
           </label>
+          <label class="space-y-1.5 text-xs text-neutral-500">
+            上传上限（MB）
+            <input
+              v-model.number="form.uploadMb"
+              type="number"
+              min="1"
+              max="20"
+              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
+            />
+          </label>
+          <p class="self-end pb-2 text-xs text-neutral-600">
+            单张图片最大 20 MB。
+          </p>
           <label class="space-y-1.5 text-xs text-neutral-500 sm:col-span-2">
             本地存储路径（只读，由部署配置决定）
             <input
