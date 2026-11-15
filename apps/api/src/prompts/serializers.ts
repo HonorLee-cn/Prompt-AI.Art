@@ -1,5 +1,5 @@
 import type { prompts } from '../db/schema';
-import { mediaUrls } from '../media/signing';
+import { deliveryUrl } from '../media/urls';
 import type { PromptMediaItem } from './media-binding';
 import { publicTag, type TagRecord } from '../tags/service';
 
@@ -75,24 +75,7 @@ export function authorOf(
 }
 
 function serializeMediaItem(item: PromptMediaItem, publicView: boolean) {
-  if (publicView) {
-    return {
-      id: item.media.id,
-      width: item.media.width,
-      height: item.media.height,
-      mime: item.media.mime,
-      bytes: item.media.bytes,
-      blurhash: item.media.blurhash,
-      role: item.role,
-      sort: item.sort,
-      url: `/media/${item.media.storageKey}`,
-      variants: Object.fromEntries(
-        item.variants.map((variant) => [variant.name, `/media/${variant.storageKey}`]),
-      ),
-    };
-  }
-
-  const urls = mediaUrls(item.media.id);
+  const privateView = !publicView;
   return {
     id: item.media.id,
     width: item.media.width,
@@ -102,8 +85,12 @@ function serializeMediaItem(item: PromptMediaItem, publicView: boolean) {
     blurhash: item.media.blurhash,
     role: item.role,
     sort: item.sort,
-    url: urls.url,
-    variants: urls.variants,
+    url: deliveryUrl(item.media, item.variants, 'orig', privateView) ?? '',
+    variants: {
+      s: deliveryUrl(item.media, item.variants, 's', privateView) ?? '',
+      m: deliveryUrl(item.media, item.variants, 'm', privateView) ?? '',
+      l: deliveryUrl(item.media, item.variants, 'l', privateView) ?? '',
+    },
   };
 }
 

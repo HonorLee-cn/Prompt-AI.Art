@@ -12,6 +12,7 @@ import { requireAdminSession } from '../middleware/auth';
 import { requireCsrf } from '../middleware/csrf';
 import { revokeAllSessions } from '../auth/service';
 import { getPublicSiteSettings, updateSiteSettings, type SiteSettings } from './settings';
+import { refreshMediaConfig } from '../media/config';
 import { testAiConnection } from '../ai/provider';
 
 const usersQuerySchema = z.object({
@@ -38,6 +39,14 @@ const settingsSchema = z
     clearAiApiKey: z.boolean().optional(),
     reversePrompt: z.string().trim().max(5000).nullable().optional(),
     translationPrompt: z.string().trim().max(5000).nullable().optional(),
+    storageMode: z.enum(['local', 'hybrid', 'cloud']).optional(),
+    deliveryMode: z.enum(['site', 'cdn']).optional(),
+    cdnBaseUrl: z.string().trim().url('Invalid URL.').or(z.literal('')).nullable().optional(),
+    r2Endpoint: z.string().trim().url('Invalid URL.').or(z.literal('')).nullable().optional(),
+    r2Bucket: z.string().trim().max(100).nullable().optional(),
+    r2AccessKeyId: z.string().trim().min(1).max(500).optional(),
+    r2SecretAccessKey: z.string().trim().min(1).max(500).optional(),
+    clearR2Credentials: z.boolean().optional(),
   })
   .refine((value) => Object.values(value).some((item) => item !== undefined), {
     message: 'At least one field is required.',
@@ -193,6 +202,9 @@ adminSettingsRouter.patch(
       aiModel?: string | null;
       reversePrompt?: string | null;
       translationPrompt?: string | null;
+      cdnBaseUrl?: string | null;
+      r2Endpoint?: string | null;
+      r2Bucket?: string | null;
     } & Record<string, unknown>;
 
     const settings = await updateSiteSettings(actor.user.id, {
@@ -205,8 +217,21 @@ adminSettingsRouter.patch(
         input.translationPrompt === '' || input.translationPrompt === null
           ? null
           : input.translationPrompt,
-    } as Partial<SiteSettings> & { aiApiKey?: string; clearAiApiKey?: boolean });
+      cdnBaseUrl:
+        input.cdnBaseUrl === '' || input.cdnBaseUrl === null ? null : input.cdnBaseUrl,
+      r2Endpoint:
+        input.r2Endpoint === '' || input.r2Endpoint === null ? null : input.r2Endpoint,
+      r2Bucket:
+        input.r2Bucket === '' || input.r2Bucket === null ? null : input.r2Bucket,
+    } as Partial<SiteSettings> & {
+      aiApiKey?: string;
+      clearAiApiKey?: boolean;
+      r2AccessKeyId?: string;
+      r2SecretAccessKey?: string;
+      clearR2Credentials?: boolean;
+    });
 
+    await refreshMediaConfig();
     res.json({ settings });
   },
 );

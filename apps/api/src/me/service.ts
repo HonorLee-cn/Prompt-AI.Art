@@ -3,6 +3,7 @@ import { db } from '../db/client';
 import { favoriteFolders, favorites, prompts, users } from '../db/schema';
 import { AppError } from '../errors';
 import { loadPromptMedia } from '../prompts/media-binding';
+import { deliveryUrl } from '../media/urls';
 import { loadPromptTags } from '../tags/service';
 
 export async function exportUserData(userId: string): Promise<Record<string, unknown>> {
@@ -65,9 +66,12 @@ export async function exportUserData(userId: string): Promise<Record<string, unk
         mime: item.media.mime,
         role: item.role,
         sort: item.sort,
-        variants: Object.fromEntries(
-          item.variants.map((variant) => [variant.name, `/media/${variant.storageKey}`]),
-        ),
+        url: deliveryUrl(item.media, item.variants, 'orig', true) ?? '',
+        variants: {
+          s: deliveryUrl(item.media, item.variants, 's', true) ?? '',
+          m: deliveryUrl(item.media, item.variants, 'm', true) ?? '',
+          l: deliveryUrl(item.media, item.variants, 'l', true) ?? '',
+        },
       })),
       createdAt: prompt.createdAt,
       updatedAt: prompt.updatedAt,

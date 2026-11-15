@@ -42,6 +42,8 @@ export const ERROR_CODES = {
   AI_PROVIDER_ERROR: { status: 502, message: 'AI provider request failed.' },
   AI_TIMEOUT: { status: 504, message: 'AI provider timed out.' },
   AI_INVALID_RESPONSE: { status: 502, message: 'AI returned an invalid response.' },
+  STORAGE_NOT_CONFIGURED: { status: 503, message: 'Cloud storage is not configured.' },
+  STORAGE_UPLOAD_FAILED: { status: 502, message: 'Cloud storage operation failed.' },
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_CODES;

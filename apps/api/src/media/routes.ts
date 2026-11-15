@@ -16,6 +16,7 @@ import {
   serializeMedia,
 } from './service';
 import { isMediaVariant, verifyMediaSignature } from './signing';
+import { sendRemoteMediaByKey } from './delivery';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -110,6 +111,11 @@ mediaRouter.get('/:id', async (req, res, next) => {
   res.type(media.mime);
 
   res.sendFile(absolutePath(storageKey), (error) => {
-    if (error) next(new AppError('NOT_FOUND', 'Media file is missing.'));
+    if (!error) return;
+    void sendRemoteMediaByKey(res, storageKey)
+      .then((sent) => {
+        if (!sent) next(new AppError('NOT_FOUND', 'Media file is missing.'));
+      })
+      .catch(() => next(new AppError('NOT_FOUND', 'Media file is missing.')));
   });
 });

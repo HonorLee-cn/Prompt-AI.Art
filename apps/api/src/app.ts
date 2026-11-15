@@ -10,6 +10,7 @@ import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { requestId } from './middleware/request-id';
 import { apiRouter } from './routes';
 import { serveSpaIndex, siteRouter, webDistPath } from './routes/site';
+import { sendRemoteMediaByKey } from './media/delivery';
 import { healthRouter } from './routes/health';
 
 const corsOptions: CorsOptions = {
@@ -61,8 +62,28 @@ export function createApp(): express.Express {
       maxAge: '365d',
       immutable: true,
       fallthrough: true,
+      setHeaders: (res) => res.setHeader('X-Robots-Tag', 'noindex'),
     }),
   );
+
+  // If the local copy is unavailable (cloud-only storage), proxy the object from R2.
+  app.use('/media', async (req, res, next) => {
+    if (req.method !== 'GET') {
+      next();
+      return;
+    }
+    const key = decodeURIComponent(req.path.replace(/^\/+/, ''));
+    if (!key || key.includes('..')) {
+      next();
+      return;
+    }
+    try {
+      if (await sendRemoteMediaByKey(res, key)) return;
+      next();
+    } catch {
+      next();
+    }
+  });
 
   app.use(
     '/assets',

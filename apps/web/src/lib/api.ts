@@ -1,6 +1,7 @@
 import type {
   AdminReport,
   AiJob,
+  AdminMediaOverview,
   AdminSettings,
   AdminStats,
   AdminUser,
@@ -12,6 +13,7 @@ import type {
   PromptListParams,
   PromptRevision,
   PromptPage,
+  MediaMigrationJob,
   Tag,
   User,
 } from '../types';
@@ -545,5 +547,29 @@ export const adminApi = {
       method: 'PATCH',
       body: input,
     });
+  },
+
+  mediaOverview() {
+    return request<AdminMediaOverview>('/admin/media/overview');
+  },
+
+  testR2() {
+    return request<{ ok: boolean; bucket: string; latencyMs: number }>('/admin/media/test', {
+      method: 'POST',
+    });
+  },
+
+  startMigration() {
+    return request<{ job: MediaMigrationJob }>('/admin/media/migration', { method: 'POST' });
+  },
+
+  setMigration(id: string, action: 'pause' | 'resume' | 'cancel') {
+    return request<{ job: MediaMigrationJob }>(`/admin/media/migration/${id}/${action}`, {
+      method: 'POST',
+    });
+  },
+
+  retryMedia(id: string) {
+    return request<{ ok: boolean }>(`/admin/media/retry/${id}`, { method: 'POST' });
   },
 };

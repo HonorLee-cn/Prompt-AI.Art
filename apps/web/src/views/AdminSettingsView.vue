@@ -12,6 +12,14 @@ const aiApiKey = ref('');
 const clearAiApiKey = ref(false);
 const testing = ref(false);
 const testMessage = ref('');
+const r2AccessKeyId = ref('');
+const r2SecretAccessKey = ref('');
+const clearR2Credentials = ref(false);
+const r2AccessMasked = ref<string | null>(null);
+const r2SecretMasked = ref<string | null>(null);
+const localUploadPath = ref('');
+const storageTesting = ref(false);
+const storageTestMessage = ref('');
 
 const form = reactive({
   siteName: 'Prompt-AI.ART',
@@ -21,6 +29,11 @@ const form = reactive({
   aiProvider: 'none' as 'none' | 'openai-compatible',
   aiBaseUrl: '',
   aiModel: '',
+  storageMode: 'local' as 'local' | 'hybrid' | 'cloud',
+  deliveryMode: 'site' as 'site' | 'cdn',
+  cdnBaseUrl: '',
+  r2Endpoint: '',
+  r2Bucket: '',
 });
 
 function apply(settings: AdminSettings): void {
@@ -34,6 +47,17 @@ function apply(settings: AdminSettings): void {
   masked.value = settings.aiApiKeyMasked;
   aiApiKey.value = '';
   clearAiApiKey.value = false;
+  form.storageMode = settings.storageMode;
+  form.deliveryMode = settings.deliveryMode;
+  form.cdnBaseUrl = settings.cdnBaseUrl ?? '';
+  form.r2Endpoint = settings.r2Endpoint ?? '';
+  form.r2Bucket = settings.r2Bucket ?? '';
+  r2AccessMasked.value = settings.r2AccessKeyIdMasked;
+  r2SecretMasked.value = settings.r2SecretAccessKeyMasked;
+  localUploadPath.value = settings.localUploadPath;
+  r2AccessKeyId.value = '';
+  r2SecretAccessKey.value = '';
+  clearR2Credentials.value = false;
 }
 
 async function load(): Promise<void> {
@@ -59,6 +83,19 @@ async function testProvider(): Promise<void> {
   }
 }
 
+async function testStorage(): Promise<void> {
+  storageTesting.value = true;
+  storageTestMessage.value = '';
+  try {
+    const result = await adminApi.testR2();
+    storageTestMessage.value = `连接成功 · ${result.bucket} · ${result.latencyMs}ms`;
+  } catch {
+    storageTestMessage.value = '连接失败，请检查 Endpoint、Bucket 和密钥';
+  } finally {
+    storageTesting.value = false;
+  }
+}
+
 async function save(): Promise<void> {
   saving.value = true;
   message.value = '';
@@ -71,8 +108,16 @@ async function save(): Promise<void> {
       aiProvider: form.aiProvider,
       aiBaseUrl: form.aiBaseUrl.trim() || null,
       aiModel: form.aiModel.trim() || null,
+      storageMode: form.storageMode,
+      deliveryMode: form.deliveryMode,
+      cdnBaseUrl: form.cdnBaseUrl.trim() || null,
+      r2Endpoint: form.r2Endpoint.trim() || null,
+      r2Bucket: form.r2Bucket.trim() || null,
       ...(aiApiKey.value ? { aiApiKey: aiApiKey.value } : {}),
+      ...(r2AccessKeyId.value ? { r2AccessKeyId: r2AccessKeyId.value } : {}),
+      ...(r2SecretAccessKey.value ? { r2SecretAccessKey: r2SecretAccessKey.value } : {}),
       clearAiApiKey: clearAiApiKey.value,
+      clearR2Credentials: clearR2Credentials.value,
     });
     apply(response.settings);
     message.value = '设置已保存';
@@ -181,6 +226,105 @@ onMounted(() => void load());
               {{ testing ? '测试中…' : '测试连通' }}
             </button>
             <span v-if="testMessage" class="text-xs text-neutral-400">{{ testMessage }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+        <h2 class="text-sm text-neutral-200">媒体存储</h2>
+        <p class="mt-1 text-xs text-neutral-500">
+          上传先写本地，云端异步上传。CDN 仅对已完成云端上传的图片生效，其余自动回退站点地址。
+        </p>
+
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <label class="space-y-1.5 text-xs text-neutral-500">
+            存储模式
+            <select
+              v-model="form.storageMode"
+              class="w-full rounded-xl border border-white/10 bg-neutral-900 px-3 py-2.5 text-sm text-neutral-300"
+            >
+              <option value="local">仅本地</option>
+              <option value="hybrid">本地 + 云端</option>
+              <option value="cloud">云端</option>
+            </select>
+          </label>
+          <label class="space-y-1.5 text-xs text-neutral-500">
+            图片请求方式
+            <select
+              v-model="form.deliveryMode"
+              class="w-full rounded-xl border border-white/10 bg-neutral-900 px-3 py-2.5 text-sm text-neutral-300"
+            >
+              <option value="site">站点地址</option>
+              <option value="cdn">云端 CDN</option>
+            </select>
+          </label>
+          <label class="space-y-1.5 text-xs text-neutral-500 sm:col-span-2">
+            本地存储路径（只读，由部署配置决定）
+            <input
+              :value="localUploadPath"
+              readonly
+              class="w-full rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2.5 text-sm text-neutral-500"
+            />
+          </label>
+          <label class="space-y-1.5 text-xs text-neutral-500 sm:col-span-2">
+            CDN 请求前缀
+            <input
+              v-model="form.cdnBaseUrl"
+              placeholder="https://cdn.example.com"
+              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+            />
+          </label>
+          <label class="space-y-1.5 text-xs text-neutral-500 sm:col-span-2">
+            R2 Endpoint
+            <input
+              v-model="form.r2Endpoint"
+              placeholder="https://<account>.r2.cloudflarestorage.com"
+              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+            />
+          </label>
+          <label class="space-y-1.5 text-xs text-neutral-500">
+            R2 Bucket
+            <input
+              v-model="form.r2Bucket"
+              placeholder="prompt-ai-art"
+              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+            />
+          </label>
+          <label class="space-y-1.5 text-xs text-neutral-500">
+            Access Key ID
+            <input
+              v-model="r2AccessKeyId"
+              type="password"
+              autocomplete="new-password"
+              :placeholder="r2AccessMasked ?? '未设置'"
+              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+            />
+          </label>
+          <label class="space-y-1.5 text-xs text-neutral-500">
+            Secret Access Key
+            <input
+              v-model="r2SecretAccessKey"
+              type="password"
+              autocomplete="new-password"
+              :placeholder="r2SecretMasked ?? '未设置'"
+              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+            />
+          </label>
+          <label class="flex items-end gap-2 pb-2 text-xs text-neutral-400">
+            <input v-model="clearR2Credentials" type="checkbox" class="accent-rose-400" />
+            清除已保存的 R2 密钥
+          </label>
+          <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
+            <button
+              type="button"
+              class="rounded-xl border border-white/10 px-4 py-2 text-xs text-neutral-300 hover:text-white disabled:opacity-50"
+              :disabled="storageTesting"
+              @click="testStorage"
+            >
+              {{ storageTesting ? '测试中…' : '测试 R2 连接' }}
+            </button>
+            <span v-if="storageTestMessage" class="text-xs text-neutral-400">{{ storageTestMessage }}</span>
+            <span class="text-xs text-neutral-600">测试使用已保存的配置</span>
           </div>
         </div>
       </section>

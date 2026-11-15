@@ -50,6 +50,13 @@
       "when": 1794585103687,
       "tag": "0006_illegal_tomorrow_man",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794724817739,
+      "tag": "0007_certain_swordsman",
+      "breakpoints": true
     }
   ]
 }

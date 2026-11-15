@@ -5,9 +5,23 @@ import { ensureDirs } from './lib/fs';
 import { logger } from './lib/logger';
 import { recoverAiJobs } from './ai/service';
 import { cleanupExpiredMedia } from './media/service';
+import { refreshMediaConfig } from './media/config';
+import { resumePendingRemoteUploads } from './media/upload-queue';
+import { pauseInterruptedMigrations } from './media/migration';
 
 await ensureDirs([config.uploadDir, config.mailDir]);
+await refreshMediaConfig().catch((error: unknown) => {
+  logger.warn({ err: error }, 'media config load failed');
+});
 if (!config.isTest) await recoverAiJobs();
+if (!config.isTest) {
+  await pauseInterruptedMigrations().catch((error: unknown) => {
+    logger.warn({ err: error }, 'media migration recovery failed');
+  });
+  await resumePendingRemoteUploads().catch((error: unknown) => {
+    logger.warn({ err: error }, 'media upload recovery failed');
+  });
+}
 
 const app = createApp();
 const server = app.listen(config.PORT, config.HOST, () => {

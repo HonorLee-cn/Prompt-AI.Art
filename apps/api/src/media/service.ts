@@ -9,7 +9,11 @@ import { db } from '../db/client';
 import { media, mediaVariants, users } from '../db/schema';
 import { AppError } from '../errors';
 import { absolutePath, datePrefix, keyDirectory } from './paths';
-import { mediaUrls } from './signing';
+import { mediaUrlSet } from './urls';
+import { getSiteSettings } from '../admin/settings';
+import { deleteR2Object, r2ConfigFromSettings } from './r2';
+import { getMediaConfig } from './config';
+import { enqueueMediaRemoteUpload } from './upload-queue';
 import { downloadRemoteImage } from './ssrf';
 
 export type MediaRecord = typeof media.$inferSelect;
@@ -114,6 +118,8 @@ export async function createMediaFromBuffer(input: {
 
   const id = randomUUID();
   const directoryKey = `${datePrefix()}/${id}`;
+  const mediaConfig = getMediaConfig();
+  const shouldUploadRemote = mediaConfig.storageMode !== 'local' && mediaConfig.r2Configured;
   const directory = absolutePath(directoryKey);
   await mkdir(directory, { recursive: true });
 
@@ -193,6 +199,7 @@ export async function createMediaFromBuffer(input: {
           sha256: hash,
           blurhash,
           status: 'temp',
+          remoteState: shouldUploadRemote ? 'pending' : 'none',
           expiresAt: new Date(Date.now() + TEMP_TTL_MS),
         })
         .returning();
@@ -215,6 +222,7 @@ export async function createMediaFromBuffer(input: {
       return created;
     });
 
+    if (shouldUploadRemote) enqueueMediaRemoteUpload(record.id);
     return getMediaWithVariants(record.id);
   } catch (error) {
     await rm(directory, { recursive: true, force: true }).catch(() => undefined);
@@ -241,11 +249,27 @@ export async function cleanupExpiredMedia(limit = 50): Promise<number> {
     .where(and(eq(media.status, 'temp'), lt(media.expiresAt, new Date())))
     .limit(limit);
 
+  if (expired.length === 0) return 0;
+
+  const settings = await getSiteSettings();
+  const r2Config = r2ConfigFromSettings(settings);
   for (const record of expired) {
     await rm(absolutePath(keyDirectory(record.storageKey)), {
       recursive: true,
       force: true,
     }).catch(() => undefined);
+
+    if (r2Config && record.remoteState !== 'none') {
+      const variants = await db
+        .select({ storageKey: mediaVariants.storageKey })
+        .from(mediaVariants)
+        .where(eq(mediaVariants.mediaId, record.id));
+      await Promise.all(
+        [record.storageKey, ...variants.map((variant) => variant.storageKey)].map((key) =>
+          deleteR2Object(r2Config, key).catch(() => undefined),
+        ),
+      );
+    }
 
     await db.update(media).set({ status: 'deleted' }).where(eq(media.id, record.id));
   }
@@ -257,7 +281,7 @@ export function serializeMedia(
   record: MediaRecord,
   variants: MediaVariantRecord[],
 ): Record<string, unknown> {
-  const urls = mediaUrls(record.id);
+  const urls = mediaUrlSet(record, variants, true);
 
   return {
     id: record.id,

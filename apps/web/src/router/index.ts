@@ -93,6 +93,11 @@ const defs: RouteDef[] = [
     component: () => import('../views/AdminUsersView.vue'),
   },
   {
+    path: '/admin/media',
+    name: 'admin-media',
+    component: () => import('../views/AdminMediaView.vue'),
+  },
+  {
     path: '/admin/settings',
     name: 'admin-settings',
     component: () => import('../views/AdminSettingsView.vue'),

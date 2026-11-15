@@ -4,6 +4,7 @@ import { db } from '../db/client';
 import { appMeta } from '../db/schema';
 import { logger } from '../lib/logger';
 import { decryptSecret, encryptSecret, maskSecret } from '../lib/crypto';
+import { config } from '../config/env';
 
 const SETTINGS_KEY = 'site.settings';
 
@@ -18,6 +19,13 @@ export interface SiteSettings {
   aiApiKeyEnc: string | null;
   reversePrompt: string | null;
   translationPrompt: string | null;
+  storageMode: 'local' | 'hybrid' | 'cloud';
+  deliveryMode: 'site' | 'cdn';
+  cdnBaseUrl: string | null;
+  r2Endpoint: string | null;
+  r2Bucket: string | null;
+  r2AccessKeyIdEnc: string | null;
+  r2SecretAccessKeyEnc: string | null;
 }
 
 export interface PublicSiteSettings {
@@ -31,6 +39,15 @@ export interface PublicSiteSettings {
   aiApiKeyMasked: string | null;
   reversePrompt: string | null;
   translationPrompt: string | null;
+  storageMode: 'local' | 'hybrid' | 'cloud';
+  deliveryMode: 'site' | 'cdn';
+  cdnBaseUrl: string | null;
+  r2Endpoint: string | null;
+  r2Bucket: string | null;
+  r2AccessKeyIdMasked: string | null;
+  r2SecretAccessKeyMasked: string | null;
+  r2Configured: boolean;
+  localUploadPath: string;
 }
 
 export const defaultSettings: SiteSettings = {
@@ -44,6 +61,13 @@ export const defaultSettings: SiteSettings = {
   aiApiKeyEnc: null,
   reversePrompt: null,
   translationPrompt: null,
+  storageMode: 'local',
+  deliveryMode: 'site',
+  cdnBaseUrl: null,
+  r2Endpoint: null,
+  r2Bucket: null,
+  r2AccessKeyIdEnc: null,
+  r2SecretAccessKeyEnc: null,
 };
 
 export async function getSiteSettings(): Promise<SiteSettings> {
@@ -73,6 +97,25 @@ function publicSettings(settings: SiteSettings): PublicSiteSettings {
     if (plaintext) masked = maskSecret(plaintext);
   }
 
+  let accessKeyMasked: string | null = null;
+  let secretMasked: string | null = null;
+  let accessKeyPresent = false;
+  let secretPresent = false;
+  if (settings.r2AccessKeyIdEnc) {
+    const plaintext = decryptSecret(settings.r2AccessKeyIdEnc);
+    if (plaintext) {
+      accessKeyMasked = maskSecret(plaintext);
+      accessKeyPresent = true;
+    }
+  }
+  if (settings.r2SecretAccessKeyEnc) {
+    const plaintext = decryptSecret(settings.r2SecretAccessKeyEnc);
+    if (plaintext) {
+      secretMasked = maskSecret(plaintext);
+      secretPresent = true;
+    }
+  }
+
   return {
     siteName: settings.siteName,
     siteDescription: settings.siteDescription,
@@ -84,6 +127,17 @@ function publicSettings(settings: SiteSettings): PublicSiteSettings {
     aiApiKeyMasked: masked,
     reversePrompt: settings.reversePrompt,
     translationPrompt: settings.translationPrompt,
+    storageMode: settings.storageMode,
+    deliveryMode: settings.deliveryMode,
+    cdnBaseUrl: settings.cdnBaseUrl,
+    r2Endpoint: settings.r2Endpoint,
+    r2Bucket: settings.r2Bucket,
+    r2AccessKeyIdMasked: accessKeyMasked,
+    r2SecretAccessKeyMasked: secretMasked,
+    r2Configured: Boolean(
+      settings.r2Endpoint && settings.r2Bucket && accessKeyPresent && secretPresent,
+    ),
+    localUploadPath: config.uploadDir,
   };
 }
 
@@ -93,7 +147,13 @@ export async function getPublicSiteSettings(): Promise<PublicSiteSettings> {
 
 export async function updateSiteSettings(
   actorId: string,
-  patch: Partial<SiteSettings> & { aiApiKey?: string; clearAiApiKey?: boolean },
+  patch: Partial<SiteSettings> & {
+    aiApiKey?: string;
+    clearAiApiKey?: boolean;
+    r2AccessKeyId?: string;
+    r2SecretAccessKey?: string;
+    clearR2Credentials?: boolean;
+  },
 ): Promise<PublicSiteSettings> {
   const current = await getSiteSettings();
   const next: SiteSettings = { ...current };
@@ -109,6 +169,21 @@ export async function updateSiteSettings(
   if (patch.aiModel !== undefined) next.aiModel = patch.aiModel;
   if (patch.reversePrompt !== undefined) next.reversePrompt = patch.reversePrompt;
   if (patch.translationPrompt !== undefined) next.translationPrompt = patch.translationPrompt;
+  if (patch.storageMode !== undefined) next.storageMode = patch.storageMode;
+  if (patch.deliveryMode !== undefined) next.deliveryMode = patch.deliveryMode;
+  if (patch.cdnBaseUrl !== undefined) next.cdnBaseUrl = patch.cdnBaseUrl;
+  if (patch.r2Endpoint !== undefined) next.r2Endpoint = patch.r2Endpoint;
+  if (patch.r2Bucket !== undefined) next.r2Bucket = patch.r2Bucket;
+
+  if (patch.clearR2Credentials) {
+    next.r2AccessKeyIdEnc = null;
+    next.r2SecretAccessKeyEnc = null;
+  } else {
+    if (patch.r2AccessKeyId) next.r2AccessKeyIdEnc = encryptSecret(patch.r2AccessKeyId);
+    if (patch.r2SecretAccessKey) {
+      next.r2SecretAccessKeyEnc = encryptSecret(patch.r2SecretAccessKey);
+    }
+  }
 
   if (patch.clearAiApiKey) {
     next.aiApiKeyEnc = null;

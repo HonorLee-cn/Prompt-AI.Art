@@ -204,6 +204,50 @@ export interface AdminSettings {
   aiApiKeyMasked: string | null;
   reversePrompt: string | null;
   translationPrompt: string | null;
+  storageMode: 'local' | 'hybrid' | 'cloud';
+  deliveryMode: 'site' | 'cdn';
+  cdnBaseUrl: string | null;
+  r2Endpoint: string | null;
+  r2Bucket: string | null;
+  r2AccessKeyIdMasked: string | null;
+  r2SecretAccessKeyMasked: string | null;
+  r2Configured: boolean;
+  localUploadPath: string;
+}
+
+export interface MediaMigrationJob {
+  id: string;
+  status: 'pending' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled';
+  total: number;
+  completed: number;
+  failed: number;
+  totalBytes: number;
+  completedBytes: number;
+  lastError: string | null;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  updatedAt: string;
+}
+
+export interface AdminMediaOverview {
+  settings: {
+    storageMode: 'local' | 'hybrid' | 'cloud';
+    deliveryMode: 'site' | 'cdn';
+    cdnBaseUrl: string | null;
+    r2Configured: boolean;
+    localUploadPath: string;
+  };
+  stats: {
+    total: number;
+    none: number;
+    pending: number;
+    uploading: number;
+    ready: number;
+    failed: number;
+  };
+  bytes: { total: number; ready: number };
+  job: MediaMigrationJob | null;
 }
 
 export interface ReverseResult {
