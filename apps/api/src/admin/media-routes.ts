@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db/client';
-import { media } from '../db/schema';
+import { media, promptMedia, prompts } from '../db/schema';
 import { AppError } from '../errors';
 import { requireUuidParam } from '../lib/params';
 import { requireAdminSession } from '../middleware/auth';
@@ -16,6 +16,7 @@ import {
   startMigration,
 } from '../media/migration';
 import { enqueueMediaRemoteUpload } from '../media/upload-queue';
+import { deletedPromptCutoff, purgeDeletedPromptMedia } from '../media/purge';
 
 const migrationActionSchema = z.object({
   action: z.enum(['pause', 'resume', 'cancel']),
@@ -34,6 +35,14 @@ adminMediaRouter.get('/overview', requireAdminSession, async (_req, res) => {
     .from(media)
     .where(inArray(media.status, ['temp', 'active']))
     .groupBy(media.remoteState);
+
+  const [deleted] = await db
+    .select({ count: sql<number>`count(distinct ${prompts.id})::int` })
+    .from(prompts)
+    .innerJoin(promptMedia, eq(promptMedia.promptId, prompts.id))
+    .where(
+      and(isNotNull(prompts.deletedAt), lt(prompts.deletedAt, deletedPromptCutoff())),
+    );
 
   const stats = { total: 0, none: 0, pending: 0, uploading: 0, ready: 0, failed: 0 };
   const bytes = { total: 0, ready: 0 };
@@ -55,8 +64,14 @@ adminMediaRouter.get('/overview', requireAdminSession, async (_req, res) => {
     },
     stats,
     bytes,
+    deletedPrompts: Number(deleted?.count ?? 0),
     job: await getLatestMigration(),
   });
+});
+
+adminMediaRouter.post('/purge-deleted', requireAdminSession, requireCsrf, async (_req, res) => {
+  const result = await purgeDeletedPromptMedia();
+  res.json(result);
 });
 
 adminMediaRouter.post('/test', requireAdminSession, requireCsrf, async (_req, res) => {

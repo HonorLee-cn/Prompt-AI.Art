@@ -6,6 +6,7 @@ import type { AdminMediaOverview, MediaMigrationJob } from '../types';
 
 const loading = ref(true);
 const busy = ref(false);
+const cleaning = ref(false);
 const message = ref('');
 const overview = ref<AdminMediaOverview | null>(null);
 let timer: number | undefined;
@@ -65,6 +66,30 @@ async function load(): Promise<void> {
     message.value = '读取迁移状态失败';
   } finally {
     loading.value = false;
+  }
+}
+
+async function purgeDeleted(): Promise<void> {
+  const count = overview.value?.deletedPrompts ?? 0;
+  if (count === 0) return;
+  if (
+    !window.confirm(
+      `将清理 ${count} 条删除超过 24 小时的提示词图片，包括本地文件和云端对象。清理后这些内容无法再恢复图片，确定继续？`,
+    )
+  ) {
+    return;
+  }
+
+  cleaning.value = true;
+  message.value = '';
+  try {
+    const result = await adminApi.purgeDeletedMedia();
+    message.value = `已清理 ${result.prompts} 条提示词、${result.media} 张图片，释放 ${formatBytes(result.bytes)}`;
+    await load();
+  } catch {
+    message.value = '清理已删除提示词图片失败';
+  } finally {
+    cleaning.value = false;
   }
 }
 
@@ -234,6 +259,33 @@ onBeforeUnmount(() => window.clearInterval(timer));
           </button>
         </div>
         <p v-if="message" class="mt-3 text-xs text-neutral-400">{{ message }}</p>
+      </section>
+
+      <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm text-neutral-200">已删除提示词图片清理</h2>
+            <p class="mt-1 text-xs text-neutral-500">
+              清理删除超过 24 小时的提示词关联图片，同时删除本地文件和 R2 原图及全部尺寸变体。
+            </p>
+          </div>
+          <span class="rounded-full bg-white/5 px-2.5 py-1 text-xs text-neutral-400">
+            {{ overview?.deletedPrompts ?? 0 }} 条待清理
+          </span>
+        </div>
+
+        <p class="mt-4 rounded-xl border border-rose-400/20 bg-rose-500/5 px-4 py-3 text-xs text-rose-200">
+          仅处理软删除超过 24 小时的提示词。若之后恢复这些提示词，图片将不可用；未被其他提示词引用的图片会被永久删除。
+        </p>
+
+        <button
+          type="button"
+          class="mt-4 rounded-xl border border-rose-400/30 px-4 py-2 text-xs text-rose-200 hover:bg-rose-500/10 disabled:opacity-40"
+          :disabled="cleaning || (overview?.deletedPrompts ?? 0) === 0"
+          @click="purgeDeleted"
+        >
+          {{ cleaning ? '清理中…' : '清理已超时提示词图片' }}
+        </button>
       </section>
     </div>
   </AdminLayout>

@@ -559,6 +559,13 @@ export const adminApi = {
     });
   },
 
+  purgeDeletedMedia() {
+    return request<{ prompts: number; media: number; bytes: number }>(
+      '/admin/media/purge-deleted',
+      { method: 'POST' },
+    );
+  },
+
   startMigration() {
     return request<{ job: MediaMigrationJob }>('/admin/media/migration', { method: 'POST' });
   },

@@ -247,6 +247,7 @@ export interface AdminMediaOverview {
     failed: number;
   };
   bytes: { total: number; ready: number };
+  deletedPrompts: number;
   job: MediaMigrationJob | null;
 }
 
