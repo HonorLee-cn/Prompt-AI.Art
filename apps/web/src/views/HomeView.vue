@@ -86,26 +86,26 @@ const selectedTagObjects = computed(() =>
   ),
 );
 const cardLayoutClass = computed(() => {
-  const gap = cardSize.value === 's' ? 'gap-3' : cardSize.value === 'l' ? 'gap-5' : 'gap-4';
+  const gap = cardSize.value === 's' ? 'gap-2' : cardSize.value === 'l' ? 'gap-4' : 'gap-3';
   if (layout.value === 'masonry') {
-    if (cardSize.value === 's') return `columns-3 ${gap} md:columns-4 xl:columns-6 2xl:columns-7`;
-    if (cardSize.value === 'l') return `columns-1 ${gap} sm:columns-2 xl:columns-3 2xl:columns-4`;
-    return `columns-2 ${gap} md:columns-3 xl:columns-4 2xl:columns-5`;
+    if (cardSize.value === 's') return `columns-4 ${gap} md:columns-5 xl:columns-7 2xl:columns-8`;
+    if (cardSize.value === 'l') return `columns-2 ${gap} md:columns-3 xl:columns-4 2xl:columns-5`;
+    return `columns-3 ${gap} md:columns-4 xl:columns-6 2xl:columns-7`;
   }
 
   if (cardSize.value === 's') {
-    return `grid grid-cols-3 ${gap} md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7`;
+    return `grid grid-cols-4 ${gap} md:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8`;
   }
   if (cardSize.value === 'l') {
-    return `grid grid-cols-1 ${gap} sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4`;
+    return `grid grid-cols-2 ${gap} md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5`;
   }
-  return `grid grid-cols-2 ${gap} md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5`;
+  return `grid grid-cols-3 ${gap} md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7`;
 });
 
 const loadingGridClass = computed(() => {
-  if (cardSize.value === 's') return 'grid grid-cols-3 gap-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7';
-  if (cardSize.value === 'l') return 'grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4';
-  return 'grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5';
+  if (cardSize.value === 's') return 'grid grid-cols-4 gap-2 md:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8';
+  if (cardSize.value === 'l') return 'grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5';
+  return 'grid grid-cols-3 gap-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7';
 });
 
 const sortOptions = computed<Array<{ value: SortMode; label: string }>>(() => [
