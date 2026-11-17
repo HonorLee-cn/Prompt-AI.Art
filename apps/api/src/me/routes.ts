@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { config } from '../config/env';
 import { AppError } from '../errors';
 import { validate } from '../lib/validate';
 import { requireSession } from '../middleware/auth';
@@ -53,7 +52,6 @@ meSettingsRouter.post(
   }),
   validate(translateSchema),
   async (req, res) => {
-    if (!config.translate.enabled) throw new AppError('TRANSLATION_UNAVAILABLE');
     const text = await translateText(req.body);
     res.json({ text });
   },

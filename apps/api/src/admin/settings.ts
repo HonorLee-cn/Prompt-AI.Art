@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { SITE, UPLOAD_LIMITS } from '@promptai/shared';
 import { db } from '../db/client';
@@ -7,6 +8,18 @@ import { decryptSecret, encryptSecret, maskSecret } from '../lib/crypto';
 import { config } from '../config/env';
 
 const SETTINGS_KEY = 'site.settings';
+
+export type TranslationMode = 'api' | 'api_llm' | 'llm';
+export type TranslationProvider = 'google' | 'microsoft';
+
+export interface TranslationApiSettings {
+  id: string;
+  provider: TranslationProvider;
+  label: string;
+  enabled: boolean;
+  apiKeyEnc: string | null;
+  region: string | null;
+}
 
 export interface SiteSettings {
   siteName: string;
@@ -19,6 +32,8 @@ export interface SiteSettings {
   aiApiKeyEnc: string | null;
   reversePrompt: string | null;
   translationPrompt: string | null;
+  translationMode: TranslationMode;
+  translationApis: TranslationApiSettings[];
   storageMode: 'local' | 'hybrid' | 'cloud';
   deliveryMode: 'site' | 'cdn';
   cdnBaseUrl: string | null;
@@ -61,6 +76,8 @@ export const defaultSettings: SiteSettings = {
   aiApiKeyEnc: null,
   reversePrompt: null,
   translationPrompt: null,
+  translationMode: 'api_llm',
+  translationApis: [],
   storageMode: 'local',
   deliveryMode: 'site',
   cdnBaseUrl: null,
@@ -69,6 +86,27 @@ export const defaultSettings: SiteSettings = {
   r2AccessKeyIdEnc: null,
   r2SecretAccessKeyEnc: null,
 };
+
+function normalizeTranslationApis(value: unknown): TranslationApiSettings[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const raw = item as Record<string, unknown>;
+    const provider = raw['provider'];
+    if (provider !== 'google' && provider !== 'microsoft') return [];
+    const label = typeof raw['label'] === 'string' ? raw['label'].trim().slice(0, 50) : '';
+    const apiKeyEnc = typeof raw['apiKeyEnc'] === 'string' ? raw['apiKeyEnc'] : null;
+    const region = typeof raw['region'] === 'string' ? raw['region'].trim().slice(0, 50) : null;
+    return [{
+      id: typeof raw['id'] === 'string' && raw['id'] ? raw['id'] : randomUUID(),
+      provider,
+      label,
+      enabled: raw['enabled'] !== false,
+      apiKeyEnc,
+      region: region || null,
+    }];
+  });
+}
 
 export async function getSiteSettings(): Promise<SiteSettings> {
   const [row] = await db.select().from(appMeta).where(eq(appMeta.key, SETTINGS_KEY)).limit(1);
@@ -81,6 +119,10 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     };
     const { systemPrompt, ...rest } = parsed;
     const merged = { ...defaultSettings, ...rest };
+    if (!['api', 'api_llm', 'llm'].includes(merged.translationMode)) {
+      merged.translationMode = defaultSettings.translationMode;
+    }
+    merged.translationApis = normalizeTranslationApis(rest.translationApis);
     if (!merged.reversePrompt && systemPrompt) {
       merged.reversePrompt = systemPrompt;
     }
@@ -169,6 +211,10 @@ export async function updateSiteSettings(
   if (patch.aiModel !== undefined) next.aiModel = patch.aiModel;
   if (patch.reversePrompt !== undefined) next.reversePrompt = patch.reversePrompt;
   if (patch.translationPrompt !== undefined) next.translationPrompt = patch.translationPrompt;
+  if (patch.translationMode !== undefined) next.translationMode = patch.translationMode;
+  if (patch.translationApis !== undefined) {
+    next.translationApis = normalizeTranslationApis(patch.translationApis);
+  }
   if (patch.storageMode !== undefined) next.storageMode = patch.storageMode;
   if (patch.deliveryMode !== undefined) next.deliveryMode = patch.deliveryMode;
   if (patch.cdnBaseUrl !== undefined) next.cdnBaseUrl = patch.cdnBaseUrl;

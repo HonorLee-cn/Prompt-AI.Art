@@ -16,6 +16,9 @@ import type {
   PromptRevision,
   PromptPage,
   MediaMigrationJob,
+  TranslationAdminConfig,
+  TranslationMode,
+  TranslationProvider,
   Tag,
   User,
 } from '../types';
@@ -580,6 +583,59 @@ export const adminApi = {
     return request<{ settings: AdminSettings }>('/admin/settings', {
       method: 'PATCH',
       body: input,
+    });
+  },
+
+  translationConfig() {
+    return request<{ config: TranslationAdminConfig }>('/admin/translation');
+  },
+
+  setTranslationMode(mode: TranslationMode) {
+    return request<{ config: TranslationAdminConfig }>('/admin/translation', {
+      method: 'PATCH',
+      body: { mode },
+    });
+  },
+
+  addTranslationApi(input: {
+    provider: TranslationProvider;
+    label?: string;
+    apiKey: string;
+    region?: string;
+    enabled?: boolean;
+  }) {
+    return request<{ config: TranslationAdminConfig }>('/admin/translation/apis', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  updateTranslationApi(
+    id: string,
+    input: {
+      label?: string;
+      apiKey?: string;
+      region?: string;
+      enabled?: boolean;
+      clearApiKey?: boolean;
+    },
+  ) {
+    return request<{ config: TranslationAdminConfig }>(`/admin/translation/apis/${id}`, {
+      method: 'PATCH',
+      body: input,
+    });
+  },
+
+  deleteTranslationApi(id: string) {
+    return request<{ config: TranslationAdminConfig }>(`/admin/translation/apis/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  reorderTranslationApis(ids: string[]) {
+    return request<{ config: TranslationAdminConfig }>('/admin/translation/apis/reorder', {
+      method: 'POST',
+      body: { ids },
     });
   },
 

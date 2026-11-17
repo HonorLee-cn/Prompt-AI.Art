@@ -234,6 +234,24 @@ export interface AdminSettings {
   localUploadPath: string;
 }
 
+export type TranslationMode = 'api' | 'api_llm' | 'llm';
+export type TranslationProvider = 'google' | 'microsoft';
+
+export interface TranslationApiConfig {
+  id: string;
+  provider: TranslationProvider;
+  label: string;
+  enabled: boolean;
+  region: string | null;
+  apiKeyMasked: string | null;
+  hasKey: boolean;
+}
+
+export interface TranslationAdminConfig {
+  mode: TranslationMode;
+  apis: TranslationApiConfig[];
+}
+
 export interface MediaMigrationJob {
   id: string;
   status: 'pending' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled';

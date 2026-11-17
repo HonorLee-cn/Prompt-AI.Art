@@ -1,6 +1,11 @@
-import { getSiteSettings } from '../admin/settings';
+import { chatCompletion, getAiConfig, type ChatMessage } from '../ai/provider';
 import { config } from '../config/env';
 import { AppError } from '../errors';
+import { logger } from '../lib/logger';
+import {
+  getTranslationRuntimeConfig,
+  type TranslationApiRuntime,
+} from '../translation/config';
 
 export interface TranslateInput {
   text: string;
@@ -8,13 +13,100 @@ export interface TranslateInput {
   to: 'zh' | 'en';
 }
 
-export async function translateText(input: TranslateInput): Promise<string> {
-  const { baseUrl, apiKey, model } = config.translate;
+const API_TIMEOUT_MS = 15_000;
 
-  if (!baseUrl) {
-    throw new AppError('TRANSLATION_UNAVAILABLE');
+function googleTarget(to: 'zh' | 'en'): string {
+  return to === 'zh' ? 'zh-CN' : 'en';
+}
+
+function microsoftTarget(to: 'zh' | 'en'): string {
+  return to === 'zh' ? 'zh-Hans' : 'en';
+}
+
+function sourceCode(from: 'zh' | 'en'): string {
+  return from === 'zh' ? 'zh' : 'en';
+}
+
+function decodeHtmlEntities(value: string): string {
+  return value
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&#(\d+);/g, (_match, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_match, code: string) => String.fromCodePoint(parseInt(code, 16)));
+}
+
+async function translateWithGoogle(api: TranslationApiRuntime, input: TranslateInput): Promise<string> {
+  const url = new URL('https://translation.googleapis.com/language/translate/v2');
+  url.searchParams.set('key', api.apiKey);
+
+  const body: Record<string, unknown> = {
+    q: input.text,
+    target: googleTarget(input.to),
+    format: 'text',
+  };
+  if (input.from !== 'auto') body['source'] = sourceCode(input.from);
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    throw new AppError('TRANSLATION_FAILED', `Google Translate returned ${response.status}.`);
   }
 
+  const payload = (await response.json()) as {
+    data?: { translations?: Array<{ translatedText?: string }> };
+  };
+  const translated = payload.data?.translations?.[0]?.translatedText;
+  if (!translated) throw new AppError('TRANSLATION_FAILED', 'Google Translate returned no text.');
+  return decodeHtmlEntities(translated).trim();
+}
+
+async function translateWithMicrosoft(
+  api: TranslationApiRuntime,
+  input: TranslateInput,
+): Promise<string> {
+  const url = new URL('https://api.cognitive.microsofttranslator.com/translate');
+  url.searchParams.set('api-version', '3.0');
+  url.searchParams.set('to', microsoftTarget(input.to));
+  if (input.from !== 'auto') url.searchParams.set('from', sourceCode(input.from));
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'Ocp-Apim-Subscription-Key': api.apiKey,
+      ...(api.region ? { 'Ocp-Apim-Subscription-Region': api.region } : {}),
+    },
+    body: JSON.stringify([{ Text: input.text }]),
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    throw new AppError(
+      'TRANSLATION_FAILED',
+      `Microsoft Translator returned ${response.status}.`,
+    );
+  }
+
+  const payload = (await response.json()) as Array<{
+    translations?: Array<{ text?: string }>;
+  }>;
+  const translated = payload[0]?.translations?.[0]?.text;
+  if (!translated) {
+    throw new AppError('TRANSLATION_FAILED', 'Microsoft Translator returned no text.');
+  }
+  return translated.trim();
+}
+
+function translationInstruction(input: TranslateInput): string {
   const target = input.to === 'zh' ? 'Simplified Chinese' : 'English';
   const source =
     input.from === 'auto'
@@ -22,15 +114,32 @@ export async function translateText(input: TranslateInput): Promise<string> {
       : input.from === 'zh'
         ? 'Simplified Chinese'
         : 'English';
-
-  const settings = await getSiteSettings();
-  const instruction =
+  return (
     'You are a translation engine. Translate the user text from ' +
     `${source} to ${target}. Preserve line breaks and prompt keywords. ` +
-    'Return only the translated text, without quotes or explanations.';
-  const systemContent = settings.translationPrompt
-    ? `${settings.translationPrompt}\n\n${instruction}`
+    'Return only the translated text, without quotes or explanations.'
+  );
+}
+
+async function translateWithConfiguredLlm(input: TranslateInput): Promise<string> {
+  const ai = await getAiConfig();
+  if (!ai.enabled) throw new AppError('TRANSLATION_UNAVAILABLE');
+
+  const instruction = translationInstruction(input);
+  const systemContent = ai.translationPrompt
+    ? `${ai.translationPrompt}\n\n${instruction}`
     : instruction;
+  const messages: ChatMessage[] = [
+    { role: 'system', content: systemContent },
+    { role: 'user', content: input.text },
+  ];
+
+  return (await chatCompletion(ai, messages, { maxTokens: 2000, json: false })).trim();
+}
+
+async function translateWithEnvironment(input: TranslateInput): Promise<string> {
+  const { baseUrl, apiKey, model } = config.translate;
+  if (!baseUrl) throw new AppError('TRANSLATION_UNAVAILABLE');
 
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
@@ -42,22 +151,76 @@ export async function translateText(input: TranslateInput): Promise<string> {
       model,
       temperature: 0,
       messages: [
-        { role: 'system', content: systemContent },
+        { role: 'system', content: translationInstruction(input) },
         { role: 'user', content: input.text },
       ],
     }),
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
   });
 
-  if (!response.ok) {
-    throw new AppError('TRANSLATION_FAILED');
-  }
+  if (!response.ok) throw new AppError('TRANSLATION_FAILED');
 
   const payload = (await response.json()) as {
     choices?: Array<{ message?: { content?: string } }>;
   };
   const translated = payload.choices?.[0]?.message?.content?.trim();
-
   if (!translated) throw new AppError('TRANSLATION_FAILED');
   return translated;
+}
+
+async function translateWithLlm(input: TranslateInput): Promise<string> {
+  try {
+    return await translateWithConfiguredLlm(input);
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'TRANSLATION_UNAVAILABLE') {
+      return translateWithEnvironment(input);
+    }
+    logger.warn(
+      { error: error instanceof Error ? error.message : String(error) },
+      'configured LLM translation failed; trying legacy translator',
+    );
+    return translateWithEnvironment(input);
+  }
+}
+
+async function translateWithApi(api: TranslationApiRuntime, input: TranslateInput): Promise<string> {
+  if (api.provider === 'google') return translateWithGoogle(api, input);
+  return translateWithMicrosoft(api, input);
+}
+
+export async function translateText(input: TranslateInput): Promise<string> {
+  const runtime = await getTranslationRuntimeConfig();
+
+  if (runtime.mode !== 'llm') {
+    let lastError: unknown = null;
+    for (const api of runtime.apis) {
+      try {
+        return await translateWithApi(api, input);
+      } catch (error) {
+        lastError = error;
+        logger.warn(
+          {
+            provider: api.provider,
+            apiId: api.id,
+            error: error instanceof Error ? error.message : String(error),
+          },
+          'translation API failed; trying next',
+        );
+      }
+    }
+
+    if (runtime.mode === 'api') {
+      if (!runtime.apis.length) {
+        throw new AppError(
+          'TRANSLATION_UNAVAILABLE',
+          '未启用翻译 API，请在后台“翻译配置”中添加并启用。',
+        );
+      }
+      throw lastError instanceof AppError
+        ? lastError
+        : new AppError('TRANSLATION_FAILED');
+    }
+  }
+
+  return translateWithLlm(input);
 }

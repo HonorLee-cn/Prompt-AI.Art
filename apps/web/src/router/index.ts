@@ -103,6 +103,11 @@ const defs: RouteDef[] = [
     component: () => import('../views/AdminSettingsView.vue'),
   },
   {
+    path: '/admin/translation',
+    name: 'admin-translation',
+    component: () => import('../views/AdminTranslationView.vue'),
+  },
+  {
     path: '/admin/prompts/reverse',
     name: 'admin-reverse-prompt',
     component: () => import('../views/AdminPromptSettingView.vue'),

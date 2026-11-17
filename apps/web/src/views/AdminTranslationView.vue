@@ -1,0 +1,501 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue';
+import AdminLayout from '../components/AdminLayout.vue';
+import { adminApi } from '../lib/api';
+import type {
+  TranslationAdminConfig,
+  TranslationApiConfig,
+  TranslationMode,
+  TranslationProvider,
+} from '../types';
+
+const loading = ref(true);
+const config = ref<TranslationAdminConfig | null>(null);
+const modeSaving = ref(false);
+const message = ref('');
+const error = ref('');
+
+const modalOpen = ref(false);
+const editing = ref<TranslationApiConfig | null>(null);
+const saving = ref(false);
+const formError = ref('');
+const form = reactive({
+  provider: 'google' as TranslationProvider,
+  label: '',
+  apiKey: '',
+  region: '',
+  enabled: true,
+});
+
+const draggingId = ref<string | null>(null);
+const dragOverId = ref<string | null>(null);
+
+const modeOptions: Array<{ value: TranslationMode; title: string; detail: string }> = [
+  {
+    value: 'api',
+    title: 'API',
+    detail: '只按顺序请求下方启用的翻译 API。',
+  },
+  {
+    value: 'api_llm',
+    title: 'API+LLM API',
+    detail: '先按顺序请求翻译 API，全部失败后使用 LLM API。',
+  },
+  {
+    value: 'llm',
+    title: 'LLM API',
+    detail: '只使用系统设置中的 AI 供应商进行翻译。',
+  },
+];
+
+const enabledCount = computed(() => config.value?.apis.filter((api) => api.enabled).length ?? 0);
+
+function describe(errorValue: unknown): string {
+  return errorValue instanceof Error ? errorValue.message : '操作失败，请稍后重试。';
+}
+
+function providerName(provider: TranslationProvider): string {
+  return provider === 'google' ? 'Google Translate' : 'Microsoft Translator';
+}
+
+function providerMark(provider: TranslationProvider): string {
+  return provider === 'google' ? 'G' : 'M';
+}
+
+function providerTone(provider: TranslationProvider): string {
+  return provider === 'google'
+    ? 'border-sky-400/25 bg-sky-500/10 text-sky-200'
+    : 'border-violet-400/25 bg-violet-500/10 text-violet-200';
+}
+
+function apiParams(api: TranslationApiConfig): string {
+  const key = api.apiKeyMasked ? `Key ${api.apiKeyMasked}` : 'Key 未设置';
+  return api.region ? `${key} · ${api.region}` : key;
+}
+
+async function load(): Promise<void> {
+  loading.value = true;
+  error.value = '';
+  try {
+    const response = await adminApi.translationConfig();
+    config.value = response.config;
+  } catch (errorValue) {
+    error.value = describe(errorValue);
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function chooseMode(mode: TranslationMode): Promise<void> {
+  if (!config.value || config.value.mode === mode || modeSaving.value) return;
+  modeSaving.value = true;
+  message.value = '';
+  error.value = '';
+  try {
+    const response = await adminApi.setTranslationMode(mode);
+    config.value = response.config;
+    message.value = '调用模式已保存。';
+  } catch (errorValue) {
+    error.value = describe(errorValue);
+  } finally {
+    modeSaving.value = false;
+  }
+}
+
+function openAdd(): void {
+  editing.value = null;
+  form.provider = 'google';
+  form.label = '';
+  form.apiKey = '';
+  form.region = '';
+  form.enabled = true;
+  formError.value = '';
+  modalOpen.value = true;
+}
+
+function openEdit(api: TranslationApiConfig): void {
+  editing.value = api;
+  form.provider = api.provider;
+  form.label = api.label;
+  form.apiKey = '';
+  form.region = api.region ?? '';
+  form.enabled = api.enabled;
+  formError.value = '';
+  modalOpen.value = true;
+}
+
+function closeModal(): void {
+  if (!saving.value) modalOpen.value = false;
+}
+
+async function submit(): Promise<void> {
+  formError.value = '';
+  const apiKey = form.apiKey.trim();
+  if (!editing.value && !apiKey) {
+    formError.value = '请输入 API Key。';
+    return;
+  }
+  if (form.provider === 'microsoft' && !form.region.trim()) {
+    formError.value = 'Microsoft Translator 需要填写 Region。';
+    return;
+  }
+
+  saving.value = true;
+  message.value = '';
+  error.value = '';
+  try {
+    const response = editing.value
+      ? await adminApi.updateTranslationApi(editing.value.id, {
+          label: form.label.trim() || undefined,
+          ...(apiKey ? { apiKey } : {}),
+          ...(form.provider === 'microsoft' ? { region: form.region.trim() } : {}),
+          enabled: form.enabled,
+        })
+      : await adminApi.addTranslationApi({
+          provider: form.provider,
+          label: form.label.trim() || undefined,
+          apiKey,
+          ...(form.provider === 'microsoft' ? { region: form.region.trim() } : {}),
+          enabled: form.enabled,
+        });
+
+    config.value = response.config;
+    modalOpen.value = false;
+    message.value = editing.value ? '翻译 API 已更新。' : '翻译 API 已添加。';
+  } catch (errorValue) {
+    formError.value = describe(errorValue);
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function toggle(api: TranslationApiConfig): Promise<void> {
+  error.value = '';
+  message.value = '';
+  try {
+    const response = await adminApi.updateTranslationApi(api.id, { enabled: !api.enabled });
+    config.value = response.config;
+  } catch (errorValue) {
+    error.value = describe(errorValue);
+  }
+}
+
+async function remove(api: TranslationApiConfig): Promise<void> {
+  if (!window.confirm(`确定删除「${api.label}」吗？`)) return;
+  error.value = '';
+  message.value = '';
+  try {
+    const response = await adminApi.deleteTranslationApi(api.id);
+    config.value = response.config;
+    message.value = '翻译 API 已删除。';
+  } catch (errorValue) {
+    error.value = describe(errorValue);
+  }
+}
+
+function startDrag(id: string): void {
+  draggingId.value = id;
+}
+
+function dragOver(id: string): void {
+  if (draggingId.value && draggingId.value !== id) dragOverId.value = id;
+}
+
+async function dropOn(targetId: string): Promise<void> {
+  const sourceId = draggingId.value;
+  draggingId.value = null;
+  dragOverId.value = null;
+  if (!config.value || !sourceId || sourceId === targetId) return;
+
+  const previous = config.value.apis;
+  const sourceIndex = previous.findIndex((item) => item.id === sourceId);
+  const targetIndex = previous.findIndex((item) => item.id === targetId);
+  if (sourceIndex < 0 || targetIndex < 0) return;
+
+  const ordered = [...previous];
+  const [moved] = ordered.splice(sourceIndex, 1);
+  if (!moved) return;
+  ordered.splice(targetIndex, 0, moved);
+  config.value = { ...config.value, apis: ordered };
+
+  try {
+    const response = await adminApi.reorderTranslationApis(ordered.map((item) => item.id));
+    config.value = response.config;
+    message.value = '翻译 API 顺序已保存。';
+  } catch (errorValue) {
+    config.value = { ...config.value, apis: previous };
+    error.value = describe(errorValue);
+  }
+}
+
+function endDrag(): void {
+  draggingId.value = null;
+  dragOverId.value = null;
+}
+
+onMounted(load);
+</script>
+
+<template>
+  <AdminLayout>
+    <div class="space-y-5">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-xs uppercase tracking-[0.3em] text-sky-300/80">TRANSLATION</p>
+          <h2 class="mt-1 text-xl font-semibold text-neutral-100">翻译配置</h2>
+          <p class="mt-1 max-w-2xl text-sm text-neutral-500">
+            配置用户中心的提示词翻译能力。翻译 API 按列表顺序依次尝试，失败后自动使用下一个。
+          </p>
+        </div>
+        <button
+          type="button"
+          class="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-medium text-neutral-950 hover:bg-sky-400"
+          @click="openAdd"
+        >
+          ＋ 添加翻译 API
+        </button>
+      </div>
+
+      <div v-if="error" class="rounded-xl border border-rose-400/20 bg-rose-500/5 px-4 py-3 text-sm text-rose-200">
+        {{ error }}
+      </div>
+      <div v-if="message" class="rounded-xl border border-emerald-400/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-200">
+        {{ message }}
+      </div>
+
+      <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-medium text-neutral-200">调用模式</h3>
+            <p class="mt-1 text-xs text-neutral-500">选择翻译时优先使用哪一类服务。</p>
+          </div>
+          <span v-if="modeSaving" class="text-xs text-neutral-500">保存中…</span>
+        </div>
+
+        <div class="mt-4 grid gap-3 md:grid-cols-3">
+          <button
+            v-for="option in modeOptions"
+            :key="option.value"
+            type="button"
+            class="rounded-2xl border p-4 text-left transition"
+            :class="
+              config?.mode === option.value
+                ? 'border-sky-400/50 bg-sky-500/10'
+                : 'border-white/10 bg-white/[0.02] hover:border-white/20'
+            "
+            :disabled="modeSaving"
+            @click="chooseMode(option.value)"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-medium text-neutral-100">{{ option.title }}</span>
+              <span
+                class="h-2.5 w-2.5 rounded-full"
+                :class="config?.mode === option.value ? 'bg-sky-300' : 'bg-white/20'"
+              />
+            </div>
+            <p class="mt-2 text-xs leading-5 text-neutral-500">{{ option.detail }}</p>
+          </button>
+        </div>
+
+        <p
+          v-if="config?.mode === 'api' && enabledCount === 0"
+          class="mt-4 rounded-xl border border-amber-400/20 bg-amber-500/5 px-3 py-2 text-xs text-amber-200"
+        >
+          当前为“仅 API”模式，但没有启用的翻译 API，用户翻译时会提示服务不可用。
+        </p>
+
+        <p class="mt-4 text-xs text-neutral-600">
+          “LLM API”使用
+          <RouterLink to="/admin/settings" class="text-sky-300 hover:text-sky-200">系统设置 → AI 供应商</RouterLink>
+          中配置的模型。当前已有 {{ enabledCount }} 个启用的翻译 API。
+        </p>
+      </section>
+
+      <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-medium text-neutral-200">可用翻译 API</h3>
+            <p class="mt-1 text-xs text-neutral-500">
+              可以添加多个同类型配置；拖动左侧手柄调整调用顺序。
+            </p>
+          </div>
+          <span class="text-xs text-neutral-600">{{ config?.apis.length ?? 0 }} 个配置</span>
+        </div>
+
+        <div v-if="loading" class="mt-4 h-28 animate-pulse rounded-xl border border-white/5 bg-white/[0.03]" />
+        <div
+          v-else-if="!config?.apis.length"
+          class="mt-4 rounded-xl border border-dashed border-white/10 px-6 py-10 text-center text-sm text-neutral-500"
+        >
+          还没有翻译 API。点击右上角“添加翻译 API”开始配置。
+        </div>
+        <ul v-else class="mt-4 space-y-2">
+          <li
+            v-for="api in config.apis"
+            :key="api.id"
+            draggable="true"
+            class="flex flex-wrap items-center gap-3 rounded-xl border bg-white/[0.02] px-3 py-3 transition"
+            :class="[
+              draggingId === api.id ? 'opacity-50' : '',
+              dragOverId === api.id ? 'border-sky-400/50' : 'border-white/10',
+            ]"
+            @dragstart="startDrag(api.id)"
+            @dragover.prevent="dragOver(api.id)"
+            @drop.prevent="dropOn(api.id)"
+            @dragend="endDrag"
+          >
+            <span class="cursor-grab select-none px-1 text-neutral-600" title="拖动排序">⋮⋮</span>
+            <span
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-sm font-semibold"
+              :class="providerTone(api.provider)"
+            >
+              {{ providerMark(api.provider) }}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-medium text-neutral-200">{{ api.label }}</span>
+                <span class="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-neutral-500">
+                  {{ providerName(api.provider) }}
+                </span>
+                <span
+                  v-if="!api.hasKey"
+                  class="rounded-full border border-amber-400/20 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-200"
+                >
+                  缺少 Key
+                </span>
+              </div>
+              <p class="mt-1 truncate text-xs text-neutral-500">{{ apiParams(api) }}</p>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="api.enabled"
+              class="relative h-6 w-11 shrink-0 rounded-full border transition"
+              :class="api.enabled ? 'border-sky-400/40 bg-sky-500/30' : 'border-white/10 bg-white/10'"
+              :title="api.enabled ? '点击停用' : '点击启用'"
+              @click="toggle(api)"
+            >
+              <span
+                class="absolute top-1 left-1 h-4 w-4 rounded-full bg-white transition"
+                :class="api.enabled ? 'translate-x-5' : 'translate-x-0'"
+              />
+            </button>
+            <button
+              type="button"
+              class="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-neutral-300 hover:text-white"
+              @click="openEdit(api)"
+            >
+              编辑
+            </button>
+            <button
+              type="button"
+              class="rounded-lg border border-rose-400/20 px-3 py-1.5 text-xs text-rose-200 hover:bg-rose-500/10"
+              @click="remove(api)"
+            >
+              删除
+            </button>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <div
+      v-if="modalOpen"
+      class="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm"
+      @click.self="closeModal"
+    >
+      <form
+        class="w-full max-w-lg rounded-2xl border border-white/10 bg-neutral-950 p-6 shadow-2xl"
+        @submit.prevent="submit"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h3 class="text-lg font-semibold text-neutral-100">
+              {{ editing ? '编辑翻译 API' : '添加翻译 API' }}
+            </h3>
+            <p class="mt-1 text-xs text-neutral-500">
+              Key 会加密保存；列表只显示掩码。
+            </p>
+          </div>
+          <button type="button" class="text-xl leading-none text-neutral-500 hover:text-white" @click="closeModal">
+            ×
+          </button>
+        </div>
+
+        <div class="mt-5 space-y-4">
+          <label class="block space-y-1.5 text-xs text-neutral-500">
+            API 类型
+            <select
+              v-model="form.provider"
+              :disabled="Boolean(editing)"
+              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50 disabled:opacity-60"
+            >
+              <option value="google">Google Translate</option>
+              <option value="microsoft">Microsoft Translator</option>
+            </select>
+          </label>
+
+          <label class="block space-y-1.5 text-xs text-neutral-500">
+            显示名称（可选）
+            <input
+              v-model="form.label"
+              maxlength="50"
+              placeholder="例如：Google 免费账户 1"
+              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+            />
+          </label>
+
+          <label class="block space-y-1.5 text-xs text-neutral-500">
+            API Key
+            <input
+              v-model="form.apiKey"
+              type="password"
+              autocomplete="new-password"
+              :placeholder="editing ? '留空则不修改' : '输入 API Key'"
+              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+            />
+          </label>
+
+          <label v-if="form.provider === 'microsoft'" class="block space-y-1.5 text-xs text-neutral-500">
+            Azure Region
+            <input
+              v-model="form.region"
+              maxlength="50"
+              placeholder="例如：eastasia"
+              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+            />
+          </label>
+
+          <label class="flex items-center gap-2 text-xs text-neutral-400">
+            <input v-model="form.enabled" type="checkbox" class="accent-sky-400" />
+            启用此配置
+          </label>
+
+          <p class="text-xs leading-5 text-neutral-600">
+            Google 使用 Cloud Translation Basic；Microsoft 使用 Azure Translator。请确认对应项目已启用计费/免费额度。
+          </p>
+          <p v-if="formError" class="text-xs text-rose-300">{{ formError }}</p>
+        </div>
+
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            class="rounded-xl border border-white/10 px-4 py-2 text-sm text-neutral-300 hover:text-white"
+            :disabled="saving"
+            @click="closeModal"
+          >
+            取消
+          </button>
+          <button
+            type="submit"
+            class="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-neutral-950 hover:bg-sky-400 disabled:opacity-50"
+            :disabled="saving"
+          >
+            {{ saving ? '保存中…' : '保存' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </AdminLayout>
+</template>
