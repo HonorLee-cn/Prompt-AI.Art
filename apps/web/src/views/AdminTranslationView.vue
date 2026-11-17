@@ -474,6 +474,36 @@ onMounted(load);
 
           <p class="text-xs leading-5 text-neutral-600">
             Google 使用 Cloud Translation Basic；Microsoft 使用 Azure Translator。请确认对应项目已启用计费/免费额度。
+            <template v-if="form.provider === 'google'">
+              <a
+                href="https://console.cloud.google.com/apis/library/translate.googleapis.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-sky-300 underline underline-offset-2 hover:text-sky-200"
+              >申请 / 开通 Google 翻译</a>
+              <span class="mx-1 text-neutral-700">·</span>
+              <a
+                href="https://cloud.google.com/translate/docs/setup"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-sky-300 underline underline-offset-2 hover:text-sky-200"
+              >申请文档</a>
+            </template>
+            <template v-else>
+              <a
+                href="https://portal.azure.com/#create/Microsoft.CognitiveServicesTextTranslation"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-sky-300 underline underline-offset-2 hover:text-sky-200"
+              >申请 / 创建 Azure Translator</a>
+              <span class="mx-1 text-neutral-700">·</span>
+              <a
+                href="https://learn.microsoft.com/azure/ai-services/translator/translator-overview"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-sky-300 underline underline-offset-2 hover:text-sky-200"
+              >申请文档</a>
+            </template>
           </p>
           <p v-if="formError" class="text-xs text-rose-300">{{ formError }}</p>
         </div>
