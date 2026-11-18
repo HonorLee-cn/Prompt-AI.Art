@@ -166,10 +166,11 @@ export async function loadPromptTags(promptIds: string[]): Promise<Map<string, T
 
 function buildSearchText(input: {
   title: string | null;
+  titleEn: string | null;
   username: string | null;
   tagNames: string[];
 }): string {
-  return [input.title, input.username, ...input.tagNames]
+  return [input.title, input.titleEn, input.username, ...input.tagNames]
     .filter((value): value is string => Boolean(value))
     .join(' ')
     .normalize('NFKC')
@@ -180,6 +181,7 @@ export async function refreshPromptSearchText(promptId: string): Promise<void> {
   const [row] = await db
     .select({
       title: prompts.title,
+      titleEn: prompts.titleEn,
       username: users.username,
     })
     .from(prompts)
@@ -197,6 +199,7 @@ export async function refreshPromptSearchText(promptId: string): Promise<void> {
 
   const searchText = buildSearchText({
     title: row.title,
+    titleEn: row.titleEn,
     username: row.username,
     tagNames: tagRows.flatMap((tag) => [tag.nameZh, tag.nameEn ?? '']),
   });
@@ -469,7 +472,7 @@ export async function searchSuggestions(
   nsfwAllowed = false,
 ): Promise<{
   tags: PublicTag[];
-  prompts: Array<{ id: string; slug: string; title: string | null }>;
+  prompts: Array<{ id: string; slug: string; title: string | null; titleEn: string | null }>;
 }> {
   const query = q.trim();
   if (!query) return { tags: [], prompts: [] };
@@ -497,7 +500,7 @@ export async function searchSuggestions(
   }
 
   const promptRows = await db
-    .select({ id: prompts.id, slug: prompts.slug, title: prompts.title })
+    .select({ id: prompts.id, slug: prompts.slug, title: prompts.title, titleEn: prompts.titleEn })
     .from(prompts)
     .where(and(...promptConditions))
     .orderBy(desc(prompts.publishedAt))

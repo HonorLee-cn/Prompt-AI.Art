@@ -183,9 +183,11 @@ function mediaHashesOf(rows: MediaRecord[]): MediaHash[] {
 function snapshotOf(row: PromptRow, mediaHashes: MediaHash[]): Record<string, unknown> {
   return {
     title: row.title,
+    titleEn: row.titleEn,
     promptZh: row.promptZh,
     promptEn: row.promptEn,
     negativePrompt: row.negativePrompt,
+    negativePromptEn: row.negativePromptEn,
     nsfwLevel: row.nsfwLevel,
     adminNsfwLevel: row.adminNsfwLevel,
     featured: row.featured,
@@ -237,9 +239,11 @@ export async function createPrompt(
   const hash = computeContentHash({
     type: input.type,
     title: cleanText(input.title),
+    titleEn: cleanText(input.titleEn),
     promptZh: cleanText(input.promptZh),
     promptEn: cleanText(input.promptEn),
     negativePrompt: cleanText(input.negativePrompt),
+    negativePromptEn: cleanText(input.negativePromptEn),
     nsfwLevel: input.nsfwLevel,
     media: mediaHashesOf(mediaRows),
   });
@@ -280,7 +284,7 @@ export async function createPrompt(
 
   const shortCode = makeShortCode();
   const slug = makeSlug({
-    title: cleanText(input.title),
+    title: cleanText(input.title) ?? cleanText(input.titleEn),
     promptZh: cleanText(input.promptZh),
     promptEn: cleanText(input.promptEn),
     shortCode,
@@ -295,9 +299,11 @@ export async function createPrompt(
         ownerId,
         type: input.type,
         title: cleanText(input.title),
+        titleEn: cleanText(input.titleEn),
         promptZh: cleanText(input.promptZh),
         promptEn: cleanText(input.promptEn),
         negativePrompt: cleanText(input.negativePrompt),
+        negativePromptEn: cleanText(input.negativePromptEn),
         langPrimary: primaryLanguage(cleanText(input.promptZh), cleanText(input.promptEn)),
         nsfwLevel: input.nsfwLevel,
         visibility: actor ? 'private' : 'public',
@@ -773,10 +779,15 @@ export async function updatePrompt(
   const mediaHashes = mediaRows ? mediaHashesOf(mediaRows) : await getPromptMediaHashes(row.id);
 
   const title = input.title !== undefined ? cleanText(input.title) : row.title;
+  const titleEn = input.titleEn !== undefined ? cleanText(input.titleEn) : row.titleEn;
   const promptZh = input.promptZh !== undefined ? cleanText(input.promptZh) : row.promptZh;
   const promptEn = input.promptEn !== undefined ? cleanText(input.promptEn) : row.promptEn;
   const negativePrompt =
     input.negativePrompt !== undefined ? cleanText(input.negativePrompt) : row.negativePrompt;
+  const negativePromptEn =
+    input.negativePromptEn !== undefined
+      ? cleanText(input.negativePromptEn)
+      : row.negativePromptEn;
   const nsfwLevel = input.nsfwLevel ?? row.nsfwLevel;
   const adminNsfwLevel =
     input.adminNsfwLevel !== undefined ? input.adminNsfwLevel : row.adminNsfwLevel;
@@ -785,9 +796,11 @@ export async function updatePrompt(
   const hash = computeContentHash({
     type: row.type,
     title,
+    titleEn,
     promptZh,
     promptEn,
     negativePrompt,
+    negativePromptEn,
     nsfwLevel,
     media: mediaHashes,
   });
@@ -805,9 +818,11 @@ export async function updatePrompt(
       .update(prompts)
       .set({
         title,
+        titleEn,
         promptZh,
         promptEn,
         negativePrompt,
+        negativePromptEn,
         langPrimary: primaryLanguage(promptZh, promptEn),
         nsfwLevel,
         adminNsfwLevel,

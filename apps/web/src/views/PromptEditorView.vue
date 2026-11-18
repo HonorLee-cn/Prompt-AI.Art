@@ -42,9 +42,11 @@ let skipDraft = true;
 
 const form = reactive({
   title: '',
+  titleEn: '',
   promptZh: '',
   promptEn: '',
   negativePrompt: '',
+  negativePromptEn: '',
   nsfwLevel: 0,
   tags: [] as string[],
 });
@@ -61,9 +63,11 @@ const statusLabel = computed(() => {
 function hydrate(value: Prompt): void {
   prompt.value = value;
   form.title = value.title ?? '';
+  form.titleEn = value.titleEn ?? '';
   form.promptZh = value.promptZh ?? '';
   form.promptEn = value.promptEn ?? '';
   form.negativePrompt = value.negativePrompt ?? '';
+  form.negativePromptEn = value.negativePromptEn ?? '';
   form.nsfwLevel = value.nsfwLevel;
   form.tags = value.tags.map((tag) => tag.nameZh);
   media.value = value.media.map((item) => ({
@@ -197,9 +201,11 @@ async function save(publishAfter = false): Promise<void> {
   try {
     const body = {
       title: form.title.trim() || null,
+      titleEn: form.titleEn.trim() || null,
       promptZh: form.promptZh.trim() || null,
       promptEn: form.promptEn.trim() || null,
       negativePrompt: form.negativePrompt.trim() || null,
+      negativePromptEn: form.negativePromptEn.trim() || null,
       nsfwLevel: Number(form.nsfwLevel),
       tags: form.tags,
       mediaIds: media.value.map((item) => item.id),
@@ -250,15 +256,28 @@ async function withdraw(): Promise<void> {
   }
 }
 
-async function translate(source: 'zh' | 'en'): Promise<void> {
-  const text = source === 'zh' ? form.promptZh : form.promptEn;
+type BilingualField =
+  | 'title'
+  | 'titleEn'
+  | 'promptZh'
+  | 'promptEn'
+  | 'negativePrompt'
+  | 'negativePromptEn';
+
+async function translateField(
+  source: BilingualField,
+  target: BilingualField,
+  maxLength?: number,
+): Promise<void> {
+  const text = form[source];
   if (!text.trim()) return;
 
   translating.value = true;
   try {
-    const response = await api.translate(text, source, source === 'zh' ? 'en' : 'zh');
-    if (source === 'zh') form.promptEn = response.text;
-    else form.promptZh = response.text;
+    const sourceLang = source.endsWith('En') ? 'en' : 'zh';
+    const targetLang = target.endsWith('En') ? 'en' : 'zh';
+    const response = await api.translate(text, sourceLang, targetLang);
+    form[target] = maxLength ? response.text.slice(0, maxLength) : response.text;
   } catch (caught) {
     if (caught instanceof ApiError && caught.code === 'TRANSLATION_UNAVAILABLE') {
       toast.push(t('me.translateUnavailable'), 'error');
@@ -373,11 +392,40 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
       <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div class="space-y-5">
           <div>
-            <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
-              t('me.titleLabel')
-            }}</label>
+            <div class="flex items-center justify-between gap-3">
+              <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
+                t('me.titleZhLabel')
+              }}</label>
+              <button
+                v-if="auth.features.translate"
+                type="button"
+                class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+                :disabled="translating || !form.titleEn.trim()"
+                @click="translateField('titleEn', 'title', 200)"
+              >
+                {{ translating ? t('me.translating') : t('me.translateFromEnTitle') }}
+              </button>
+            </div>
             <input
               v-model="form.title"
+              class="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
+            />
+            <div class="mt-3 flex items-center justify-between gap-3">
+              <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
+                t('me.titleEnLabel')
+              }}</label>
+              <button
+                v-if="auth.features.translate"
+                type="button"
+                class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+                :disabled="translating || !form.title.trim()"
+                @click="translateField('title', 'titleEn', 200)"
+              >
+                {{ translating ? t('me.translating') : t('me.translateFromZhTitle') }}
+              </button>
+            </div>
+            <input
+              v-model="form.titleEn"
               class="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
             />
           </div>
@@ -391,10 +439,10 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
                 v-if="auth.features.translate"
                 type="button"
                 class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
-                :disabled="translating || !form.promptZh.trim()"
-                @click="translate('zh')"
+                :disabled="translating || !form.promptEn.trim()"
+                @click="translateField('promptEn', 'promptZh')"
               >
-                {{ translating ? t('me.translating') : `${t('me.translate')} → EN` }}
+                {{ translating ? t('me.translating') : t('me.translateFromEnPrompt') }}
               </button>
             </div>
             <textarea
@@ -413,10 +461,10 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
                 v-if="auth.features.translate"
                 type="button"
                 class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
-                :disabled="translating || !form.promptEn.trim()"
-                @click="translate('en')"
+                :disabled="translating || !form.promptZh.trim()"
+                @click="translateField('promptZh', 'promptEn')"
               >
-                {{ translating ? t('me.translating') : `${t('me.translate')} → 中` }}
+                {{ translating ? t('me.translating') : t('me.translateFromZhPrompt') }}
               </button>
             </div>
             <textarea
@@ -427,11 +475,41 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
           </div>
 
           <div>
-            <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
-              t('me.negative')
-            }}</label>
+            <div class="flex items-center justify-between gap-3">
+              <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
+                t('me.negativeZhLabel')
+              }}</label>
+              <button
+                v-if="auth.features.translate"
+                type="button"
+                class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+                :disabled="translating || !form.negativePromptEn.trim()"
+                @click="translateField('negativePromptEn', 'negativePrompt')"
+              >
+                {{ translating ? t('me.translating') : t('me.translateFromEnNegative') }}
+              </button>
+            </div>
             <textarea
               v-model="form.negativePrompt"
+              rows="3"
+              class="mt-2 w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
+            />
+            <div class="mt-3 flex items-center justify-between gap-3">
+              <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
+                t('me.negativeEnLabel')
+              }}</label>
+              <button
+                v-if="auth.features.translate"
+                type="button"
+                class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+                :disabled="translating || !form.negativePrompt.trim()"
+                @click="translateField('negativePrompt', 'negativePromptEn')"
+              >
+                {{ translating ? t('me.translating') : t('me.translateFromZhNegative') }}
+              </button>
+            </div>
+            <textarea
+              v-model="form.negativePromptEn"
               rows="3"
               class="mt-2 w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
             />

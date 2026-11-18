@@ -2,19 +2,21 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Prompt } from '../types';
+import { localizedPromptTitle } from '../lib/promptText';
 import BlurhashCanvas from './BlurhashCanvas.vue';
 
 const props = defineProps<{ prompt: Prompt; masonry?: boolean }>();
 const emit = defineEmits<{ open: [] }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const main = computed(() => props.prompt.media[0]);
 const image = computed(
   () => main.value?.variants['m'] ?? main.value?.variants['s'] ?? main.value?.url,
 );
 const loaded = ref(false);
+const title = computed(() => localizedPromptTitle(props.prompt, locale.value));
 const summary = computed(() => {
-  const text = props.prompt.promptZh || props.prompt.promptEn || props.prompt.title || '';
+  const text = props.prompt.promptZh || props.prompt.promptEn || title.value || '';
   return text.length > 120 ? `${text.slice(0, 120)}…` : text;
 });
 
@@ -51,7 +53,7 @@ watch(
       <img
         v-if="image"
         :src="image"
-        :alt="prompt.title || summary || 'AI prompt'"
+        :alt="title || summary || 'AI prompt'"
         loading="lazy"
         decoding="async"
         class="relative w-full object-cover transition duration-500 group-hover:scale-[1.02]"
@@ -76,7 +78,7 @@ watch(
         class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-4 opacity-0 transition group-hover:opacity-100"
       >
         <h3 class="line-clamp-1 text-sm font-medium text-white">
-          {{ prompt.title || summary || t('detail.noPrompt') }}
+          {{ title || summary || t('detail.noPrompt') }}
         </h3>
       </div>
     </div>
@@ -84,7 +86,7 @@ watch(
     <div class="mt-2 flex items-start justify-between gap-3 px-1">
       <div class="min-w-0">
         <p class="truncate text-sm text-neutral-300">
-          {{ prompt.title || summary || t('detail.noPrompt') }}
+          {{ title || summary || t('detail.noPrompt') }}
         </p>
         <p class="mt-0.5 truncate text-xs text-neutral-500">
           {{ t('card.by') }} {{ prompt.author.nickname || prompt.author.username }}

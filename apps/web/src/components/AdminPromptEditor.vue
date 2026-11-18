@@ -18,9 +18,11 @@ interface EditorMedia {
 
 const form = reactive({
   title: '',
+  titleEn: '',
   promptZh: '',
   promptEn: '',
   negativePrompt: '',
+  negativePromptEn: '',
   nsfwLevel: 0,
   publicVisible: false,
   featured: false,
@@ -32,6 +34,7 @@ const tagFilter = ref('');
 const tagDraft = ref('');
 const revisions = ref<PromptRevision[]>([]);
 const saving = ref(false);
+const translatingField = ref('');
 const uploading = ref(false);
 const message = ref('');
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -76,9 +79,11 @@ const filteredTags = computed(() => {
 
 function hydrate(prompt: Prompt): void {
   form.title = prompt.title ?? '';
+  form.titleEn = prompt.titleEn ?? '';
   form.promptZh = prompt.promptZh ?? '';
   form.promptEn = prompt.promptEn ?? '';
   form.negativePrompt = prompt.negativePrompt ?? '';
+  form.negativePromptEn = prompt.negativePromptEn ?? '';
   form.nsfwLevel = prompt.nsfwLevel;
   form.publicVisible = prompt.isPublic;
   selectedTags.value = prompt.tags.map((tag) => tag.nameZh);
@@ -155,12 +160,44 @@ async function loadRevisions(): Promise<void> {
   }
 }
 
+
+type BilingualField =
+  | 'title'
+  | 'titleEn'
+  | 'promptZh'
+  | 'promptEn'
+  | 'negativePrompt'
+  | 'negativePromptEn';
+
+async function translateField(
+  source: BilingualField,
+  target: BilingualField,
+  maxLength?: number,
+): Promise<void> {
+  const text = form[source];
+  if (!text.trim() || translatingField.value) return;
+  translatingField.value = target;
+  message.value = '';
+  try {
+    const sourceLang = source.endsWith('En') ? 'en' : 'zh';
+    const targetLang = target.endsWith('En') ? 'en' : 'zh';
+    const response = await api.translate(text, sourceLang, targetLang);
+    form[target] = maxLength ? response.text.slice(0, maxLength) : response.text;
+  } catch {
+    message.value = '翻译失败，请检查翻译配置。';
+  } finally {
+    translatingField.value = '';
+  }
+}
+
 function body(): Record<string, unknown> {
   return {
     title: form.title.trim() || null,
+    titleEn: form.titleEn.trim() || null,
     promptZh: form.promptZh.trim() || null,
     promptEn: form.promptEn.trim() || null,
     negativePrompt: form.negativePrompt.trim() || null,
+    negativePromptEn: form.negativePromptEn.trim() || null,
     nsfwLevel: Number(form.nsfwLevel),
     adminNsfwLevel: null,
     tags: selectedTags.value,
@@ -472,7 +509,17 @@ onBeforeUnmount(() => {
     <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_16rem]">
       <div class="space-y-3">
         <div>
-          <label class="text-xs text-neutral-500">标题</label>
+          <div class="flex items-center justify-between gap-3">
+            <label class="text-xs text-neutral-500">标题（中文）</label>
+            <button
+              type="button"
+              class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+              :disabled="Boolean(translatingField) || !form.titleEn.trim()"
+              @click="translateField('titleEn', 'title', 200)"
+            >
+              从英文标题翻译
+            </button>
+          </div>
           <input
             v-model="form.title"
             class="mt-1 w-full rounded-xl border px-3 py-2 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
@@ -482,10 +529,40 @@ onBeforeUnmount(() => {
                 : 'border-white/10 bg-white/[0.03]'
             "
           />
+          <div class="mt-2 flex items-center justify-between gap-3">
+            <label class="text-xs text-neutral-500">Title (English)</label>
+            <button
+              type="button"
+              class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+              :disabled="Boolean(translatingField) || !form.title.trim()"
+              @click="translateField('title', 'titleEn', 200)"
+            >
+              Translate from Chinese title
+            </button>
+          </div>
+          <input
+            v-model="form.titleEn"
+            class="mt-1 w-full rounded-xl border px-3 py-2 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
+            :class="
+              changed('titleEn', form.titleEn || null)
+                ? 'border-amber-400/50 bg-amber-500/5'
+                : 'border-white/10 bg-white/[0.03]'
+            "
+          />
         </div>
 
         <div>
-          <label class="text-xs text-neutral-500">中文提示词</label>
+          <div class="flex items-center justify-between gap-3">
+            <label class="text-xs text-neutral-500">中文提示词</label>
+            <button
+              type="button"
+              class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+              :disabled="Boolean(translatingField) || !form.promptEn.trim()"
+              @click="translateField('promptEn', 'promptZh')"
+            >
+              从英文提示词翻译
+            </button>
+          </div>
           <textarea
             v-model="form.promptZh"
             rows="3"
@@ -499,7 +576,17 @@ onBeforeUnmount(() => {
         </div>
 
         <div>
-          <label class="text-xs text-neutral-500">English prompt</label>
+          <div class="flex items-center justify-between gap-3">
+            <label class="text-xs text-neutral-500">English prompt</label>
+            <button
+              type="button"
+              class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+              :disabled="Boolean(translatingField) || !form.promptZh.trim()"
+              @click="translateField('promptZh', 'promptEn')"
+            >
+              Translate from Chinese prompt
+            </button>
+          </div>
           <textarea
             v-model="form.promptEn"
             rows="3"
@@ -513,13 +600,44 @@ onBeforeUnmount(() => {
         </div>
 
         <div>
-          <label class="text-xs text-neutral-500">反向提示词</label>
+          <div class="flex items-center justify-between gap-3">
+            <label class="text-xs text-neutral-500">反向提示词（中文）</label>
+            <button
+              type="button"
+              class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+              :disabled="Boolean(translatingField) || !form.negativePromptEn.trim()"
+              @click="translateField('negativePromptEn', 'negativePrompt')"
+            >
+              从英文反向提示词翻译
+            </button>
+          </div>
           <textarea
             v-model="form.negativePrompt"
             rows="2"
             class="mt-1 w-full resize-y rounded-xl border px-3 py-2 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
             :class="
               changed('negativePrompt', form.negativePrompt || null)
+                ? 'border-amber-400/50 bg-amber-500/5'
+                : 'border-white/10 bg-white/[0.03]'
+            "
+          />
+          <div class="mt-2 flex items-center justify-between gap-3">
+            <label class="text-xs text-neutral-500">Negative prompt (English)</label>
+            <button
+              type="button"
+              class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+              :disabled="Boolean(translatingField) || !form.negativePrompt.trim()"
+              @click="translateField('negativePrompt', 'negativePromptEn')"
+            >
+              Translate from Chinese negative prompt
+            </button>
+          </div>
+          <textarea
+            v-model="form.negativePromptEn"
+            rows="2"
+            class="mt-1 w-full resize-y rounded-xl border px-3 py-2 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
+            :class="
+              changed('negativePromptEn', form.negativePromptEn || null)
                 ? 'border-amber-400/50 bg-amber-500/5'
                 : 'border-white/10 bg-white/[0.03]'
             "
@@ -592,9 +710,11 @@ onBeforeUnmount(() => {
             {{
               [
                 changed('title', form.title || null) ? '标题' : '',
+                changed('titleEn', form.titleEn || null) ? '英文标题' : '',
                 changed('promptZh', form.promptZh || null) ? '中文' : '',
                 changed('promptEn', form.promptEn || null) ? '英文' : '',
                 changed('negativePrompt', form.negativePrompt || null) ? '反向' : '',
+                changed('negativePromptEn', form.negativePromptEn || null) ? '英文反向' : '',
                 changed('nsfwLevel', Number(form.nsfwLevel)) ? 'NSFW' : '',
               ]
                 .filter(Boolean)

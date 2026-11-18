@@ -148,7 +148,7 @@ onMounted(() => void load());
           </div>
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm text-neutral-200">
-              {{ item.title || item.promptZh || '未命名' }}
+              {{ item.title || item.titleEn || item.promptZh || '未命名' }}
             </p>
             <p class="mt-1 truncate text-xs text-neutral-500">
               {{ item.author.nickname || item.author.username }} ·

@@ -7,13 +7,14 @@ import PromptMedia from '../components/PromptMedia.vue';
 import ReportDialog from '../components/ReportDialog.vue';
 import { usePageHead } from '../composables/useHead';
 import { api } from '../lib/api';
+import { localizedPromptTitle } from '../lib/promptText';
 import { localePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
 import type { Prompt } from '../types';
 
 const props = defineProps<{ identifier: string }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
@@ -24,7 +25,9 @@ const loading = ref(true);
 const error = ref('');
 const reportTarget = ref<string | null>(null);
 
-const title = computed(() => prompt.value?.title || prompt.value?.promptZh || t('app.name'));
+const title = computed(
+  () => (prompt.value ? localizedPromptTitle(prompt.value, locale.value) : '') || t('app.name'),
+);
 
 usePageHead(() => ({
   title: `${title.value} · ${t('app.name')}`,

@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { localePath } from '../router';
 import { localizedTagName } from '../lib/tagLabel';
+import { localizedPromptNegative, localizedPromptTitle } from '../lib/promptText';
 import { useToastStore } from '../stores/toast';
 import type { Prompt } from '../types';
 
@@ -26,6 +27,10 @@ const languages = computed(() => {
 
 const activeText = computed(() =>
   activeLanguage.value === 'zh' ? props.prompt.promptZh : props.prompt.promptEn,
+);
+const activeTitle = computed(() => localizedPromptTitle(props.prompt, locale.value));
+const activeNegative = computed(() =>
+  localizedPromptNegative(props.prompt, activeLanguage.value),
 );
 
 const authorWebsite = computed(() => {
@@ -108,7 +113,7 @@ async function copyText(value: string | null | undefined): Promise<void> {
       <div class="flex items-start justify-between gap-4">
         <div class="min-w-0">
           <h1 class="text-xl font-semibold text-neutral-100">
-            {{ prompt.title || prompt.promptZh || prompt.promptEn || t('detail.noPrompt') }}
+            {{ activeTitle || prompt.promptZh || prompt.promptEn || t('detail.noPrompt') }}
           </h1>
           <p class="mt-1 text-xs text-neutral-500">
             {{ t('detail.author') }} {{ prompt.author.nickname || prompt.author.username }} ·
@@ -269,12 +274,12 @@ async function copyText(value: string | null | undefined): Promise<void> {
         </p>
       </section>
 
-      <section v-if="prompt.negativePrompt" class="space-y-2">
+      <section v-if="activeNegative" class="space-y-2">
         <h2 class="text-xs uppercase tracking-[0.2em] text-neutral-500">
           {{ t('detail.negative') }}
         </h2>
         <p class="whitespace-pre-wrap break-words text-sm leading-7 text-neutral-400">
-          {{ prompt.negativePrompt }}
+          {{ activeNegative }}
         </p>
       </section>
     </div>

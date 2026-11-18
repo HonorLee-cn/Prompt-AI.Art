@@ -53,9 +53,11 @@ export interface Prompt {
   shortCode: string;
   type: 'image' | 'video' | string;
   title: string | null;
+  titleEn: string | null;
   promptZh: string | null;
   promptEn: string | null;
   negativePrompt: string | null;
+  negativePromptEn: string | null;
   langPrimary: string | null;
   nsfwLevel: number;
   tags: Tag[];

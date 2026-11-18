@@ -476,7 +476,7 @@ onBeforeUnmount(() => {
           </div>
           <div class="p-2">
             <p class="truncate text-xs text-neutral-200">
-              {{ item.title || item.promptZh || '未命名' }}
+              {{ item.title || item.titleEn || item.promptZh || '未命名' }}
             </p>
             <p class="mt-0.5 truncate text-[10px] text-neutral-500">
               {{ item.author.nickname || item.author.username }}

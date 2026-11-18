@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { localePath } from '../router';
 import { localizedTagName } from '../lib/tagLabel';
+import { localizedPromptTitle } from '../lib/promptText';
 import type { Prompt } from '../types';
 
 const props = defineProps<{ prompt: Prompt; selected: boolean }>();
@@ -22,7 +23,10 @@ const image = computed(
 );
 const title = computed(
   () =>
-    props.prompt.title || props.prompt.promptZh || props.prompt.promptEn || t('detail.noPrompt'),
+    localizedPromptTitle(props.prompt, locale.value) ||
+    props.prompt.promptZh ||
+    props.prompt.promptEn ||
+    t('detail.noPrompt'),
 );
 const status = computed(() => {
   if (props.prompt.review?.blockedAt) {

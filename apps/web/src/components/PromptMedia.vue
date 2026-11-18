@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { Prompt } from '../types';
+import { localizedPromptTitle } from '../lib/promptText';
+import { useI18n } from 'vue-i18n';
 import BlurhashCanvas from './BlurhashCanvas.vue';
 
 const props = defineProps<{
@@ -9,7 +11,9 @@ const props = defineProps<{
   lightbox?: boolean;
 }>();
 
+const { locale } = useI18n();
 const media = computed(() => props.prompt.media[0]);
+const title = computed(() => localizedPromptTitle(props.prompt, locale.value));
 const loaded = ref(false);
 const src = computed(() => {
   const item = media.value;
@@ -36,7 +40,7 @@ watch(
     <img
       v-if="src"
       :src="src"
-      :alt="prompt.title || prompt.promptZh || prompt.promptEn || 'AI prompt'"
+      :alt="title || prompt.promptZh || prompt.promptEn || 'AI prompt'"
       class="relative w-full rounded-2xl object-contain transition duration-300"
       :class="[
         loaded ? 'opacity-100' : 'opacity-0',

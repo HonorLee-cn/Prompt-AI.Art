@@ -55,7 +55,7 @@ onBeforeUnmount(() => {
           <div class="min-w-0">
             <p class="text-[11px] uppercase tracking-[0.24em] text-sky-300/70">ADMIN</p>
             <h2 class="mt-1 truncate text-lg font-medium text-neutral-100">
-              {{ title }} · {{ prompt.title || prompt.promptZh || '未命名' }}
+              {{ title }} · {{ prompt.title || prompt.titleEn || prompt.promptZh || '未命名' }}
             </h2>
           </div>
           <button

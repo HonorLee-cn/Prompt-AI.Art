@@ -5,11 +5,12 @@ import MeLayout from '../components/MeLayout.vue';
 import PromptLightbox from '../components/PromptLightbox.vue';
 import ReportDialog from '../components/ReportDialog.vue';
 import { api } from '../lib/api';
+import { localizedPromptTitle } from '../lib/promptText';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
 import type { FavoriteFolder, Prompt } from '../types';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const auth = useAuthStore();
 const toast = useToastStore();
 
@@ -21,6 +22,10 @@ const cursor = ref<string | null>(null);
 const loading = ref(false);
 const selectedIndex = ref<number | null>(null);
 const reportTarget = ref<string | null>(null);
+
+function displayTitle(prompt: Prompt): string {
+  return localizedPromptTitle(prompt, locale.value) || prompt.promptZh || '';
+}
 
 const selectedPrompt = computed(() =>
   selectedIndex.value === null ? null : (items.value[selectedIndex.value] ?? null),
@@ -258,7 +263,7 @@ watch(selectedFolder, () => void loadFavorites(true));
               <img
                 v-if="prompt.media[0]"
                 :src="prompt.media[0].variants['m'] ?? prompt.media[0].url"
-                :alt="prompt.title || ''"
+                :alt="displayTitle(prompt)"
                 class="aspect-[4/3] w-full object-cover"
                 loading="lazy"
               />
@@ -266,14 +271,14 @@ watch(selectedFolder, () => void loadFavorites(true));
                 v-else
                 class="flex aspect-[4/3] items-center justify-center bg-white/[0.03] text-sm text-neutral-500"
               >
-                {{ prompt.title || prompt.promptZh }}
+                {{ displayTitle(prompt) }}
               </div>
             </button>
 
             <div class="space-y-3 p-4">
               <button type="button" class="block w-full text-left" @click="openAt(index)">
                 <h3 class="truncate text-sm text-neutral-200">
-                  {{ prompt.title || prompt.promptZh || prompt.promptEn }}
+                  {{ displayTitle(prompt) || prompt.promptEn }}
                 </h3>
                 <p class="mt-1 truncate text-xs text-neutral-500">
                   {{ prompt.author.nickname || prompt.author.username }}

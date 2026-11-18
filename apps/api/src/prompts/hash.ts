@@ -3,9 +3,11 @@ import { createHash } from 'node:crypto';
 export interface PromptContentInput {
   type: string;
   title: string | null;
+  titleEn: string | null;
   promptZh: string | null;
   promptEn: string | null;
   negativePrompt: string | null;
+  negativePromptEn: string | null;
   nsfwLevel: number;
   media: Array<{ kind: string; sha256: string }>;
 }
@@ -24,9 +26,11 @@ export function computeContentHash(input: PromptContentInput): string {
   const payload = {
     type: input.type,
     title: normalizeText(input.title),
+    titleEn: normalizeText(input.titleEn),
     promptZh: normalizeText(input.promptZh),
     promptEn: normalizeText(input.promptEn),
     negativePrompt: normalizeText(input.negativePrompt),
+    negativePromptEn: normalizeText(input.negativePromptEn),
     nsfwLevel: input.nsfwLevel,
     media,
   };
