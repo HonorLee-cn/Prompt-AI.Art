@@ -8,6 +8,8 @@ import {
 } from '../admin/settings';
 import { decryptSecret, encryptSecret, maskSecret } from '../lib/crypto';
 import { AppError } from '../errors';
+import { getAiConfig } from '../ai/provider';
+import { config } from '../config/env';
 
 export interface TranslationApiPublic {
   id: string;
@@ -203,4 +205,15 @@ export async function reorderTranslationApis(
   const ordered = ids.map((id) => byId.get(id)).filter((item): item is TranslationApiSettings => Boolean(item));
   await updateSiteSettings(actorId, { translationApis: ordered });
   return getTranslationAdminConfig();
+}
+
+export async function translationConfigured(): Promise<boolean> {
+  if (config.translate.enabled) return true;
+  const runtime = await getTranslationRuntimeConfig();
+  if (runtime.mode !== 'llm' && runtime.apis.length > 0) return true;
+  if (runtime.mode !== 'api') {
+    const ai = await getAiConfig();
+    return Boolean(ai.enabled);
+  }
+  return false;
 }

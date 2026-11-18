@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { adminApi, api } from '../lib/api';
+import TranslateAction from './TranslateAction.vue';
 import { localizedTagName, tagSearchText } from '../lib/tagLabel';
 import type { MediaRemoteState, Prompt, PromptRevision, Tag } from '../types';
 
@@ -511,14 +512,12 @@ onBeforeUnmount(() => {
         <div>
           <div class="flex items-center justify-between gap-3">
             <label class="text-xs text-neutral-500">标题（中文）</label>
-            <button
-              type="button"
-              class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+            <TranslateAction
+              :label="'从英文标题翻译'"
               :disabled="Boolean(translatingField) || !form.titleEn.trim()"
+              :loading="Boolean(translatingField)"
               @click="translateField('titleEn', 'title', 200)"
-            >
-              从英文标题翻译
-            </button>
+            />
           </div>
           <input
             v-model="form.title"
@@ -531,14 +530,12 @@ onBeforeUnmount(() => {
           />
           <div class="mt-2 flex items-center justify-between gap-3">
             <label class="text-xs text-neutral-500">Title (English)</label>
-            <button
-              type="button"
-              class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+            <TranslateAction
+              :label="'Translate from Chinese title'"
               :disabled="Boolean(translatingField) || !form.title.trim()"
+              :loading="Boolean(translatingField)"
               @click="translateField('title', 'titleEn', 200)"
-            >
-              Translate from Chinese title
-            </button>
+            />
           </div>
           <input
             v-model="form.titleEn"
@@ -554,14 +551,12 @@ onBeforeUnmount(() => {
         <div>
           <div class="flex items-center justify-between gap-3">
             <label class="text-xs text-neutral-500">中文提示词</label>
-            <button
-              type="button"
-              class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+            <TranslateAction
+              :label="'从英文提示词翻译'"
               :disabled="Boolean(translatingField) || !form.promptEn.trim()"
+              :loading="Boolean(translatingField)"
               @click="translateField('promptEn', 'promptZh')"
-            >
-              从英文提示词翻译
-            </button>
+            />
           </div>
           <textarea
             v-model="form.promptZh"
@@ -578,14 +573,12 @@ onBeforeUnmount(() => {
         <div>
           <div class="flex items-center justify-between gap-3">
             <label class="text-xs text-neutral-500">English prompt</label>
-            <button
-              type="button"
-              class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+            <TranslateAction
+              :label="'Translate from Chinese prompt'"
               :disabled="Boolean(translatingField) || !form.promptZh.trim()"
+              :loading="Boolean(translatingField)"
               @click="translateField('promptZh', 'promptEn')"
-            >
-              Translate from Chinese prompt
-            </button>
+            />
           </div>
           <textarea
             v-model="form.promptEn"
@@ -602,14 +595,12 @@ onBeforeUnmount(() => {
         <div>
           <div class="flex items-center justify-between gap-3">
             <label class="text-xs text-neutral-500">反向提示词（中文）</label>
-            <button
-              type="button"
-              class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+            <TranslateAction
+              :label="'从英文反向提示词翻译'"
               :disabled="Boolean(translatingField) || !form.negativePromptEn.trim()"
+              :loading="Boolean(translatingField)"
               @click="translateField('negativePromptEn', 'negativePrompt')"
-            >
-              从英文反向提示词翻译
-            </button>
+            />
           </div>
           <textarea
             v-model="form.negativePrompt"
@@ -623,14 +614,12 @@ onBeforeUnmount(() => {
           />
           <div class="mt-2 flex items-center justify-between gap-3">
             <label class="text-xs text-neutral-500">Negative prompt (English)</label>
-            <button
-              type="button"
-              class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+            <TranslateAction
+              :label="'Translate from Chinese negative prompt'"
               :disabled="Boolean(translatingField) || !form.negativePrompt.trim()"
+              :loading="Boolean(translatingField)"
               @click="translateField('negativePrompt', 'negativePromptEn')"
-            >
-              Translate from Chinese negative prompt
-            </button>
+            />
           </div>
           <textarea
             v-model="form.negativePromptEn"

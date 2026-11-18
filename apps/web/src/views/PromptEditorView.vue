@@ -8,6 +8,7 @@ import { ApiError, api } from '../lib/api';
 import { localePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
+import TranslateAction from '../components/TranslateAction.vue';
 import type { Prompt, Tag } from '../types';
 
 interface EditorMedia {
@@ -396,15 +397,13 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
               <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
                 t('me.titleZhLabel')
               }}</label>
-              <button
+              <TranslateAction
                 v-if="auth.features.translate"
-                type="button"
-                class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+                :label="t('me.translateFromEnTitle')"
                 :disabled="translating || !form.titleEn.trim()"
+                :loading="translating"
                 @click="translateField('titleEn', 'title', 200)"
-              >
-                {{ translating ? t('me.translating') : t('me.translateFromEnTitle') }}
-              </button>
+              />
             </div>
             <input
               v-model="form.title"
@@ -414,15 +413,13 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
               <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
                 t('me.titleEnLabel')
               }}</label>
-              <button
+              <TranslateAction
                 v-if="auth.features.translate"
-                type="button"
-                class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+                :label="t('me.translateFromZhTitle')"
                 :disabled="translating || !form.title.trim()"
+                :loading="translating"
                 @click="translateField('title', 'titleEn', 200)"
-              >
-                {{ translating ? t('me.translating') : t('me.translateFromZhTitle') }}
-              </button>
+              />
             </div>
             <input
               v-model="form.titleEn"
@@ -435,15 +432,13 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
               <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
                 t('me.promptZh')
               }}</label>
-              <button
+              <TranslateAction
                 v-if="auth.features.translate"
-                type="button"
-                class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+                :label="t('me.translateFromEnPrompt')"
                 :disabled="translating || !form.promptEn.trim()"
+                :loading="translating"
                 @click="translateField('promptEn', 'promptZh')"
-              >
-                {{ translating ? t('me.translating') : t('me.translateFromEnPrompt') }}
-              </button>
+              />
             </div>
             <textarea
               v-model="form.promptZh"
@@ -457,15 +452,13 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
               <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
                 t('me.promptEn')
               }}</label>
-              <button
+              <TranslateAction
                 v-if="auth.features.translate"
-                type="button"
-                class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+                :label="t('me.translateFromZhPrompt')"
                 :disabled="translating || !form.promptZh.trim()"
+                :loading="translating"
                 @click="translateField('promptZh', 'promptEn')"
-              >
-                {{ translating ? t('me.translating') : t('me.translateFromZhPrompt') }}
-              </button>
+              />
             </div>
             <textarea
               v-model="form.promptEn"
@@ -479,15 +472,13 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
               <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
                 t('me.negativeZhLabel')
               }}</label>
-              <button
+              <TranslateAction
                 v-if="auth.features.translate"
-                type="button"
-                class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+                :label="t('me.translateFromEnNegative')"
                 :disabled="translating || !form.negativePromptEn.trim()"
+                :loading="translating"
                 @click="translateField('negativePromptEn', 'negativePrompt')"
-              >
-                {{ translating ? t('me.translating') : t('me.translateFromEnNegative') }}
-              </button>
+              />
             </div>
             <textarea
               v-model="form.negativePrompt"
@@ -498,15 +489,13 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
               <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
                 t('me.negativeEnLabel')
               }}</label>
-              <button
+              <TranslateAction
                 v-if="auth.features.translate"
-                type="button"
-                class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50"
+                :label="t('me.translateFromZhNegative')"
                 :disabled="translating || !form.negativePrompt.trim()"
+                :loading="translating"
                 @click="translateField('negativePrompt', 'negativePromptEn')"
-              >
-                {{ translating ? t('me.translating') : t('me.translateFromZhNegative') }}
-              </button>
+              />
             </div>
             <textarea
               v-model="form.negativePromptEn"

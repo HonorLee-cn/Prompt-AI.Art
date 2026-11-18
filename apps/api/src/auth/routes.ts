@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from 'express';
 import { and, eq } from 'drizzle-orm';
 import { config } from '../config/env';
 import { getSiteSettings } from '../admin/settings';
+import { translationConfigured } from '../translation/config';
 import { db } from '../db/client';
 import { media } from '../db/schema';
 import { AppError } from '../errors';
@@ -63,7 +64,7 @@ const RESERVED_USERNAMES = new Set([
   'prompt-ai',
 ]);
 
-const meHandler: RequestHandler = (req, res) => {
+const meHandler: RequestHandler = async (req, res) => {
   const auth = req.auth;
   if (!auth) throw new AppError('AUTH_REQUIRED');
 
@@ -71,7 +72,7 @@ const meHandler: RequestHandler = (req, res) => {
     user: publicUser(auth.user),
     authKind: auth.kind,
     scopes: auth.kind === 'apiKey' ? auth.scopes : [],
-    features: { translate: config.translate.enabled },
+    features: { translate: await translationConfigured() },
   });
 };
 
@@ -113,7 +114,7 @@ authRouter.post(
     res.status(201).json({
       user: publicUser(user),
       authKind: 'session',
-      features: { translate: config.translate.enabled },
+      features: { translate: await translationConfigured() },
     });
   },
 );
@@ -143,7 +144,7 @@ authRouter.post('/login', validate(loginSchema), loginRateLimit, async (req, res
   res.json({
     user: publicUser(user),
     authKind: 'session',
-    features: { translate: config.translate.enabled },
+    features: { translate: await translationConfigured() },
   });
 });
 
