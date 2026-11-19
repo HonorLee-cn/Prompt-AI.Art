@@ -83,7 +83,19 @@ export async function chatCompletion(
   }
 
   if (!response.ok) {
-    throw new AppError('AI_PROVIDER_ERROR', `AI provider returned ${response.status}.`);
+    const raw = await response.text().catch(() => '');
+    let detail = raw.trim();
+    try {
+      const payload = JSON.parse(raw) as {
+        error?: { message?: string };
+        message?: string;
+      };
+      detail = payload.error?.message ?? payload.message ?? detail;
+    } catch {
+      // Keep the raw response when it is not JSON.
+    }
+    const suffix = detail ? `: ${detail.slice(0, 500)}` : '';
+    throw new AppError('AI_PROVIDER_ERROR', `AI provider returned ${response.status}${suffix}`);
   }
 
   const data = (await response.json()) as {

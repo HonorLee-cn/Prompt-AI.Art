@@ -79,8 +79,9 @@ async function testProvider(): Promise<void> {
   try {
     const result = await adminApi.testAi();
     testMessage.value = `连通成功 · ${result.model} · ${result.latencyMs}ms`;
-  } catch {
-    testMessage.value = '连通失败，请检查 Base URL、模型与 Key';
+  } catch (errorValue) {
+    const detail = errorValue instanceof Error ? errorValue.message : '';
+    testMessage.value = detail ? `连通失败：${detail}` : '连通失败，请检查 Base URL、模型与 Key';
   } finally {
     testing.value = false;
   }
@@ -221,6 +222,9 @@ onMounted(() => void load());
               </button>
             </div>
             <span v-if="modelMessage" class="text-[11px] text-neutral-500">{{ modelMessage }}</span>
+            <span class="text-[11px] leading-5 text-neutral-600">
+              请使用服务商返回的完整模型 ID（通常含版本号），例如 <code>doubao-seed-2-1-lite-260915</code>。
+            </span>
             <datalist id="ai-model-options">
               <option v-for="model in aiModels" :key="model" :value="model" />
             </datalist>
