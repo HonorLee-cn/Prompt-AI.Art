@@ -17,6 +17,11 @@ const formError = ref('');
 const modelOptions = ref<string[]>([]);
 const loadingModels = ref(false);
 const modelMessage = ref('');
+const DEFAULT_EFFORTS = ['minimal', 'low', 'medium', 'high'];
+const effortOptions = ref<string[]>([...DEFAULT_EFFORTS]);
+const effortSource = ref<'remote' | 'fallback'>('fallback');
+const loadingEfforts = ref(false);
+const effortMessage = ref('常用档位：minimal / low / medium / high');
 
 const busyId = ref<string | null>(null);
 const testMessages = reactive<Record<string, string>>({});
@@ -31,6 +36,7 @@ const form = reactive({
   enabled: true,
   reverse: true,
   translate: true,
+  reasoningEffort: '',
 });
 
 function resetForm(): void {
@@ -41,8 +47,12 @@ function resetForm(): void {
   form.enabled = true;
   form.reverse = true;
   form.translate = true;
+  form.reasoningEffort = '';
   modelOptions.value = [];
   modelMessage.value = '';
+  effortOptions.value = [...DEFAULT_EFFORTS];
+  effortSource.value = 'fallback';
+  effortMessage.value = '常用档位：minimal / low / medium / high';
   formError.value = '';
 }
 
@@ -78,6 +88,10 @@ function openEdit(config: LlmConfig): void {
   form.enabled = config.enabled;
   form.reverse = config.reverse;
   form.translate = config.translate;
+  form.reasoningEffort = config.reasoningEffort ?? '';
+  if (form.reasoningEffort && !effortOptions.value.includes(form.reasoningEffort)) {
+    effortOptions.value = [form.reasoningEffort, ...effortOptions.value];
+  }
   modalOpen.value = true;
 }
 
@@ -120,6 +134,55 @@ async function loadModels(): Promise<void> {
   }
 }
 
+async function loadReasoningEfforts(): Promise<void> {
+  const baseUrl = form.baseUrl.trim();
+  const model = form.model.trim();
+  if (!baseUrl) {
+    effortMessage.value = '请先填写 Base URL';
+    return;
+  }
+  if (!model) {
+    effortMessage.value = '请先填写模型 ID';
+    return;
+  }
+  const typedKey = form.apiKey.trim();
+  const editing = editingId.value
+    ? configs.value.find((item) => item.id === editingId.value)
+    : undefined;
+  if (!typedKey && !editing) {
+    effortMessage.value = '请先填写 API Key';
+    return;
+  }
+  if (!typedKey && editing && baseUrl !== editing.baseUrl) {
+    effortMessage.value = '修改 Base URL 后请填写 API Key';
+    return;
+  }
+
+  loadingEfforts.value = true;
+  effortMessage.value = '正在获取远端能力…';
+  try {
+    const result = await adminApi.reasoningEfforts({
+      model,
+      ...(typedKey ? { baseUrl, apiKey: typedKey } : { configId: editingId.value ?? undefined }),
+    });
+    effortOptions.value = result.efforts;
+    effortSource.value = result.source;
+    if (form.reasoningEffort && !effortOptions.value.includes(form.reasoningEffort)) {
+      effortOptions.value = [form.reasoningEffort, ...effortOptions.value];
+    }
+    effortMessage.value =
+      result.source === 'remote'
+        ? `远端提供 ${result.efforts.length} 档思考强度`
+        : '远端未提供，已使用常用档位 minimal / low / medium / high';
+  } catch (value) {
+    effortOptions.value = [...DEFAULT_EFFORTS];
+    effortSource.value = 'fallback';
+    effortMessage.value = `获取失败，已使用常用档位${value instanceof Error ? `：${value.message}` : ''}`;
+  } finally {
+    loadingEfforts.value = false;
+  }
+}
+
 async function submit(): Promise<void> {
   formError.value = '';
   if (!form.baseUrl.trim()) {
@@ -148,6 +211,7 @@ async function submit(): Promise<void> {
       enabled: form.enabled,
       reverse: form.reverse,
       translate: form.translate,
+      reasoningEffort: form.reasoningEffort.trim() || null,
     };
     if (form.apiKey.trim()) payload['apiKey'] = form.apiKey.trim();
     const response = editingId.value
@@ -297,6 +361,10 @@ onMounted(() => void load());
                   v-if="config.translate"
                   class="rounded-full bg-sky-400/10 px-2 py-0.5 text-[10px] text-sky-300"
                 >翻译</span>
+                <span
+                  v-if="config.reasoningEffort"
+                  class="rounded-full bg-violet-400/10 px-2 py-0.5 text-[10px] text-violet-300"
+                >思考：{{ config.reasoningEffort }}</span>
               </div>
               <p class="mt-1 break-all text-xs text-neutral-400">{{ config.model }}</p>
               <p class="mt-1 break-all text-[11px] text-neutral-600">{{ config.baseUrl }}</p>
@@ -410,6 +478,28 @@ onMounted(() => void load());
             <input v-model="form.enabled" type="checkbox" class="accent-sky-400" />
             启用该模型
           </label>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-neutral-400">思考强度</span>
+              <button
+                type="button"
+                class="rounded-lg border border-white/10 px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white disabled:opacity-50"
+                :disabled="loadingEfforts"
+                @click="loadReasoningEfforts"
+              >{{ loadingEfforts ? '获取中…' : '获取能力' }}</button>
+            </div>
+            <select
+              v-model="form.reasoningEffort"
+              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-100 outline-none focus:border-sky-400/50"
+            >
+              <option value="">默认（不设置）</option>
+              <option v-for="effort in effortOptions" :key="effort" :value="effort">{{ effort }}</option>
+            </select>
+            <p class="text-[11px] text-neutral-500" :class="effortSource === 'remote' ? 'text-emerald-400/80' : ''">
+              {{ effortMessage }}
+            </p>
+          </div>
 
           <div class="grid gap-3 sm:grid-cols-2">
             <label class="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 text-sm text-neutral-300">

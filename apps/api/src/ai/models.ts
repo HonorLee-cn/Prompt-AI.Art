@@ -9,10 +9,23 @@ export interface AiModelList {
   source: 'openai-compatible';
 }
 
-interface ModelListInput {
+export interface ReasoningEffortList {
+  model: string;
+  efforts: string[];
+  source: 'remote' | 'fallback';
+}
+
+export interface ModelListInput {
   configId?: string;
   baseUrl?: string;
   apiKey?: string;
+}
+
+export const COMMON_REASONING_EFFORTS = ['minimal', 'low', 'medium', 'high'] as const;
+
+interface ModelAccess {
+  baseUrl: string;
+  apiKey: string | null;
 }
 
 function modelsEndpoint(value: string): string {
@@ -58,7 +71,7 @@ function extractModels(payload: unknown): string[] {
   return [...models].sort((a, b) => a.localeCompare(b)).slice(0, 500);
 }
 
-export async function listAiModels(input: ModelListInput = {}): Promise<AiModelList> {
+async function resolveModelAccess(input: ModelListInput): Promise<ModelAccess> {
   const settings = await getSiteSettings();
   const saved = input.configId
     ? settings.llmConfigs.find((item) => item.id === input.configId)
@@ -81,13 +94,16 @@ export async function listAiModels(input: ModelListInput = {}): Promise<AiModelL
           : null);
 
   if (!baseUrl) throw new AppError('AI_NOT_CONFIGURED');
+  return { baseUrl, apiKey };
+}
 
+async function fetchModelsPayload(access: ModelAccess): Promise<unknown> {
   const headers: Record<string, string> = { accept: 'application/json' };
-  if (apiKey) headers.authorization = `Bearer ${apiKey}`;
+  if (access.apiKey) headers.authorization = `Bearer ${access.apiKey}`;
 
   let response: Response;
   try {
-    response = await fetch(modelsEndpoint(baseUrl), {
+    response = await fetch(modelsEndpoint(access.baseUrl), {
       headers,
       signal: AbortSignal.timeout(Math.min(config.ai.timeoutMs, 15_000)),
     });
@@ -107,17 +123,108 @@ export async function listAiModels(input: ModelListInput = {}): Promise<AiModelL
     throw new AppError('AI_INVALID_RESPONSE', '模型列表响应过大。');
   }
 
-  let payload: unknown;
   try {
-    payload = JSON.parse(body);
+    return JSON.parse(body) as unknown;
   } catch {
     throw new AppError('AI_INVALID_RESPONSE', '模型列表响应不是有效 JSON。');
   }
+}
 
+export async function listAiModels(input: ModelListInput = {}): Promise<AiModelList> {
+  const payload = await fetchModelsPayload(await resolveModelAccess(input));
   const models = extractModels(payload);
   if (models.length === 0) {
     throw new AppError('AI_INVALID_RESPONSE', '模型列表为空或格式不受支持。');
   }
 
   return { models, count: models.length, source: 'openai-compatible' };
+}
+
+function collectModelRecords(value: unknown, records: Record<string, unknown>[] = []): Record<string, unknown>[] {
+  if (Array.isArray(value)) {
+    for (const item of value) collectModelRecords(item, records);
+    return records;
+  }
+  if (!value || typeof value !== 'object') return records;
+  const record = value as Record<string, unknown>;
+  records.push(record);
+  for (const item of Object.values(record)) {
+    if (Array.isArray(item)) collectModelRecords(item, records);
+  }
+  return records;
+}
+
+function canonicalModelName(value: string): string {
+  return value.trim().replace(/^models\//, '').toLowerCase();
+}
+
+function readReasoningArray(value: unknown, target: string[]): void {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (typeof item === 'string') target.push(item);
+      else if (item && typeof item === 'object') {
+        const record = item as Record<string, unknown>;
+        if (typeof record['value'] === 'string') target.push(record['value']);
+        if (typeof record['effort'] === 'string') target.push(record['effort']);
+      }
+    }
+    return;
+  }
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    readReasoningArray(record['enum'], target);
+    readReasoningArray(record['values'], target);
+    readReasoningArray(record['options'], target);
+    readReasoningArray(record['efforts'], target);
+  }
+}
+
+function extractReasoningEfforts(record: Record<string, unknown> | null): string[] {
+  if (!record) return [];
+  const values: string[] = [];
+  for (const key of [
+    'reasoning_efforts',
+    'reasoningEfforts',
+    'supported_reasoning_efforts',
+    'supportedReasoningEfforts',
+    'reasoning_effort',
+    'reasoningEffort',
+  ]) {
+    readReasoningArray(record[key], values);
+  }
+  for (const key of ['capabilities', 'parameters', 'reasoning']) {
+    const nested = record[key];
+    if (!nested || typeof nested !== 'object') continue;
+    const valuesRecord = nested as Record<string, unknown>;
+    readReasoningArray(valuesRecord['reasoning_efforts'], values);
+    readReasoningArray(valuesRecord['reasoning_effort'], values);
+    readReasoningArray(valuesRecord['efforts'], values);
+  }
+
+  const efforts = new Set<string>();
+  for (const value of values) {
+    const effort = value.trim().toLowerCase().replace(/\s+/g, '_');
+    if (effort && effort.length <= 30 && /^[a-z0-9_.-]+$/.test(effort)) efforts.add(effort);
+  }
+  return [...efforts].slice(0, 12);
+}
+
+export async function listReasoningEfforts(
+  input: ModelListInput & { model: string },
+): Promise<ReasoningEffortList> {
+  const model = input.model.trim();
+  if (!model) throw new AppError('VALIDATION_FAILED', '请填写模型 ID。');
+  const payload = await fetchModelsPayload(await resolveModelAccess(input));
+  const records = collectModelRecords(payload);
+  const record =
+    records.find((item) =>
+      ['id', 'name', 'model'].some(
+        (key) =>
+          typeof item[key] === 'string' &&
+          canonicalModelName(item[key] as string) === canonicalModelName(model),
+      ),
+    ) ?? null;
+  const remote = extractReasoningEfforts(record);
+  if (remote.length > 0) return { model, efforts: remote, source: 'remote' };
+  return { model, efforts: [...COMMON_REASONING_EFFORTS], source: 'fallback' };
 }

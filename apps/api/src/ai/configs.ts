@@ -20,6 +20,7 @@ export interface LlmConfigInput {
   enabled?: boolean;
   reverse?: boolean;
   translate?: boolean;
+  reasoningEffort?: string | null;
 }
 
 function cleanUrl(value: string): string {
@@ -59,9 +60,16 @@ function publicConfig(config: LlmConfigSettings): LlmConfigPublic {
     enabled: config.enabled,
     reverse: config.reverse,
     translate: config.translate,
+    reasoningEffort: config.reasoningEffort,
     apiKeyMasked,
     hasKey,
   };
+}
+
+function cleanReasoningEffort(value: string | null | undefined): string | null {
+  if (value === undefined || value === null) return null;
+  const effort = value.trim().toLowerCase().slice(0, 30);
+  return effort || null;
 }
 
 function assertCapabilities(reverse: boolean, translate: boolean): void {
@@ -99,6 +107,7 @@ export async function addLlmConfig(
     enabled: input.enabled ?? true,
     reverse,
     translate,
+    reasoningEffort: cleanReasoningEffort(input.reasoningEffort),
   };
 
   await updateSiteSettings(actorId, {
@@ -124,6 +133,9 @@ export async function updateLlmConfig(
   if (input.reverse !== undefined) next.reverse = input.reverse;
   if (input.translate !== undefined) next.translate = input.translate;
   if (input.apiKey?.trim()) next.apiKeyEnc = encryptSecret(input.apiKey.trim());
+  if (input.reasoningEffort !== undefined) {
+    next.reasoningEffort = cleanReasoningEffort(input.reasoningEffort);
+  }
   assertCapabilities(next.reverse, next.translate);
 
   await updateSiteSettings(actorId, {

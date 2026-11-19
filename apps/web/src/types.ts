@@ -220,6 +220,12 @@ export interface AiModelList {
   source: 'openai-compatible';
 }
 
+export interface ReasoningEffortList {
+  model: string;
+  efforts: string[];
+  source: 'remote' | 'fallback';
+}
+
 export type LlmCapability = 'reverse' | 'translate';
 
 export interface LlmConfig {
@@ -230,6 +236,7 @@ export interface LlmConfig {
   enabled: boolean;
   reverse: boolean;
   translate: boolean;
+  reasoningEffort: string | null;
   apiKeyMasked: string | null;
   hasKey: boolean;
 }

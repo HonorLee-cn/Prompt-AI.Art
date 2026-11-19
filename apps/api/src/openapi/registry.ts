@@ -987,6 +987,7 @@ const adminSettings = z.object({
       enabled: z.boolean(),
       reverse: z.boolean(),
       translate: z.boolean(),
+      reasoningEffort: z.string().nullable(),
       apiKeyMasked: z.string().nullable(),
       hasKey: z.boolean(),
     }),

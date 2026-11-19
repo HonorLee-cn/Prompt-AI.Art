@@ -248,7 +248,7 @@ async function* streamWithEnvironment(input: TranslateInput): AsyncGenerator<str
   if (!baseUrl) throw new AppError('TRANSLATION_UNAVAILABLE');
 
   yield* streamChatCompletion(
-    { baseUrl, apiKey, model },
+    { baseUrl, apiKey, model, reasoningEffort: null },
     [
       { role: 'system', content: translationInstruction(input) },
       { role: 'user', content: input.text },

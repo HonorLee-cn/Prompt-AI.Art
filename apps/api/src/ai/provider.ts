@@ -12,6 +12,7 @@ export interface AiConfig {
   model: string | null;
   reverse: boolean;
   translate: boolean;
+  reasoningEffort: string | null;
   reversePrompt: string | null;
   translationPrompt: string | null;
 }
@@ -38,6 +39,7 @@ function runtimeLlmConfig(
     model: config.model,
     reverse: config.reverse,
     translate: config.translate,
+    reasoningEffort: config.reasoningEffort,
     reversePrompt,
     translationPrompt,
   };
@@ -78,6 +80,7 @@ export async function chatCompletion(
     temperature: 0.2,
     max_tokens: options.maxTokens ?? 1500,
   };
+  if (ai.reasoningEffort) payload['reasoning_effort'] = ai.reasoningEffort;
 
   if (options.json !== false) {
     payload['response_format'] = { type: 'json_object' };
@@ -140,7 +143,7 @@ export interface ChatStreamOptions {
 }
 
 export async function* streamChatCompletion(
-  ai: Pick<AiConfig, 'baseUrl' | 'apiKey' | 'model'>,
+  ai: Pick<AiConfig, 'baseUrl' | 'apiKey' | 'model' | 'reasoningEffort'>,
   messages: ChatMessage[],
   options: ChatStreamOptions = {},
 ): AsyncGenerator<string> {
@@ -162,6 +165,7 @@ export async function* streamChatCompletion(
         temperature: 0.2,
         max_tokens: options.maxTokens ?? 2000,
         stream: true,
+        ...(ai.reasoningEffort ? { reasoning_effort: ai.reasoningEffort } : {}),
       }),
       signal: AbortSignal.timeout(config.ai.timeoutMs),
     });

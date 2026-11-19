@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { AppError } from '../errors';
 import { testAiConnection } from '../ai/provider';
-import { listAiModels } from '../ai/models';
+import { listAiModels, listReasoningEfforts } from '../ai/models';
 import {
   addLlmConfig,
   deleteLlmConfig,
@@ -22,6 +22,9 @@ const llmConfigSchema = z.object({
   enabled: z.boolean().optional(),
   reverse: z.boolean().optional(),
   translate: z.boolean().optional(),
+  reasoningEffort: z
+    .union([z.string().trim().max(30), z.null()])
+    .optional(),
 });
 
 const createLlmConfigSchema = llmConfigSchema.superRefine((value, ctx) => {
@@ -49,6 +52,13 @@ const modelsSchema = z.object({
   apiKey: z.string().trim().min(1).max(500).optional(),
 });
 
+const reasoningEffortsSchema = z.object({
+  configId: z.string().trim().min(1).optional(),
+  baseUrl: z.string().trim().url('Invalid URL.').or(z.literal('')).optional(),
+  apiKey: z.string().trim().min(1).max(500).optional(),
+  model: z.string().trim().min(1, '请填写模型 ID。').max(100),
+});
+
 const reorderSchema = z.object({
   ids: z.array(z.string().trim().min(1)).min(1).max(20),
 });
@@ -68,6 +78,16 @@ adminAiRouter.get('/', requireAdminSession, async (_req, res) => {
 adminAiRouter.post('/models', requireAdminSession, requireCsrf, validate(modelsSchema), async (req, res) => {
   res.json(await listAiModels(req.body));
 });
+
+adminAiRouter.post(
+  '/reasoning-efforts',
+  requireAdminSession,
+  requireCsrf,
+  validate(reasoningEffortsSchema),
+  async (req, res) => {
+    res.json(await listReasoningEfforts(req.body));
+  },
+);
 
 adminAiRouter.post(
   '/configs',

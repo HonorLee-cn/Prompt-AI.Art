@@ -38,6 +38,7 @@ export interface LlmConfigSettings {
   enabled: boolean;
   reverse: boolean;
   translate: boolean;
+  reasoningEffort: string | null;
 }
 
 export interface LlmConfigPublic {
@@ -48,6 +49,7 @@ export interface LlmConfigPublic {
   enabled: boolean;
   reverse: boolean;
   translate: boolean;
+  reasoningEffort: string | null;
   apiKeyMasked: string | null;
   hasKey: boolean;
 }
@@ -170,6 +172,10 @@ export function normalizeLlmConfigs(value: unknown): LlmConfigSettings[] {
       enabled: raw['enabled'] !== false,
       reverse,
       translate,
+      reasoningEffort:
+        typeof raw['reasoningEffort'] === 'string'
+          ? raw['reasoningEffort'].trim().toLowerCase().slice(0, 30) || null
+          : null,
     }];
   });
 }
@@ -188,6 +194,7 @@ function legacyLlmConfigs(settings: SiteSettings): LlmConfigSettings[] {
     enabled: true,
     reverse: true,
     translate: true,
+    reasoningEffort: null,
   }];
 }
 
@@ -295,6 +302,7 @@ function publicSettings(settings: SiteSettings): PublicSiteSettings {
         enabled: llm.enabled,
         reverse: llm.reverse,
         translate: llm.translate,
+        reasoningEffort: llm.reasoningEffort,
         apiKeyMasked: keyMasked,
         hasKey,
       };

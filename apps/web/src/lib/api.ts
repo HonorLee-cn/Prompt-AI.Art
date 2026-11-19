@@ -1,32 +1,4 @@
-import type {
-  LlmAdminConfig,
-  AdminReport,
-  AiJob,
-  AiModelList,
-  AdminMediaOverview,
-  AdminSettings,
-  AdminStats,
-  AdminBatchUpdateInput,
-  AdminBatchUpdateResult,
-  AdminUser,
-  ApiKey,
-  FavoriteFolder,
-  MediaUpload,
-  MeResponse,
-  Prompt,
-  PromptListParams,
-  PromptRevision,
-  PromptPage,
-  MediaMigrationJob,
-  TranslationAdminConfig,
-  TranslationPromptPreview,
-  TranslationMode,
-  TranslationProvider,
-  TranslationScope,
-  TranslationStreamEvent,
-  Tag,
-  User,
-} from '../types';
+import type { LlmAdminConfig, AdminReport, AiJob, AiModelList, AdminMediaOverview, AdminSettings, AdminStats, AdminBatchUpdateInput, AdminBatchUpdateResult, AdminUser, ApiKey, FavoriteFolder, MediaUpload, MeResponse, Prompt, PromptListParams, PromptRevision, PromptPage, MediaMigrationJob, TranslationAdminConfig, TranslationPromptPreview, TranslationMode, TranslationProvider, TranslationScope, TranslationStreamEvent, Tag, User, ReasoningEffortList } from '../types';
 
 const BASE = '/api/v1';
 
@@ -623,6 +595,13 @@ export const adminApi = {
 
   aiModels(input: { configId?: string; baseUrl?: string; apiKey?: string } = {}) {
     return request<AiModelList>('/admin/ai/models', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  reasoningEfforts(input: { configId?: string; baseUrl?: string; apiKey?: string; model: string }) {
+    return request<ReasoningEffortList>('/admin/ai/reasoning-efforts', {
       method: 'POST',
       body: input,
     });
