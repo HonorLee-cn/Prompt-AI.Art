@@ -285,6 +285,15 @@ function applyTranslationResult(state: TranslationProcessState): void {
   state.applied = true;
 }
 
+function finishAutoFill(state: TranslationProcessState): void {
+  applyTranslationResult(state);
+  message.value = '翻译完成，已自动填入。';
+  if (translationProcess.value?.token === state.token) {
+    translationProcess.value = null;
+    translatingField.value = '';
+  }
+}
+
 async function startTranslation(
   target: BilingualField,
   text: string,
@@ -343,8 +352,7 @@ async function startTranslation(
     state.done = true;
     state.status = '翻译完成';
     if (translationAutoFill.value) {
-      applyTranslationResult(state);
-      message.value = '翻译完成，已自动填入。';
+      finishAutoFill(state);
     } else {
       message.value = '翻译完成，结果未自动填入。';
     }
@@ -374,8 +382,7 @@ function toggleTranslationAutoFill(): void {
   );
   const state = translationProcess.value;
   if (translationAutoFill.value && state?.done && !state.applied) {
-    applyTranslationResult(state);
-    message.value = '翻译结果已填入。';
+    finishAutoFill(state);
   }
 }
 
