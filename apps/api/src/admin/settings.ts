@@ -10,7 +10,7 @@ import { config } from '../config/env';
 const SETTINGS_KEY = 'site.settings';
 
 export type TranslationMode = 'api' | 'api_llm' | 'llm';
-export type TranslationProvider = 'google' | 'microsoft';
+export type TranslationProvider = 'google' | 'microsoft' | 'volcengine';
 
 export const DEFAULT_TRANSLATION_MAX_CHARS = 5000;
 export const MAX_TRANSLATION_MAX_CHARS = 100000;
@@ -21,6 +21,7 @@ export interface TranslationApiSettings {
   label: string;
   enabled: boolean;
   apiKeyEnc: string | null;
+  secretKeyEnc: string | null;
   region: string | null;
   maxChars: number;
 }
@@ -106,9 +107,10 @@ function normalizeTranslationApis(value: unknown): TranslationApiSettings[] {
     if (!item || typeof item !== 'object') return [];
     const raw = item as Record<string, unknown>;
     const provider = raw['provider'];
-    if (provider !== 'google' && provider !== 'microsoft') return [];
+    if (provider !== 'google' && provider !== 'microsoft' && provider !== 'volcengine') return [];
     const label = typeof raw['label'] === 'string' ? raw['label'].trim().slice(0, 50) : '';
     const apiKeyEnc = typeof raw['apiKeyEnc'] === 'string' ? raw['apiKeyEnc'] : null;
+    const secretKeyEnc = typeof raw['secretKeyEnc'] === 'string' ? raw['secretKeyEnc'] : null;
     const region = typeof raw['region'] === 'string' ? raw['region'].trim().slice(0, 50) : null;
     return [{
       id: typeof raw['id'] === 'string' && raw['id'] ? raw['id'] : randomUUID(),
@@ -116,6 +118,7 @@ function normalizeTranslationApis(value: unknown): TranslationApiSettings[] {
       label,
       enabled: raw['enabled'] !== false,
       apiKeyEnc,
+      secretKeyEnc,
       region: region || null,
       maxChars: normalizeTranslationMaxChars(raw['maxChars']),
     }];

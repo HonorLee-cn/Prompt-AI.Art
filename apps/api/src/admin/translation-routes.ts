@@ -20,9 +20,10 @@ const modeSchema = z.object({
 
 const createApiSchema = z
   .object({
-    provider: z.enum(['google', 'microsoft']),
+    provider: z.enum(['google', 'microsoft', 'volcengine']),
     label: z.string().trim().max(50).optional(),
     apiKey: z.string().trim().min(1).max(500),
+    secretKey: z.string().trim().min(1).max(500).optional(),
     region: z.string().trim().min(1).max(50).optional(),
     enabled: z.boolean().optional(),
     maxChars: z.coerce.number().int().min(1).max(100000).optional(),
@@ -35,12 +36,20 @@ const createApiSchema = z
         message: 'Microsoft Translator 需要填写 Region。',
       });
     }
+    if (value.provider === 'volcengine' && !value.secretKey) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['secretKey'],
+        message: '火山引擎文本翻译需要填写 Secret Access Key。',
+      });
+    }
   });
 
 const updateApiSchema = z
   .object({
     label: z.string().trim().max(50).optional(),
     apiKey: z.string().trim().min(1).max(500).optional(),
+    secretKey: z.string().trim().min(1).max(500).optional(),
     region: z.string().trim().min(1).max(50).optional(),
     enabled: z.boolean().optional(),
     maxChars: z.coerce.number().int().min(1).max(100000).optional(),
@@ -82,9 +91,10 @@ adminTranslationRouter.post(
     const actor = req.auth;
     if (!actor) throw new AppError('AUTH_REQUIRED');
     const input = req.body as {
-      provider: 'google' | 'microsoft';
+      provider: 'google' | 'microsoft' | 'volcengine';
       label?: string;
       apiKey: string;
+      secretKey?: string;
       region?: string;
       enabled?: boolean;
       maxChars?: number;
@@ -105,6 +115,7 @@ adminTranslationRouter.patch(
     const input = req.body as {
       label?: string;
       apiKey?: string;
+      secretKey?: string;
       region?: string;
       enabled?: boolean;
       maxChars?: number;

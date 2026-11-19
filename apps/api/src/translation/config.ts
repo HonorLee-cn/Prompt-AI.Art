@@ -22,6 +22,7 @@ export interface TranslationApiPublic {
   maxChars: number;
   apiKeyMasked: string | null;
   hasKey: boolean;
+  hasSecretKey: boolean;
 }
 
 export interface TranslationAdminConfig {
@@ -36,6 +37,7 @@ export interface TranslationApiRuntime {
   region: string | null;
   maxChars: number;
   apiKey: string;
+  secretKey: string | null;
 }
 
 export interface TranslationRuntimeConfig {
@@ -46,6 +48,7 @@ export interface TranslationRuntimeConfig {
 const PROVIDER_LABEL: Record<TranslationProvider, string> = {
   google: 'Google Translate',
   microsoft: 'Microsoft Translator',
+  volcengine: '火山引擎文本翻译',
 };
 
 function defaultLabel(provider: TranslationProvider): string {
@@ -64,6 +67,10 @@ function maskKey(encrypted: string | null): { masked: string | null; hasKey: boo
   return { masked: maskSecret(plaintext), hasKey: true };
 }
 
+function hasDecryptableSecret(encrypted: string | null): boolean {
+  return Boolean(encrypted && decryptSecret(encrypted));
+}
+
 function publicApi(api: TranslationApiSettings): TranslationApiPublic {
   const key = maskKey(api.apiKeyEnc);
   return {
@@ -75,6 +82,7 @@ function publicApi(api: TranslationApiSettings): TranslationApiPublic {
     maxChars: api.maxChars,
     apiKeyMasked: key.masked,
     hasKey: key.hasKey,
+    hasSecretKey: hasDecryptableSecret(api.secretKeyEnc),
   };
 }
 
@@ -94,6 +102,8 @@ export async function getTranslationRuntimeConfig(): Promise<TranslationRuntimeC
     if (!api.enabled || !api.apiKeyEnc) continue;
     const apiKey = decryptSecret(api.apiKeyEnc);
     if (!apiKey) continue;
+    const secretKey = api.secretKeyEnc ? decryptSecret(api.secretKeyEnc) : null;
+    if (api.provider === 'volcengine' && !secretKey) continue;
     apis.push({
       id: api.id,
       provider: api.provider,
@@ -101,6 +111,7 @@ export async function getTranslationRuntimeConfig(): Promise<TranslationRuntimeC
       region: api.region,
       maxChars: api.maxChars,
       apiKey,
+      secretKey,
     });
   }
 
@@ -121,12 +132,17 @@ export async function addTranslationApi(
     provider: TranslationProvider;
     label?: string;
     apiKey: string;
+    secretKey?: string;
     region?: string | null;
     enabled?: boolean;
     maxChars?: number;
   },
 ): Promise<TranslationAdminConfig> {
   const settings = await getSiteSettings();
+  const secretKey = input.secretKey?.trim() ?? '';
+  if (input.provider === 'volcengine' && !secretKey) {
+    throw new AppError('VALIDATION_FAILED', '火山引擎文本翻译需要填写 Secret Access Key。');
+  }
   if (settings.translationApis.length >= 50) {
     throw new AppError('VALIDATION_FAILED', '最多添加 50 个翻译 API 配置。');
   }
@@ -137,7 +153,13 @@ export async function addTranslationApi(
     label: normalizeLabel(input.provider, input.label),
     enabled: input.enabled ?? true,
     apiKeyEnc: encryptSecret(input.apiKey.trim()),
-    region: input.provider === 'microsoft' ? input.region?.trim() || null : null,
+    secretKeyEnc: input.provider === 'volcengine' ? encryptSecret(secretKey) : null,
+    region:
+      input.provider === 'microsoft'
+        ? input.region?.trim() || null
+        : input.provider === 'volcengine'
+          ? input.region?.trim() || 'cn-north-1'
+          : null,
     maxChars: normalizeTranslationMaxChars(input.maxChars ?? DEFAULT_TRANSLATION_MAX_CHARS),
   };
 
@@ -153,6 +175,7 @@ export async function updateTranslationApi(
   input: {
     label?: string;
     apiKey?: string;
+    secretKey?: string;
     region?: string | null;
     enabled?: boolean;
     maxChars?: number;
@@ -167,13 +190,21 @@ export async function updateTranslationApi(
   if (input.label !== undefined) next.label = normalizeLabel(current.provider, input.label);
   if (input.enabled !== undefined) next.enabled = input.enabled;
   if (input.maxChars !== undefined) next.maxChars = normalizeTranslationMaxChars(input.maxChars);
-  if (current.provider === 'microsoft' && input.region !== undefined) {
-    next.region = input.region?.trim() || null;
+  if (
+    (current.provider === 'microsoft' || current.provider === 'volcengine') &&
+    input.region !== undefined
+  ) {
+    next.region =
+      input.region?.trim() || (current.provider === 'volcengine' ? 'cn-north-1' : null);
   }
   if (input.clearApiKey) {
     next.apiKeyEnc = null;
+    next.secretKeyEnc = null;
   } else if (input.apiKey) {
     next.apiKeyEnc = encryptSecret(input.apiKey.trim());
+  }
+  if (!input.clearApiKey && input.secretKey) {
+    next.secretKeyEnc = encryptSecret(input.secretKey.trim());
   }
 
   await updateSiteSettings(actorId, {

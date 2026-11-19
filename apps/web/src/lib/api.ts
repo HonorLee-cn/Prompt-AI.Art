@@ -609,6 +609,7 @@ export const adminApi = {
     provider: TranslationProvider;
     label?: string;
     apiKey: string;
+    secretKey?: string;
     region?: string;
     maxChars?: number;
     enabled?: boolean;
@@ -624,6 +625,7 @@ export const adminApi = {
     input: {
       label?: string;
       apiKey?: string;
+      secretKey?: string;
       region?: string;
       maxChars?: number;
       enabled?: boolean;

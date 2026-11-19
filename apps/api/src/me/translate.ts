@@ -6,6 +6,7 @@ import {
   getTranslationRuntimeConfig,
   type TranslationApiRuntime,
 } from '../translation/config';
+import { translateWithVolcengine } from '../translation/volcengine';
 
 export interface TranslateInput {
   text: string;
@@ -185,6 +186,9 @@ async function translateWithLlm(input: TranslateInput): Promise<string> {
 
 async function translateWithApi(api: TranslationApiRuntime, input: TranslateInput): Promise<string> {
   if (api.provider === 'google') return translateWithGoogle(api, input);
+  if (api.provider === 'volcengine') {
+    return translateWithVolcengine(api, input.text, input.from, input.to);
+  }
   return translateWithMicrosoft(api, input);
 }
 

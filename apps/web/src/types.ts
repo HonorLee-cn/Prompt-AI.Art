@@ -243,7 +243,7 @@ export interface AdminSettings {
 }
 
 export type TranslationMode = 'api' | 'api_llm' | 'llm';
-export type TranslationProvider = 'google' | 'microsoft';
+export type TranslationProvider = 'google' | 'microsoft' | 'volcengine';
 
 export interface TranslationApiConfig {
   id: string;
@@ -254,6 +254,7 @@ export interface TranslationApiConfig {
   maxChars: number;
   apiKeyMasked: string | null;
   hasKey: boolean;
+  hasSecretKey: boolean;
 }
 
 export interface TranslationAdminConfig {

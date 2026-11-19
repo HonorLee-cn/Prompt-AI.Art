@@ -23,6 +23,7 @@ const form = reactive({
   provider: 'google' as TranslationProvider,
   label: '',
   apiKey: '',
+  secretKey: '',
   region: '',
   maxChars: 5000,
   enabled: true,
@@ -56,20 +57,32 @@ function describe(errorValue: unknown): string {
 }
 
 function providerName(provider: TranslationProvider): string {
-  return provider === 'google' ? 'Google Translate' : 'Microsoft Translator';
+  if (provider === 'google') return 'Google Translate';
+  if (provider === 'volcengine') return '火山引擎文本翻译';
+  return 'Microsoft Translator';
 }
 
 function providerMark(provider: TranslationProvider): string {
-  return provider === 'google' ? 'G' : 'M';
+  if (provider === 'google') return 'G';
+  if (provider === 'volcengine') return 'V';
+  return 'M';
 }
 
 function providerTone(provider: TranslationProvider): string {
-  return provider === 'google'
-    ? 'border-sky-400/25 bg-sky-500/10 text-sky-200'
-    : 'border-violet-400/25 bg-violet-500/10 text-violet-200';
+  if (provider === 'google') return 'border-sky-400/25 bg-sky-500/10 text-sky-200';
+  if (provider === 'volcengine') return 'border-amber-400/25 bg-amber-500/10 text-amber-200';
+  return 'border-violet-400/25 bg-violet-500/10 text-violet-200';
 }
 
 function apiParams(api: TranslationApiConfig): string {
+  if (api.provider === 'volcengine') {
+    return [
+      api.apiKeyMasked ? `AK ${api.apiKeyMasked}` : 'AK 未设置',
+      api.hasSecretKey ? 'SK 已配置' : 'SK 未配置',
+      api.region,
+      `≤ ${api.maxChars} 字符`,
+    ].filter(Boolean).join(' · ');
+  }
   const key = api.apiKeyMasked ? `Key ${api.apiKeyMasked}` : 'Key 未设置';
   return [key, api.region, `≤ ${api.maxChars} 字符`].filter(Boolean).join(' · ');
 }
@@ -108,6 +121,7 @@ function openAdd(): void {
   form.provider = 'google';
   form.label = '';
   form.apiKey = '';
+  form.secretKey = '';
   form.region = '';
   form.maxChars = 5000;
   form.enabled = true;
@@ -120,11 +134,18 @@ function openEdit(api: TranslationApiConfig): void {
   form.provider = api.provider;
   form.label = api.label;
   form.apiKey = '';
+  form.secretKey = '';
   form.region = api.region ?? '';
   form.maxChars = api.maxChars;
   form.enabled = api.enabled;
   formError.value = '';
   modalOpen.value = true;
+}
+
+function onProviderChange(): void {
+  if (form.provider === 'volcengine' && !form.region.trim()) {
+    form.region = 'cn-north-1';
+  }
 }
 
 function closeModal(): void {
@@ -134,12 +155,17 @@ function closeModal(): void {
 async function submit(): Promise<void> {
   formError.value = '';
   const apiKey = form.apiKey.trim();
+  const secretKey = form.secretKey.trim();
   if (!editing.value && !apiKey) {
     formError.value = '请输入 API Key。';
     return;
   }
   if (form.provider === 'microsoft' && !form.region.trim()) {
     formError.value = 'Microsoft Translator 需要填写 Region。';
+    return;
+  }
+  if (form.provider === 'volcengine' && !editing.value && !secretKey) {
+    formError.value = '火山引擎文本翻译需要填写 Secret Access Key。';
     return;
   }
   const maxChars = Number(form.maxChars);
@@ -156,7 +182,8 @@ async function submit(): Promise<void> {
       ? await adminApi.updateTranslationApi(editing.value.id, {
           label: form.label.trim() || undefined,
           ...(apiKey ? { apiKey } : {}),
-          ...(form.provider === 'microsoft' ? { region: form.region.trim() } : {}),
+          ...(secretKey ? { secretKey } : {}),
+          ...(form.provider !== 'google' ? { region: form.region.trim() } : {}),
           maxChars: Math.trunc(maxChars),
           enabled: form.enabled,
         })
@@ -164,7 +191,8 @@ async function submit(): Promise<void> {
           provider: form.provider,
           label: form.label.trim() || undefined,
           apiKey,
-          ...(form.provider === 'microsoft' ? { region: form.region.trim() } : {}),
+          ...(secretKey ? { secretKey } : {}),
+          ...(form.provider !== 'google' ? { region: form.region.trim() } : {}),
           maxChars: Math.trunc(maxChars),
           enabled: form.enabled,
         });
@@ -439,10 +467,12 @@ onMounted(load);
             <select
               v-model="form.provider"
               :disabled="Boolean(editing)"
+              @change="onProviderChange"
               class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50 disabled:opacity-60"
             >
               <option value="google">Google Translate</option>
               <option value="microsoft">Microsoft Translator</option>
+              <option value="volcengine">火山引擎文本翻译</option>
             </select>
           </label>
 
@@ -457,22 +487,36 @@ onMounted(load);
           </label>
 
           <label class="block space-y-1.5 text-xs text-neutral-500">
-            API Key
+            {{ form.provider === 'volcengine' ? 'Access Key ID' : 'API Key' }}
             <input
               v-model="form.apiKey"
               type="password"
               autocomplete="new-password"
-              :placeholder="editing ? '留空则不修改' : '输入 API Key'"
+              :placeholder="editing ? '留空则不修改' : (form.provider === 'volcengine' ? '输入 Access Key ID' : '输入 API Key')"
               class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
             />
           </label>
 
-          <label v-if="form.provider === 'microsoft'" class="block space-y-1.5 text-xs text-neutral-500">
-            Azure Region
+          <label v-if="form.provider === 'volcengine'" class="block space-y-1.5 text-xs text-neutral-500">
+            Secret Access Key
+            <input
+              v-model="form.secretKey"
+              type="password"
+              autocomplete="new-password"
+              :placeholder="editing ? '留空则不修改' : '输入 Secret Access Key'"
+              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+            />
+            <span class="text-[11px] leading-5 text-neutral-600">
+              火山引擎使用 Access Key ID / Secret Access Key 进行请求签名，不会以明文保存。
+            </span>
+          </label>
+
+          <label v-if="form.provider === 'microsoft' || form.provider === 'volcengine'" class="block space-y-1.5 text-xs text-neutral-500">
+            {{ form.provider === 'volcengine' ? 'Region（默认 cn-north-1）' : 'Azure Region' }}
             <input
               v-model="form.region"
               maxlength="50"
-              placeholder="例如：eastasia"
+              :placeholder="form.provider === 'volcengine' ? 'cn-north-1' : '例如：eastasia'"
               class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
             />
           </label>
@@ -498,7 +542,7 @@ onMounted(load);
           </label>
 
           <p class="text-xs leading-5 text-neutral-600">
-            Google 使用 Cloud Translation Basic；Microsoft 使用 Azure Translator。请确认对应项目已启用计费/免费额度。
+            Google 使用 Cloud Translation Basic；Microsoft 使用 Azure Translator；火山引擎使用文本翻译 API（每月 200 万字符免费额度）。请确认对应项目已开通服务。
             <template v-if="form.provider === 'google'">
               <a
                 href="https://console.cloud.google.com/apis/library/translate.googleapis.com"
@@ -514,7 +558,7 @@ onMounted(load);
                 class="text-sky-300 underline underline-offset-2 hover:text-sky-200"
               >申请文档</a>
             </template>
-            <template v-else>
+            <template v-else-if="form.provider === 'microsoft'">
               <a
                 href="https://portal.azure.com/#create/Microsoft.CognitiveServicesTextTranslation"
                 target="_blank"
@@ -528,6 +572,21 @@ onMounted(load);
                 rel="noopener noreferrer"
                 class="text-sky-300 underline underline-offset-2 hover:text-sky-200"
               >申请文档</a>
+            </template>
+            <template v-else>
+              <a
+                href="https://console.volcengine.com/translate"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-sky-300 underline underline-offset-2 hover:text-sky-200"
+              >开通火山引擎机器翻译</a>
+              <span class="mx-1 text-neutral-700">·</span>
+              <a
+                href="https://www.volcengine.com/docs/4640/65067"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-sky-300 underline underline-offset-2 hover:text-sky-200"
+              >API 文档</a>
             </template>
           </p>
           <p v-if="formError" class="text-xs text-rose-300">{{ formError }}</p>
