@@ -57,12 +57,18 @@ const modeOptions: Array<{ value: TranslationMode; title: string; detail: string
   },
 ];
 
+function effectiveScopes(api: TranslationApiConfig): TranslationScope[] {
+  return Array.isArray(api.scopes) && api.scopes.length > 0
+    ? api.scopes
+    : (['title', 'prompt'] as TranslationScope[]);
+}
+
 const enabledCount = computed(() => config.value?.apis.filter((api) => api.enabled).length ?? 0);
 const titleEnabledCount = computed(
-  () => config.value?.apis.filter((api) => api.enabled && api.scopes.includes('title')).length ?? 0,
+  () => config.value?.apis.filter((api) => api.enabled && effectiveScopes(api).includes('title')).length ?? 0,
 );
 const promptEnabledCount = computed(
-  () => config.value?.apis.filter((api) => api.enabled && api.scopes.includes('prompt')).length ?? 0,
+  () => config.value?.apis.filter((api) => api.enabled && effectiveScopes(api).includes('prompt')).length ?? 0,
 );
 
 function describe(errorValue: unknown): string {
@@ -92,8 +98,7 @@ function scopeLabel(scope: TranslationScope): string {
 }
 
 function apiScopes(api: TranslationApiConfig): string {
-  const scopes = api.scopes.length > 0 ? api.scopes : (['title', 'prompt'] as TranslationScope[]);
-  return `用于 ${scopes.map(scopeLabel).join(' / ')}`;
+  return `用于 ${effectiveScopes(api).map(scopeLabel).join(' / ')}`;
 }
 
 function apiParams(api: TranslationApiConfig): string {
@@ -161,7 +166,7 @@ function openEdit(api: TranslationApiConfig): void {
   form.secretKey = '';
   form.region = api.region ?? '';
   form.maxChars = api.maxChars;
-  form.scopes = api.scopes.length > 0 ? [...api.scopes] : ['title', 'prompt'];
+  form.scopes = [...effectiveScopes(api)];
   form.enabled = api.enabled;
   formError.value = '';
   modalOpen.value = true;
@@ -428,7 +433,7 @@ onMounted(load);
                   {{ providerName(api.provider) }}
                 </span>
                 <span
-                  v-for="scope in api.scopes"
+                  v-for="scope in effectiveScopes(api)"
                   :key="scope"
                   class="rounded-full border border-sky-400/20 bg-sky-500/10 px-2 py-0.5 text-[10px] text-sky-200"
                 >
@@ -479,11 +484,11 @@ onMounted(load);
 
     <div
       v-if="modalOpen"
-      class="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm"
+      class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 px-4 py-6 backdrop-blur-sm"
       @click.self="closeModal"
     >
       <form
-        class="w-full max-w-lg rounded-2xl border border-white/10 bg-neutral-950 p-6 shadow-2xl"
+        class="max-h-[calc(100dvh-3rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-neutral-950 p-6 shadow-2xl"
         @submit.prevent="submit"
       >
         <div class="flex items-start justify-between gap-4">
