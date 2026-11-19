@@ -148,9 +148,8 @@ const zh = {
   },
   reverse: {
     title: '反推提示词',
-    subtitle: '上传图片或粘贴链接，AI 生成可编辑的中英提示词',
-    upload: '上传图片',
-    urlPlaceholder: '或粘贴图片链接',
+    subtitle: '上传图片，AI 生成可编辑的中英提示词',
+    upload: '拖入图片，或点击选择',
     start: '开始反推',
     reading: '读取图片…',
     analyzing: 'AI 正在分析…',
@@ -466,9 +465,8 @@ const en = {
   },
   reverse: {
     title: 'Reverse prompt',
-    subtitle: 'Upload an image or paste a URL to generate an editable bilingual prompt',
-    upload: 'Upload image',
-    urlPlaceholder: 'or paste an image URL',
+    subtitle: 'Upload an image to generate an editable bilingual prompt',
+    upload: 'Drag an image here, or click to choose',
     start: 'Start reverse',
     reading: 'Reading image…',
     analyzing: 'AI is analyzing…',

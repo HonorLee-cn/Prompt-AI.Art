@@ -13,7 +13,7 @@ const router = useRouter();
 const fileInput = ref<HTMLInputElement | null>(null);
 const file = ref<File | null>(null);
 const preview = ref('');
-const imageUrl = ref('');
+const dragging = ref(false);
 const job = ref<AiJob | null>(null);
 const media = ref<MediaUpload | null>(null);
 const polling = ref(false);
@@ -138,30 +138,28 @@ async function start(request: Promise<{ job: AiJob }>): Promise<void> {
   }
 }
 
+function applyFile(selected: File): void {
+  file.value = selected;
+  if (preview.value.startsWith('blob:')) URL.revokeObjectURL(preview.value);
+  preview.value = URL.createObjectURL(selected);
+}
+
 function onFile(event: Event): void {
   const input = event.target as HTMLInputElement;
   const selected = input.files?.[0];
   input.value = '';
-  if (!selected) return;
+  if (selected) applyFile(selected);
+}
 
-  file.value = selected;
-  imageUrl.value = '';
-  if (preview.value) URL.revokeObjectURL(preview.value);
-  preview.value = URL.createObjectURL(selected);
+function onDrop(event: DragEvent): void {
+  dragging.value = false;
+  const selected = event.dataTransfer?.files?.[0];
+  if (selected) applyFile(selected);
 }
 
 function submitFile(): void {
   if (!file.value) return;
   void start(aiApi.reverseUpload(file.value));
-}
-
-function submitUrl(): void {
-  const value = imageUrl.value.trim();
-  if (!value) return;
-  file.value = null;
-  if (preview.value) URL.revokeObjectURL(preview.value);
-  preview.value = value;
-  void start(aiApi.reverseUrl(value));
 }
 
 function collect(): void {
@@ -196,9 +194,8 @@ function reset(): void {
   media.value = null;
   error.value = '';
   file.value = null;
-  if (preview.value && preview.value.startsWith('blob:')) URL.revokeObjectURL(preview.value);
+  if (preview.value.startsWith('blob:')) URL.revokeObjectURL(preview.value);
   preview.value = '';
-  imageUrl.value = '';
 }
 
 onBeforeUnmount(() => {
@@ -221,19 +218,32 @@ onBeforeUnmount(() => {
       {{ error }}
     </div>
 
-    <div v-if="!job" class="mt-6 grid gap-5 lg:grid-cols-2">
-      <div class="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-6 text-center">
-        <div v-if="preview" class="mb-4 overflow-hidden rounded-xl">
-          <img :src="preview" alt="" class="mx-auto max-h-64 w-full object-contain" />
-        </div>
-        <div v-else class="py-10 text-sm text-neutral-600">{{ t('reverse.upload') }}</div>
-        <button
-          type="button"
-          class="rounded-full border border-white/10 px-4 py-2 text-sm text-neutral-300 hover:text-white"
+    <div v-if="!job" class="mt-6 max-w-2xl">
+      <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-6">
+        <div
+          class="flex min-h-60 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-10 text-center transition"
+          :class="
+            dragging
+              ? 'border-sky-400/70 bg-sky-500/10'
+              : 'border-white/15 bg-black/10 hover:border-white/25'
+          "
+          role="button"
+          tabindex="0"
           @click="fileInput?.click()"
+          @keydown.enter.prevent="fileInput?.click()"
+          @keydown.space.prevent="fileInput?.click()"
+          @dragover.prevent="dragging = true"
+          @dragleave.prevent="dragging = false"
+          @drop.prevent="onDrop"
         >
-          {{ t('reverse.upload') }}
-        </button>
+          <div v-if="preview" class="w-full overflow-hidden rounded-xl">
+            <img :src="preview" alt="" class="mx-auto max-h-72 w-full object-contain" />
+          </div>
+          <div v-else>
+            <p class="text-sm text-neutral-300">{{ t('reverse.upload') }}</p>
+            <p class="mt-2 text-xs text-neutral-600">PNG / JPG / WebP</p>
+          </div>
+        </div>
         <input
           ref="fileInput"
           type="file"
@@ -243,27 +253,9 @@ onBeforeUnmount(() => {
         />
         <button
           type="button"
-          class="mt-3 w-full rounded-xl bg-sky-500 py-2.5 text-sm font-medium text-neutral-950 disabled:opacity-50"
+          class="mt-4 w-full rounded-xl bg-sky-500 py-2.5 text-sm font-medium text-neutral-950 disabled:opacity-50"
           :disabled="!file"
           @click="submitFile"
-        >
-          {{ t('reverse.start') }}
-        </button>
-      </div>
-
-      <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-6">
-        <p class="text-sm text-neutral-400">{{ t('reverse.urlPlaceholder') }}</p>
-        <input
-          v-model="imageUrl"
-          type="url"
-          placeholder="https://…"
-          class="mt-3 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
-        />
-        <button
-          type="button"
-          class="mt-3 w-full rounded-xl border border-white/10 py-2.5 text-sm text-neutral-300 hover:text-white disabled:opacity-50"
-          :disabled="!imageUrl.trim()"
-          @click="submitUrl"
         >
           {{ t('reverse.start') }}
         </button>
