@@ -8,7 +8,7 @@ import { AppError } from '../errors';
 import { logger } from '../lib/logger';
 import { absolutePath } from '../media/paths';
 import { getMediaWithVariants, serializeMedia } from '../media/service';
-import { getAiConfig, chatCompletion, type ChatMessage } from './provider';
+import { getLlmConfigs, chatCompletion, type ChatMessage } from './provider';
 import { parseJsonObject, reverseResultSchema, SYSTEM_PROMPT, type ReverseResult } from './prompt';
 
 type AiJobRow = typeof aiJobs.$inferSelect;
@@ -57,8 +57,8 @@ async function prepareImage(imageMediaId: string): Promise<string> {
 }
 
 async function reverseImage(imageDataUrl: string): Promise<ReverseResult> {
-  const ai = await getAiConfig();
-  if (!ai.enabled) throw new AppError('AI_NOT_CONFIGURED');
+  const [ai] = await getLlmConfigs('reverse');
+  if (!ai) throw new AppError('AI_NOT_CONFIGURED');
 
   const messages: ChatMessage[] = [
     { role: 'system', content: ai.reversePrompt || SYSTEM_PROMPT },
@@ -150,8 +150,8 @@ export async function createReverseJob(input: {
   sourceType: 'upload' | 'url';
   sourceUrl?: string | null;
 }): Promise<Record<string, unknown>> {
-  const ai = await getAiConfig();
-  if (!ai.enabled || !ai.model) throw new AppError('AI_NOT_CONFIGURED');
+  const [ai] = await getLlmConfigs('reverse');
+  if (!ai || !ai.model) throw new AppError('AI_NOT_CONFIGURED');
 
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);

@@ -220,15 +220,30 @@ export interface AiModelList {
   source: 'openai-compatible';
 }
 
+export type LlmCapability = 'reverse' | 'translate';
+
+export interface LlmConfig {
+  id: string;
+  label: string;
+  baseUrl: string;
+  model: string;
+  enabled: boolean;
+  reverse: boolean;
+  translate: boolean;
+  apiKeyMasked: string | null;
+  hasKey: boolean;
+}
+
+export interface LlmAdminConfig {
+  configs: LlmConfig[];
+}
+
 export interface AdminSettings {
   siteName: string;
   siteDescription: string;
   registrationEnabled: boolean;
   uploadMaxBytes: number;
-  aiProvider: 'none' | 'openai-compatible';
-  aiBaseUrl: string | null;
-  aiModel: string | null;
-  aiApiKeyMasked: string | null;
+  llmConfigs: LlmConfig[];
   reversePrompt: string | null;
   translationPrompt: string | null;
   storageMode: 'local' | 'hybrid' | 'cloud';

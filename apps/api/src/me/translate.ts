@@ -1,4 +1,4 @@
-import { chatCompletion, getAiConfig, streamChatCompletion, type ChatMessage } from '../ai/provider';
+import { chatCompletion, getLlmConfigs, streamChatCompletion, type AiConfig, type ChatMessage } from '../ai/provider';
 import type { TranslationScope } from '../admin/settings';
 import { config } from '../config/env';
 import { AppError } from '../errors';
@@ -142,13 +142,13 @@ export interface LlmTranslationPreview {
 }
 
 async function buildConfiguredLlmMessages(input: TranslateInput): Promise<{
-  ai: Awaited<ReturnType<typeof getAiConfig>>;
+  ai: AiConfig;
   messages: ChatMessage[];
   targetLanguage: '中文' | 'English';
   systemPrompt: string;
 }> {
-  const ai = await getAiConfig();
-  if (!ai.enabled) throw new AppError('TRANSLATION_UNAVAILABLE');
+  const [ai] = await getLlmConfigs('translate');
+  if (!ai) throw new AppError('TRANSLATION_UNAVAILABLE');
 
   const targetLanguage = input.to === 'zh' ? '中文' : 'English';
   const systemPrompt = ai.translationPrompt?.trim() || translationInstruction(input);

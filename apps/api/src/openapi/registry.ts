@@ -978,10 +978,19 @@ const adminSettings = z.object({
   siteDescription: z.string(),
   registrationEnabled: z.boolean(),
   uploadMaxBytes: z.number(),
-  aiProvider: z.enum(['none', 'openai-compatible']),
-  aiBaseUrl: z.string().nullable(),
-  aiModel: z.string().nullable(),
-  aiApiKeyMasked: z.string().nullable(),
+  llmConfigs: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+      baseUrl: z.string(),
+      model: z.string(),
+      enabled: z.boolean(),
+      reverse: z.boolean(),
+      translate: z.boolean(),
+      apiKeyMasked: z.string().nullable(),
+      hasKey: z.boolean(),
+    }),
+  ),
   reversePrompt: z.string().nullable(),
   translationPrompt: z.string().nullable(),
 });
@@ -1073,16 +1082,23 @@ registry.registerPath({
 
 registry.registerPath({
   method: 'post',
-  path: '/api/v1/admin/settings/ai/test',
+  path: '/api/v1/admin/ai/configs/{id}/test',
   tags: ['admin'],
-  summary: 'Test configured AI provider connectivity',
+  summary: 'Test a configured LLM connectivity',
   security: [{ cookieAuth: [] }],
+  request: { params: z.object({ id: z.string() }) },
   responses: {
     200: {
       description: 'Connection result',
       content: {
         'application/json': {
-          schema: z.object({ ok: z.boolean(), model: z.string(), latencyMs: z.number() }),
+          schema: z.object({
+            ok: z.boolean(),
+            id: z.string(),
+            label: z.string(),
+            model: z.string(),
+            latencyMs: z.number(),
+          }),
         },
       },
     },
@@ -1474,7 +1490,7 @@ registry.registerPath({
   method: 'patch',
   path: '/api/v1/admin/settings',
   tags: ['admin'],
-  summary: 'Update site settings; AI key is write-only and encrypted',
+  summary: 'Update site and storage settings',
   security: [{ cookieAuth: [] }],
   request: {
     body: {
@@ -1486,11 +1502,6 @@ registry.registerPath({
             siteDescription: z.string().optional(),
             registrationEnabled: z.boolean().optional(),
             uploadMaxBytes: z.number().int().optional(),
-            aiProvider: z.enum(['none', 'openai-compatible']).optional(),
-            aiBaseUrl: z.string().nullable().optional(),
-            aiModel: z.string().nullable().optional(),
-            aiApiKey: z.string().optional(),
-            clearAiApiKey: z.boolean().optional(),
             reversePrompt: z.string().nullable().optional(),
             translationPrompt: z.string().nullable().optional(),
           }),

@@ -10,6 +10,7 @@ export interface AiModelList {
 }
 
 interface ModelListInput {
+  configId?: string;
   baseUrl?: string;
   apiKey?: string;
 }
@@ -59,10 +60,25 @@ function extractModels(payload: unknown): string[] {
 
 export async function listAiModels(input: ModelListInput = {}): Promise<AiModelList> {
   const settings = await getSiteSettings();
-  const baseUrl = input.baseUrl?.trim() || settings.aiBaseUrl?.replace(/\/+$/, '') || null;
+  const saved = input.configId
+    ? settings.llmConfigs.find((item) => item.id === input.configId)
+    : undefined;
+  if (input.configId && !saved) throw new AppError('AI_NOT_CONFIGURED', 'LLM 配置不存在。');
+  const fallback = settings.llmConfigs[0];
+  const baseUrl =
+    input.baseUrl?.trim().replace(/\/+$/, '') ||
+    saved?.baseUrl.replace(/\/+$/, '') ||
+    fallback?.baseUrl.replace(/\/+$/, '') ||
+    null;
   const apiKey =
     input.apiKey?.trim() ||
-    (settings.aiApiKeyEnc ? decryptSecret(settings.aiApiKeyEnc) : null);
+    (saved?.apiKeyEnc
+      ? decryptSecret(saved.apiKeyEnc)
+      : input.configId
+        ? null
+        : fallback?.apiKeyEnc
+          ? decryptSecret(fallback.apiKeyEnc)
+          : null);
 
   if (!baseUrl) throw new AppError('AI_NOT_CONFIGURED');
 

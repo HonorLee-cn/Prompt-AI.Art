@@ -12,6 +12,7 @@ const SETTINGS_KEY = 'site.settings';
 export type TranslationMode = 'api' | 'api_llm' | 'llm';
 export type TranslationProvider = 'google' | 'microsoft' | 'volcengine';
 export type TranslationScope = 'title' | 'prompt';
+export type LlmCapability = 'reverse' | 'translate';
 
 export const DEFAULT_TRANSLATION_MAX_CHARS = 5000;
 export const MAX_TRANSLATION_MAX_CHARS = 100000;
@@ -28,6 +29,29 @@ export interface TranslationApiSettings {
   scopes: TranslationScope[];
 }
 
+export interface LlmConfigSettings {
+  id: string;
+  label: string;
+  baseUrl: string;
+  model: string;
+  apiKeyEnc: string | null;
+  enabled: boolean;
+  reverse: boolean;
+  translate: boolean;
+}
+
+export interface LlmConfigPublic {
+  id: string;
+  label: string;
+  baseUrl: string;
+  model: string;
+  enabled: boolean;
+  reverse: boolean;
+  translate: boolean;
+  apiKeyMasked: string | null;
+  hasKey: boolean;
+}
+
 export interface SiteSettings {
   siteName: string;
   siteDescription: string;
@@ -37,6 +61,7 @@ export interface SiteSettings {
   aiBaseUrl: string | null;
   aiModel: string | null;
   aiApiKeyEnc: string | null;
+  llmConfigs: LlmConfigSettings[];
   reversePrompt: string | null;
   translationPrompt: string | null;
   translationMode: TranslationMode;
@@ -56,10 +81,7 @@ export interface PublicSiteSettings {
   siteDescription: string;
   registrationEnabled: boolean;
   uploadMaxBytes: number;
-  aiProvider: 'none' | 'openai-compatible';
-  aiBaseUrl: string | null;
-  aiModel: string | null;
-  aiApiKeyMasked: string | null;
+  llmConfigs: LlmConfigPublic[];
   reversePrompt: string | null;
   translationPrompt: string | null;
   storageMode: 'local' | 'hybrid' | 'cloud';
@@ -82,6 +104,7 @@ export const defaultSettings: SiteSettings = {
   aiBaseUrl: null,
   aiModel: null,
   aiApiKeyEnc: null,
+  llmConfigs: [],
   reversePrompt: null,
   translationPrompt: null,
   translationMode: 'api_llm',
@@ -113,6 +136,59 @@ export function normalizeTranslationScopes(value: unknown): TranslationScope[] {
   );
   if (scopes.size === 0) return [...allowed];
   return allowed.filter((scope) => scopes.has(scope));
+}
+
+function normalizeLlmLabel(value: unknown): string {
+  return typeof value === 'string' && value.trim()
+    ? value.trim().slice(0, 50)
+    : '未命名模型';
+}
+
+export function normalizeLlmConfigs(value: unknown): LlmConfigSettings[] {
+  if (!Array.isArray(value)) return [];
+  const ids = new Set<string>();
+  return value.slice(0, 20).flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const raw = item as Record<string, unknown>;
+    const baseUrl =
+      typeof raw['baseUrl'] === 'string'
+        ? raw['baseUrl'].trim().replace(/\/+$/, '')
+        : '';
+    const model = typeof raw['model'] === 'string' ? raw['model'].trim().slice(0, 100) : '';
+    if (!baseUrl || !model) return [];
+    let id = typeof raw['id'] === 'string' && raw['id'].trim() ? raw['id'].trim() : randomUUID();
+    if (ids.has(id)) id = randomUUID();
+    ids.add(id);
+    const reverse = raw['reverse'] !== false;
+    const translate = raw['translate'] !== false;
+    return [{
+      id,
+      label: normalizeLlmLabel(raw['label']),
+      baseUrl,
+      model,
+      apiKeyEnc: typeof raw['apiKeyEnc'] === 'string' ? raw['apiKeyEnc'] : null,
+      enabled: raw['enabled'] !== false,
+      reverse,
+      translate,
+    }];
+  });
+}
+
+function legacyLlmConfigs(settings: SiteSettings): LlmConfigSettings[] {
+  if (settings.aiProvider !== 'openai-compatible') return [];
+  const baseUrl = settings.aiBaseUrl?.trim().replace(/\/+$/, '') ?? '';
+  const model = settings.aiModel?.trim() ?? '';
+  if (!baseUrl || !model || !settings.aiApiKeyEnc) return [];
+  return [{
+    id: 'legacy-primary',
+    label: '默认模型',
+    baseUrl,
+    model,
+    apiKeyEnc: settings.aiApiKeyEnc,
+    enabled: true,
+    reverse: true,
+    translate: true,
+  }];
 }
 
 function normalizeTranslationApis(value: unknown): TranslationApiSettings[] {
@@ -158,6 +234,9 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       merged.translationPreview = defaultSettings.translationPreview;
     }
     merged.translationApis = normalizeTranslationApis(rest.translationApis);
+    merged.llmConfigs = Array.isArray((rest as { llmConfigs?: unknown }).llmConfigs)
+      ? normalizeLlmConfigs((rest as { llmConfigs?: unknown }).llmConfigs)
+      : legacyLlmConfigs(merged);
     if (!merged.reversePrompt && systemPrompt) {
       merged.reversePrompt = systemPrompt;
     }
@@ -198,10 +277,28 @@ function publicSettings(settings: SiteSettings): PublicSiteSettings {
     siteDescription: settings.siteDescription,
     registrationEnabled: settings.registrationEnabled,
     uploadMaxBytes: settings.uploadMaxBytes,
-    aiProvider: settings.aiProvider,
-    aiBaseUrl: settings.aiBaseUrl,
-    aiModel: settings.aiModel,
-    aiApiKeyMasked: masked,
+    llmConfigs: settings.llmConfigs.map((llm) => {
+      let keyMasked: string | null = null;
+      let hasKey = false;
+      if (llm.apiKeyEnc) {
+        const plaintext = decryptSecret(llm.apiKeyEnc);
+        if (plaintext) {
+          keyMasked = maskSecret(plaintext);
+          hasKey = true;
+        }
+      }
+      return {
+        id: llm.id,
+        label: llm.label,
+        baseUrl: llm.baseUrl,
+        model: llm.model,
+        enabled: llm.enabled,
+        reverse: llm.reverse,
+        translate: llm.translate,
+        apiKeyMasked: keyMasked,
+        hasKey,
+      };
+    }),
     reversePrompt: settings.reversePrompt,
     translationPrompt: settings.translationPrompt,
     storageMode: settings.storageMode,
@@ -244,6 +341,13 @@ export async function updateSiteSettings(
   if (patch.aiProvider !== undefined) next.aiProvider = patch.aiProvider;
   if (patch.aiBaseUrl !== undefined) next.aiBaseUrl = patch.aiBaseUrl;
   if (patch.aiModel !== undefined) next.aiModel = patch.aiModel;
+  if (patch.llmConfigs !== undefined) {
+    next.llmConfigs = normalizeLlmConfigs(patch.llmConfigs);
+    next.aiProvider = 'none';
+    next.aiBaseUrl = null;
+    next.aiModel = null;
+    next.aiApiKeyEnc = null;
+  }
   if (patch.reversePrompt !== undefined) next.reversePrompt = patch.reversePrompt;
   if (patch.translationPrompt !== undefined) next.translationPrompt = patch.translationPrompt;
   if (patch.translationMode !== undefined) next.translationMode = patch.translationMode;

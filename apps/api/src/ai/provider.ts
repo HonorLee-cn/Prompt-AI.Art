@@ -1,13 +1,17 @@
-import { getSiteSettings } from '../admin/settings';
+import { getSiteSettings, type LlmCapability, type LlmConfigSettings } from '../admin/settings';
 import { config } from '../config/env';
 import { AppError } from '../errors';
 import { decryptSecret } from '../lib/crypto';
 
 export interface AiConfig {
+  id: string;
+  label: string;
   enabled: boolean;
   baseUrl: string | null;
   apiKey: string | null;
   model: string | null;
+  reverse: boolean;
+  translate: boolean;
   reversePrompt: string | null;
   translationPrompt: string | null;
 }
@@ -19,21 +23,45 @@ export interface ChatMessage {
     | Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }>;
 }
 
-export async function getAiConfig(): Promise<AiConfig> {
-  const settings = await getSiteSettings();
-  const apiKey = settings.aiApiKeyEnc ? decryptSecret(settings.aiApiKeyEnc) : null;
-  const baseUrl = settings.aiBaseUrl?.replace(/\/$/, '') ?? null;
-  const model = settings.aiModel;
-
+function runtimeLlmConfig(
+  config: LlmConfigSettings,
+  reversePrompt: string | null,
+  translationPrompt: string | null,
+): AiConfig {
+  const apiKey = config.apiKeyEnc ? decryptSecret(config.apiKeyEnc) : null;
   return {
-    enabled: settings.aiProvider === 'openai-compatible' && Boolean(baseUrl && apiKey && model),
-    baseUrl,
+    id: config.id,
+    label: config.label,
+    enabled: Boolean(config.baseUrl && config.model && apiKey),
+    baseUrl: config.baseUrl.replace(/\/+$/, ''),
     apiKey,
-    model,
-    reversePrompt: settings.reversePrompt,
-    translationPrompt: settings.translationPrompt,
+    model: config.model,
+    reverse: config.reverse,
+    translate: config.translate,
+    reversePrompt,
+    translationPrompt,
   };
 }
+
+export async function getLlmConfigs(task?: LlmCapability): Promise<AiConfig[]> {
+  const settings = await getSiteSettings();
+  return settings.llmConfigs
+    .filter(
+      (config) =>
+        config.enabled &&
+        (!task || (task === 'reverse' ? config.reverse : config.translate)),
+    )
+    .map((config) => runtimeLlmConfig(config, settings.reversePrompt, settings.translationPrompt))
+    .filter((config) => config.enabled);
+}
+
+export async function getLlmConfigById(id: string): Promise<AiConfig | null> {
+  const settings = await getSiteSettings();
+  const config = settings.llmConfigs.find((item) => item.id === id);
+  if (!config) return null;
+  return runtimeLlmConfig(config, settings.reversePrompt, settings.translationPrompt);
+}
+
 
 export async function chatCompletion(
   ai: AiConfig,
@@ -231,9 +259,14 @@ export async function* streamChatCompletion(
   }
 }
 
-export async function testAiConnection(): Promise<{ model: string; latencyMs: number }> {
-  const ai = await getAiConfig();
-  if (!ai.enabled) throw new AppError('AI_NOT_CONFIGURED');
+export async function testAiConnection(id?: string): Promise<{
+  id: string;
+  label: string;
+  model: string;
+  latencyMs: number;
+}> {
+  const ai = id ? await getLlmConfigById(id) : (await getLlmConfigs())[0];
+  if (!ai || !ai.enabled) throw new AppError('AI_NOT_CONFIGURED');
 
   const started = Date.now();
   await chatCompletion(
@@ -245,5 +278,10 @@ export async function testAiConnection(): Promise<{ model: string; latencyMs: nu
     { maxTokens: 8, json: false },
   );
 
-  return { model: ai.model ?? '', latencyMs: Date.now() - started };
+  return {
+    id: ai.id,
+    label: ai.label,
+    model: ai.model ?? '',
+    latencyMs: Date.now() - started,
+  };
 }

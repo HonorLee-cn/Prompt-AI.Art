@@ -54,7 +54,7 @@ const modeOptions: Array<{ value: TranslationMode; title: string; detail: string
   {
     value: 'llm',
     title: 'LLM API',
-    detail: '只使用系统设置中的 AI 供应商进行翻译。',
+    detail: '只使用模型配置中支持翻译的 LLM 进行翻译。',
   },
 ];
 
@@ -397,7 +397,7 @@ onMounted(load);
 
         <p class="mt-4 text-xs text-neutral-600">
           “LLM API”使用
-          <RouterLink to="/admin/settings" class="text-sky-300 hover:text-sky-200">系统设置 → AI 供应商</RouterLink>
+          <RouterLink to="/admin/ai" class="text-sky-300 hover:text-sky-200">模型配置</RouterLink>
           中配置的模型。当前启用 {{ enabledCount }} 个 API，其中标题可用 {{ titleEnabledCount }} 个、提示词可用
           {{ promptEnabledCount }} 个。
         </p>

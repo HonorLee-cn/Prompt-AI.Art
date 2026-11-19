@@ -20,8 +20,6 @@ import { hashPassword } from '../auth/passwords';
 import { emailSchema, passwordSchema, usernameSchema } from '../auth/schemas';
 import { getPublicSiteSettings, updateSiteSettings, type SiteSettings } from './settings';
 import { refreshMediaConfig } from '../media/config';
-import { testAiConnection } from '../ai/provider';
-import { listAiModels } from '../ai/models';
 
 const usersQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
@@ -48,11 +46,6 @@ const adminUpdateUserSchema = z
     message: 'At least one field is required.',
   });
 
-const aiModelsSchema = z.object({
-  baseUrl: z.string().trim().url('Invalid URL.').or(z.literal('')).optional(),
-  apiKey: z.string().trim().min(1).max(500).optional(),
-});
-
 const settingsSchema = z
   .object({
     siteName: z.string().trim().min(1).max(100).optional(),
@@ -64,11 +57,6 @@ const settingsSchema = z
       .min(1024 * 1024)
       .max(20 * 1024 * 1024)
       .optional(),
-    aiProvider: z.enum(['none', 'openai-compatible']).optional(),
-    aiBaseUrl: z.string().trim().url('Invalid URL.').or(z.literal('')).nullable().optional(),
-    aiModel: z.string().trim().max(100).nullable().optional(),
-    aiApiKey: z.string().trim().min(1).max(500).optional(),
-    clearAiApiKey: z.boolean().optional(),
     reversePrompt: z.string().trim().max(5000).nullable().optional(),
     translationPrompt: z.string().trim().max(5000).nullable().optional(),
     storageMode: z.enum(['local', 'hybrid', 'cloud']).optional(),
@@ -329,22 +317,6 @@ adminUsersRouter.delete('/:id', requireAdminSession, requireCsrf, async (req, re
   res.status(204).end();
 });
 
-adminSettingsRouter.post(
-  '/ai/models',
-  requireAdminSession,
-  requireCsrf,
-  validate(aiModelsSchema),
-  async (req, res) => {
-    const result = await listAiModels(req.body as { baseUrl?: string; apiKey?: string });
-    res.json(result);
-  },
-);
-
-adminSettingsRouter.post('/ai/test', requireAdminSession, requireCsrf, async (_req, res) => {
-  const result = await testAiConnection();
-  res.json({ ok: true, ...result });
-});
-
 adminSettingsRouter.get('/', requireAdminSession, async (_req, res) => {
   res.json({ settings: await getPublicSiteSettings() });
 });
@@ -359,8 +331,6 @@ adminSettingsRouter.patch(
     if (!actor) throw new AppError('AUTH_REQUIRED');
 
     const input = req.body as {
-      aiBaseUrl?: string | null;
-      aiModel?: string | null;
       reversePrompt?: string | null;
       translationPrompt?: string | null;
       cdnBaseUrl?: string | null;
@@ -370,8 +340,6 @@ adminSettingsRouter.patch(
 
     const settings = await updateSiteSettings(actor.user.id, {
       ...(input as object),
-      aiBaseUrl: input.aiBaseUrl === '' || input.aiBaseUrl === null ? null : input.aiBaseUrl,
-      aiModel: input.aiModel === '' || input.aiModel === null ? null : input.aiModel,
       reversePrompt:
         input.reversePrompt === '' || input.reversePrompt === null ? null : input.reversePrompt,
       translationPrompt:
@@ -385,8 +353,6 @@ adminSettingsRouter.patch(
       r2Bucket:
         input.r2Bucket === '' || input.r2Bucket === null ? null : input.r2Bucket,
     } as Partial<SiteSettings> & {
-      aiApiKey?: string;
-      clearAiApiKey?: boolean;
       r2AccessKeyId?: string;
       r2SecretAccessKey?: string;
       clearR2Credentials?: boolean;

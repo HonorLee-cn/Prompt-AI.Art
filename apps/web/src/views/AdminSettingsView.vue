@@ -7,14 +7,6 @@ import type { AdminSettings } from '../types';
 const loading = ref(true);
 const saving = ref(false);
 const message = ref('');
-const masked = ref<string | null>(null);
-const aiApiKey = ref('');
-const clearAiApiKey = ref(false);
-const testing = ref(false);
-const testMessage = ref('');
-const aiModels = ref<string[]>([]);
-const loadingModels = ref(false);
-const modelMessage = ref('');
 const r2AccessKeyId = ref('');
 const r2SecretAccessKey = ref('');
 const clearR2Credentials = ref(false);
@@ -29,9 +21,6 @@ const form = reactive({
   siteDescription: '',
   registrationEnabled: true,
   uploadMb: 20,
-  aiProvider: 'none' as 'none' | 'openai-compatible',
-  aiBaseUrl: '',
-  aiModel: '',
   storageMode: 'local' as 'local' | 'hybrid' | 'cloud',
   deliveryMode: 'site' as 'site' | 'cdn',
   cdnBaseUrl: '',
@@ -44,12 +33,6 @@ function apply(settings: AdminSettings): void {
   form.siteDescription = settings.siteDescription;
   form.registrationEnabled = settings.registrationEnabled;
   form.uploadMb = Math.round(settings.uploadMaxBytes / (1024 * 1024));
-  form.aiProvider = settings.aiProvider;
-  form.aiBaseUrl = settings.aiBaseUrl ?? '';
-  form.aiModel = settings.aiModel ?? '';
-  masked.value = settings.aiApiKeyMasked;
-  aiApiKey.value = '';
-  clearAiApiKey.value = false;
   form.storageMode = settings.storageMode;
   form.deliveryMode = settings.deliveryMode;
   form.cdnBaseUrl = settings.cdnBaseUrl ?? '';
@@ -70,43 +53,6 @@ async function load(): Promise<void> {
     apply(response.settings);
   } finally {
     loading.value = false;
-  }
-}
-
-async function testProvider(): Promise<void> {
-  testing.value = true;
-  testMessage.value = '';
-  try {
-    const result = await adminApi.testAi();
-    testMessage.value = `连通成功 · ${result.model} · ${result.latencyMs}ms`;
-  } catch (errorValue) {
-    const detail = errorValue instanceof Error ? errorValue.message : '';
-    testMessage.value = detail ? `连通失败：${detail}` : '连通失败，请检查 Base URL、模型与 Key';
-  } finally {
-    testing.value = false;
-  }
-}
-
-async function loadModels(): Promise<void> {
-  const baseUrl = form.aiBaseUrl.trim();
-  if (!baseUrl) {
-    modelMessage.value = '请先填写 Base URL';
-    return;
-  }
-
-  loadingModels.value = true;
-  modelMessage.value = '';
-  try {
-    const result = await adminApi.aiModels({
-      baseUrl,
-      ...(aiApiKey.value.trim() ? { apiKey: aiApiKey.value.trim() } : {}),
-    });
-    aiModels.value = result.models;
-    modelMessage.value = `已获取 ${result.count} 个模型`;
-  } catch {
-    modelMessage.value = '获取失败，请检查 Base URL 和 API Key，或手动填写模型';
-  } finally {
-    loadingModels.value = false;
   }
 }
 
@@ -132,18 +78,13 @@ async function save(): Promise<void> {
       siteDescription: form.siteDescription,
       registrationEnabled: form.registrationEnabled,
       uploadMaxBytes: Math.max(1, Math.min(20, Number(form.uploadMb))) * 1024 * 1024,
-      aiProvider: form.aiProvider,
-      aiBaseUrl: form.aiBaseUrl.trim() || null,
-      aiModel: form.aiModel.trim() || null,
       storageMode: form.storageMode,
       deliveryMode: form.deliveryMode,
       cdnBaseUrl: form.cdnBaseUrl.trim() || null,
       r2Endpoint: form.r2Endpoint.trim() || null,
       r2Bucket: form.r2Bucket.trim() || null,
-      ...(aiApiKey.value ? { aiApiKey: aiApiKey.value } : {}),
       ...(r2AccessKeyId.value ? { r2AccessKeyId: r2AccessKeyId.value } : {}),
       ...(r2SecretAccessKey.value ? { r2SecretAccessKey: r2SecretAccessKey.value } : {}),
-      clearAiApiKey: clearAiApiKey.value,
       clearR2Credentials: clearR2Credentials.value,
     });
     apply(response.settings);
@@ -185,83 +126,6 @@ onMounted(() => void load());
             <input v-model="form.registrationEnabled" type="checkbox" class="accent-sky-400" />
             开放注册
           </label>
-        </div>
-      </section>
-
-      <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
-        <h2 class="text-sm text-neutral-200">AI 供应商</h2>
-        <p class="mt-1 text-xs text-neutral-500">用于反推提示词/翻译；密钥加密存储，永不回显。</p>
-
-        <div class="mt-4 grid gap-4 sm:grid-cols-2">
-          <label class="space-y-1.5 text-xs text-neutral-500">
-            供应商
-            <select
-              v-model="form.aiProvider"
-              class="w-full rounded-xl border border-white/10 bg-neutral-900 px-3 py-2.5 text-sm text-neutral-300"
-            >
-              <option value="none">未启用</option>
-              <option value="openai-compatible">OpenAI 兼容</option>
-            </select>
-          </label>
-          <label class="space-y-1.5 text-xs text-neutral-500">
-            模型
-            <div class="flex gap-2">
-              <input
-                v-model="form.aiModel"
-                list="ai-model-options"
-                placeholder="gpt-4o-mini"
-                class="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
-              />
-              <button
-                type="button"
-                class="shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs text-neutral-300 hover:text-white disabled:opacity-50"
-                :disabled="loadingModels || !form.aiBaseUrl.trim()"
-                @click="loadModels"
-              >
-                {{ loadingModels ? '拉取中…' : '拉取模型' }}
-              </button>
-            </div>
-            <span v-if="modelMessage" class="text-[11px] text-neutral-500">{{ modelMessage }}</span>
-            <span class="text-[11px] leading-5 text-neutral-600">
-              请使用服务商返回的完整模型 ID（通常含版本号），例如 <code>doubao-seed-2-1-lite-260915</code>。
-            </span>
-            <datalist id="ai-model-options">
-              <option v-for="model in aiModels" :key="model" :value="model" />
-            </datalist>
-          </label>
-          <label class="space-y-1.5 text-xs text-neutral-500 sm:col-span-2">
-            Base URL
-            <input
-              v-model="form.aiBaseUrl"
-              placeholder="https://api.openai.com/v1"
-              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
-            />
-          </label>
-          <label class="space-y-1.5 text-xs text-neutral-500">
-            API Key
-            <input
-              v-model="aiApiKey"
-              type="password"
-              autocomplete="new-password"
-              :placeholder="masked ?? '未设置'"
-              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
-            />
-          </label>
-          <label class="flex items-end gap-2 pb-2 text-xs text-neutral-400">
-            <input v-model="clearAiApiKey" type="checkbox" class="accent-rose-400" />
-            清除已保存密钥
-          </label>
-          <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <button
-              type="button"
-              class="rounded-xl border border-white/10 px-4 py-2 text-xs text-neutral-300 hover:text-white disabled:opacity-50"
-              :disabled="testing"
-              @click="testProvider"
-            >
-              {{ testing ? '测试中…' : '测试连通' }}
-            </button>
-            <span v-if="testMessage" class="text-xs text-neutral-400">{{ testMessage }}</span>
-          </div>
         </div>
       </section>
 

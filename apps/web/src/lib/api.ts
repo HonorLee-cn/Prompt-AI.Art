@@ -1,4 +1,5 @@
 import type {
+  LlmAdminConfig,
   AdminReport,
   AiJob,
   AiModelList,
@@ -582,14 +583,46 @@ export const adminApi = {
     return request<{ settings: AdminSettings }>('/admin/settings');
   },
 
-  testAi() {
-    return request<{ ok: boolean; model: string; latencyMs: number }>('/admin/settings/ai/test', {
+  llmConfigs() {
+    return request<LlmAdminConfig>('/admin/ai');
+  },
+
+  addLlmConfig(input: Record<string, unknown>) {
+    return request<LlmAdminConfig>('/admin/ai/configs', {
       method: 'POST',
+      body: input,
     });
   },
 
-  aiModels(input: { baseUrl?: string; apiKey?: string } = {}) {
-    return request<AiModelList>('/admin/settings/ai/models', {
+  updateLlmConfig(id: string, input: Record<string, unknown>) {
+    return request<LlmAdminConfig>(`/admin/ai/configs/${id}`, {
+      method: 'PATCH',
+      body: input,
+    });
+  },
+
+  deleteLlmConfig(id: string) {
+    return request<LlmAdminConfig>(`/admin/ai/configs/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  reorderLlmConfigs(ids: string[]) {
+    return request<LlmAdminConfig>('/admin/ai/configs/reorder', {
+      method: 'POST',
+      body: { ids },
+    });
+  },
+
+  testLlmConfig(id: string) {
+    return request<{ ok: boolean; id: string; label: string; model: string; latencyMs: number }>(
+      `/admin/ai/configs/${id}/test`,
+      { method: 'POST' },
+    );
+  },
+
+  aiModels(input: { configId?: string; baseUrl?: string; apiKey?: string } = {}) {
+    return request<AiModelList>('/admin/ai/models', {
       method: 'POST',
       body: input,
     });

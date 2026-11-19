@@ -19,6 +19,7 @@ const links = [
   { path: '/admin/tags', label: '标签' },
   { path: '/admin/users', label: '用户' },
   { path: '/admin/media', label: '资源迁移' },
+  { path: '/admin/ai', label: '模型配置' },
   { path: '/admin/settings', label: '设置' },
   { path: '/admin/translation', label: '翻译配置' },
   { path: '/admin/prompts/reverse', label: '反推提示词' },

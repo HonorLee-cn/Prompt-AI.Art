@@ -12,7 +12,7 @@ import {
 } from '../admin/settings';
 import { decryptSecret, encryptSecret, maskSecret } from '../lib/crypto';
 import { AppError } from '../errors';
-import { getAiConfig } from '../ai/provider';
+import { getLlmConfigs } from '../ai/provider';
 import { config } from '../config/env';
 
 export interface TranslationApiPublic {
@@ -268,8 +268,8 @@ export async function translationConfigured(): Promise<boolean> {
   const runtime = await getTranslationRuntimeConfig();
   if (runtime.mode !== 'llm' && runtime.apis.length > 0) return true;
   if (runtime.mode !== 'api') {
-    const ai = await getAiConfig();
-    return Boolean(ai.enabled);
+    const llms = await getLlmConfigs('translate');
+    return llms.length > 0;
   }
   return false;
 }
