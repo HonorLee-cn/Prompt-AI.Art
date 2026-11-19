@@ -12,6 +12,9 @@ const SETTINGS_KEY = 'site.settings';
 export type TranslationMode = 'api' | 'api_llm' | 'llm';
 export type TranslationProvider = 'google' | 'microsoft';
 
+export const DEFAULT_TRANSLATION_MAX_CHARS = 5000;
+export const MAX_TRANSLATION_MAX_CHARS = 100000;
+
 export interface TranslationApiSettings {
   id: string;
   provider: TranslationProvider;
@@ -19,6 +22,7 @@ export interface TranslationApiSettings {
   enabled: boolean;
   apiKeyEnc: string | null;
   region: string | null;
+  maxChars: number;
 }
 
 export interface SiteSettings {
@@ -87,6 +91,15 @@ export const defaultSettings: SiteSettings = {
   r2SecretAccessKeyEnc: null,
 };
 
+export function normalizeTranslationMaxChars(value: unknown): number {
+  const parsed = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(parsed)) return DEFAULT_TRANSLATION_MAX_CHARS;
+  return Math.min(
+    MAX_TRANSLATION_MAX_CHARS,
+    Math.max(1, Math.trunc(parsed)),
+  );
+}
+
 function normalizeTranslationApis(value: unknown): TranslationApiSettings[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
@@ -104,6 +117,7 @@ function normalizeTranslationApis(value: unknown): TranslationApiSettings[] {
       enabled: raw['enabled'] !== false,
       apiKeyEnc,
       region: region || null,
+      maxChars: normalizeTranslationMaxChars(raw['maxChars']),
     }];
   });
 }

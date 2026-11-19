@@ -251,6 +251,7 @@ export interface TranslationApiConfig {
   label: string;
   enabled: boolean;
   region: string | null;
+  maxChars: number;
   apiKeyMasked: string | null;
   hasKey: boolean;
 }

@@ -610,6 +610,7 @@ export const adminApi = {
     label?: string;
     apiKey: string;
     region?: string;
+    maxChars?: number;
     enabled?: boolean;
   }) {
     return request<{ config: TranslationAdminConfig }>('/admin/translation/apis', {
@@ -624,6 +625,7 @@ export const adminApi = {
       label?: string;
       apiKey?: string;
       region?: string;
+      maxChars?: number;
       enabled?: boolean;
       clearApiKey?: boolean;
     },

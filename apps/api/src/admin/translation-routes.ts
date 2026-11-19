@@ -25,6 +25,7 @@ const createApiSchema = z
     apiKey: z.string().trim().min(1).max(500),
     region: z.string().trim().min(1).max(50).optional(),
     enabled: z.boolean().optional(),
+    maxChars: z.coerce.number().int().min(1).max(100000).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.provider === 'microsoft' && !value.region) {
@@ -42,6 +43,7 @@ const updateApiSchema = z
     apiKey: z.string().trim().min(1).max(500).optional(),
     region: z.string().trim().min(1).max(50).optional(),
     enabled: z.boolean().optional(),
+    maxChars: z.coerce.number().int().min(1).max(100000).optional(),
     clearApiKey: z.boolean().optional(),
   })
   .refine((value) => Object.values(value).some((item) => item !== undefined), {
@@ -85,6 +87,7 @@ adminTranslationRouter.post(
       apiKey: string;
       region?: string;
       enabled?: boolean;
+      maxChars?: number;
     };
     res.status(201).json({ config: await addTranslationApi(actor.user.id, input) });
   },
@@ -104,6 +107,7 @@ adminTranslationRouter.patch(
       apiKey?: string;
       region?: string;
       enabled?: boolean;
+      maxChars?: number;
       clearApiKey?: boolean;
     };
     res.json({ config: await updateTranslationApi(actor.user.id, id, input) });

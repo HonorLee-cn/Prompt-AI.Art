@@ -193,7 +193,16 @@ export async function translateText(input: TranslateInput): Promise<string> {
 
   if (runtime.mode !== 'llm') {
     let lastError: unknown = null;
+    let attempted = 0;
     for (const api of runtime.apis) {
+      if (input.text.length > api.maxChars) {
+        logger.info(
+          { apiId: api.id, provider: api.provider, maxChars: api.maxChars, length: input.text.length },
+          'translation API skipped: text exceeds max length',
+        );
+        continue;
+      }
+      attempted += 1;
       try {
         return await translateWithApi(api, input);
       } catch (error) {
@@ -214,6 +223,12 @@ export async function translateText(input: TranslateInput): Promise<string> {
         throw new AppError(
           'TRANSLATION_UNAVAILABLE',
           '未启用翻译 API，请在后台“翻译配置”中添加并启用。',
+        );
+      }
+      if (attempted === 0) {
+        throw new AppError(
+          'TRANSLATION_FAILED',
+          '待翻译文本超过所有已启用翻译 API 的长度上限。',
         );
       }
       throw lastError instanceof AppError

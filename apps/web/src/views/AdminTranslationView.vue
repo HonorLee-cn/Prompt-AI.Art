@@ -24,6 +24,7 @@ const form = reactive({
   label: '',
   apiKey: '',
   region: '',
+  maxChars: 5000,
   enabled: true,
 });
 
@@ -70,7 +71,7 @@ function providerTone(provider: TranslationProvider): string {
 
 function apiParams(api: TranslationApiConfig): string {
   const key = api.apiKeyMasked ? `Key ${api.apiKeyMasked}` : 'Key 未设置';
-  return api.region ? `${key} · ${api.region}` : key;
+  return [key, api.region, `≤ ${api.maxChars} 字符`].filter(Boolean).join(' · ');
 }
 
 async function load(): Promise<void> {
@@ -108,6 +109,7 @@ function openAdd(): void {
   form.label = '';
   form.apiKey = '';
   form.region = '';
+  form.maxChars = 5000;
   form.enabled = true;
   formError.value = '';
   modalOpen.value = true;
@@ -119,6 +121,7 @@ function openEdit(api: TranslationApiConfig): void {
   form.label = api.label;
   form.apiKey = '';
   form.region = api.region ?? '';
+  form.maxChars = api.maxChars;
   form.enabled = api.enabled;
   formError.value = '';
   modalOpen.value = true;
@@ -139,6 +142,11 @@ async function submit(): Promise<void> {
     formError.value = 'Microsoft Translator 需要填写 Region。';
     return;
   }
+  const maxChars = Number(form.maxChars);
+  if (!Number.isInteger(maxChars) || maxChars < 1 || maxChars > 100000) {
+    formError.value = '文本长度上限需要是 1–100000 之间的整数。';
+    return;
+  }
 
   saving.value = true;
   message.value = '';
@@ -149,6 +157,7 @@ async function submit(): Promise<void> {
           label: form.label.trim() || undefined,
           ...(apiKey ? { apiKey } : {}),
           ...(form.provider === 'microsoft' ? { region: form.region.trim() } : {}),
+          maxChars: Math.trunc(maxChars),
           enabled: form.enabled,
         })
       : await adminApi.addTranslationApi({
@@ -156,6 +165,7 @@ async function submit(): Promise<void> {
           label: form.label.trim() || undefined,
           apiKey,
           ...(form.provider === 'microsoft' ? { region: form.region.trim() } : {}),
+          maxChars: Math.trunc(maxChars),
           enabled: form.enabled,
         });
 
@@ -465,6 +475,21 @@ onMounted(load);
               placeholder="例如：eastasia"
               class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
             />
+          </label>
+
+          <label class="block space-y-1.5 text-xs text-neutral-500">
+            文本长度上限（字符）
+            <input
+              v-model.number="form.maxChars"
+              type="number"
+              min="1"
+              max="100000"
+              step="1"
+              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
+            />
+            <span class="text-[11px] leading-5 text-neutral-600">
+              待翻译文本超过此长度时跳过该 API，默认 5000，最大 100000。
+            </span>
           </label>
 
           <label class="flex items-center gap-2 text-xs text-neutral-400">

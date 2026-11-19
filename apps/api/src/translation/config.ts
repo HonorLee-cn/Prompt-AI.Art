@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
+  DEFAULT_TRANSLATION_MAX_CHARS,
   getSiteSettings,
+  normalizeTranslationMaxChars,
   updateSiteSettings,
   type TranslationApiSettings,
   type TranslationMode,
@@ -17,6 +19,7 @@ export interface TranslationApiPublic {
   label: string;
   enabled: boolean;
   region: string | null;
+  maxChars: number;
   apiKeyMasked: string | null;
   hasKey: boolean;
 }
@@ -31,6 +34,7 @@ export interface TranslationApiRuntime {
   provider: TranslationProvider;
   label: string;
   region: string | null;
+  maxChars: number;
   apiKey: string;
 }
 
@@ -68,6 +72,7 @@ function publicApi(api: TranslationApiSettings): TranslationApiPublic {
     label: api.label || defaultLabel(api.provider),
     enabled: api.enabled,
     region: api.region,
+    maxChars: api.maxChars,
     apiKeyMasked: key.masked,
     hasKey: key.hasKey,
   };
@@ -94,6 +99,7 @@ export async function getTranslationRuntimeConfig(): Promise<TranslationRuntimeC
       provider: api.provider,
       label: api.label || defaultLabel(api.provider),
       region: api.region,
+      maxChars: api.maxChars,
       apiKey,
     });
   }
@@ -117,6 +123,7 @@ export async function addTranslationApi(
     apiKey: string;
     region?: string | null;
     enabled?: boolean;
+    maxChars?: number;
   },
 ): Promise<TranslationAdminConfig> {
   const settings = await getSiteSettings();
@@ -131,6 +138,7 @@ export async function addTranslationApi(
     enabled: input.enabled ?? true,
     apiKeyEnc: encryptSecret(input.apiKey.trim()),
     region: input.provider === 'microsoft' ? input.region?.trim() || null : null,
+    maxChars: normalizeTranslationMaxChars(input.maxChars ?? DEFAULT_TRANSLATION_MAX_CHARS),
   };
 
   await updateSiteSettings(actorId, {
@@ -147,6 +155,7 @@ export async function updateTranslationApi(
     apiKey?: string;
     region?: string | null;
     enabled?: boolean;
+    maxChars?: number;
     clearApiKey?: boolean;
   },
 ): Promise<TranslationAdminConfig> {
@@ -157,6 +166,7 @@ export async function updateTranslationApi(
   const next: TranslationApiSettings = { ...current };
   if (input.label !== undefined) next.label = normalizeLabel(current.provider, input.label);
   if (input.enabled !== undefined) next.enabled = input.enabled;
+  if (input.maxChars !== undefined) next.maxChars = normalizeTranslationMaxChars(input.maxChars);
   if (current.provider === 'microsoft' && input.region !== undefined) {
     next.region = input.region?.trim() || null;
   }
