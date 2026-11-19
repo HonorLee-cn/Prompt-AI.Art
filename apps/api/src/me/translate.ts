@@ -1,4 +1,4 @@
-import { chatCompletion, getAiConfig, type ChatMessage } from '../ai/provider';
+import { chatCompletion, getAiConfig, streamChatCompletion, type ChatMessage } from '../ai/provider';
 import type { TranslationScope } from '../admin/settings';
 import { config } from '../config/env';
 import { AppError } from '../errors';
@@ -15,6 +15,13 @@ export interface TranslateInput {
   to: 'zh' | 'en';
   kind?: TranslationScope;
 }
+
+export type TranslationStage = 'prepare' | 'api' | 'llm' | 'done';
+
+export type TranslationStreamEvent =
+  | { type: 'status'; stage: TranslationStage; message: string }
+  | { type: 'delta'; text: string }
+  | { type: 'result'; text: string };
 
 const API_TIMEOUT_MS = 15_000;
 
@@ -225,6 +232,58 @@ async function translateWithLlm(input: TranslateInput): Promise<string> {
   }
 }
 
+function providerLabel(provider: TranslationApiRuntime['provider']): string {
+  if (provider === 'google') return 'Google Translate';
+  if (provider === 'microsoft') return 'Microsoft Translator';
+  return '火山引擎文本翻译';
+}
+
+async function* streamWithConfiguredLlm(input: TranslateInput): AsyncGenerator<string> {
+  const { ai, messages } = await buildConfiguredLlmMessages(input);
+  yield* streamChatCompletion(ai, messages, { maxTokens: 2000 });
+}
+
+async function* streamWithEnvironment(input: TranslateInput): AsyncGenerator<string> {
+  const { baseUrl, apiKey, model } = config.translate;
+  if (!baseUrl) throw new AppError('TRANSLATION_UNAVAILABLE');
+
+  yield* streamChatCompletion(
+    { baseUrl, apiKey, model },
+    [
+      { role: 'system', content: translationInstruction(input) },
+      { role: 'user', content: input.text },
+    ],
+    { maxTokens: 2000 },
+  );
+}
+
+async function* streamWithLlm(input: TranslateInput): AsyncGenerator<string> {
+  let started = false;
+  let lastError: unknown = null;
+
+  try {
+    for await (const delta of streamWithConfiguredLlm(input)) {
+      started = true;
+      yield delta;
+    }
+    if (!started) throw new AppError('AI_INVALID_RESPONSE');
+    return;
+  } catch (error) {
+    lastError = error;
+    if (started) throw error;
+    logger.warn(
+      { error: error instanceof Error ? error.message : String(error) },
+      'configured LLM stream failed; trying legacy translator',
+    );
+  }
+
+  try {
+    yield* streamWithEnvironment(input);
+  } catch (error) {
+    throw lastError ?? error;
+  }
+}
+
 async function translateWithApi(api: TranslationApiRuntime, input: TranslateInput): Promise<string> {
   if (api.provider === 'google') return translateWithGoogle(api, input);
   if (api.provider === 'volcengine') {
@@ -296,4 +355,101 @@ export async function translateText(input: TranslateInput): Promise<string> {
   }
 
   return translateWithLlm(input);
+}
+
+
+export async function* translateTextStream(
+  input: TranslateInput,
+): AsyncGenerator<TranslationStreamEvent> {
+  const runtime = await getTranslationRuntimeConfig();
+  const scope = input.kind ?? 'prompt';
+  const scopeLabel = translationScopeLabel(scope);
+
+  yield { type: 'status', stage: 'prepare', message: `正在准备${scopeLabel}翻译…` };
+
+  if (runtime.mode !== 'llm') {
+    const candidates = runtime.apis.filter((api) => api.scopes.includes(scope));
+
+    if (!candidates.length && runtime.mode === 'api') {
+      throw new AppError(
+        'TRANSLATION_UNAVAILABLE',
+        runtime.apis.length
+          ? `没有用于${scopeLabel}翻译的已启用 API，请在后台“翻译配置”中调整用途。`
+          : '未启用翻译 API，请在后台“翻译配置”中添加并启用。',
+      );
+    }
+
+    let lastError: unknown = null;
+    let attempted = 0;
+
+    for (const api of candidates) {
+      if (input.text.length > api.maxChars) {
+        yield {
+          type: 'status',
+          stage: 'api',
+          message: `${providerLabel(api.provider)} 已跳过：文本超过 ${api.maxChars} 字符上限。`,
+        };
+        continue;
+      }
+
+      attempted += 1;
+      yield {
+        type: 'status',
+        stage: 'api',
+        message: `正在调用 ${providerLabel(api.provider)}…`,
+      };
+
+      try {
+        const text = await translateWithApi(api, input);
+        yield { type: 'result', text };
+        return;
+      } catch (error) {
+        lastError = error;
+        logger.warn(
+          {
+            provider: api.provider,
+            apiId: api.id,
+            scope,
+            error: error instanceof Error ? error.message : String(error),
+          },
+          'translation API failed; trying next',
+        );
+        yield {
+          type: 'status',
+          stage: 'api',
+          message: `${providerLabel(api.provider)} 调用失败，尝试下一个翻译方式…`,
+        };
+      }
+    }
+
+    if (runtime.mode === 'api') {
+      if (attempted === 0) {
+        throw new AppError(
+          'TRANSLATION_FAILED',
+          `待翻译文本超过所有可用于${scopeLabel}翻译的 API 长度上限。`,
+        );
+      }
+      throw lastError instanceof AppError
+        ? lastError
+        : new AppError('TRANSLATION_FAILED');
+    }
+
+    yield { type: 'status', stage: 'llm', message: 'API 未返回结果，切换到 LLM 翻译…' };
+  }
+
+  yield { type: 'status', stage: 'llm', message: '正在调用 LLM 进行流式翻译…' };
+
+  let output = '';
+  for await (const delta of streamWithLlm(input)) {
+    output += delta;
+    yield { type: 'delta', text: delta };
+  }
+
+  const text = output.trim();
+  if (!text) {
+    throw new AppError('TRANSLATION_FAILED', 'LLM 没有返回翻译结果。');
+  }
+
+  yield { type: 'result', text };
+  yield { type: 'status', stage: 'done', message: '翻译完成。' };
 }

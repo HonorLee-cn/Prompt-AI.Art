@@ -107,6 +107,130 @@ export async function chatCompletion(
   return content;
 }
 
+export interface ChatStreamOptions {
+  maxTokens?: number;
+}
+
+export async function* streamChatCompletion(
+  ai: Pick<AiConfig, 'baseUrl' | 'apiKey' | 'model'>,
+  messages: ChatMessage[],
+  options: ChatStreamOptions = {},
+): AsyncGenerator<string> {
+  if (!ai.baseUrl || !ai.apiKey || !ai.model) {
+    throw new AppError('AI_NOT_CONFIGURED');
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${ai.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${ai.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: ai.model,
+        messages,
+        temperature: 0.2,
+        max_tokens: options.maxTokens ?? 2000,
+        stream: true,
+      }),
+      signal: AbortSignal.timeout(config.ai.timeoutMs),
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      throw new AppError('AI_TIMEOUT');
+    }
+    throw new AppError('AI_PROVIDER_ERROR');
+  }
+
+  if (!response.ok) {
+    const raw = await response.text().catch(() => '');
+    let detail = raw.trim();
+    try {
+      const payload = JSON.parse(raw) as {
+        error?: { message?: string };
+        message?: string;
+      };
+      detail = payload.error?.message ?? payload.message ?? detail;
+    } catch {
+      // Keep the raw response when it is not JSON.
+    }
+    const suffix = detail ? `: ${detail.slice(0, 500)}` : '';
+    throw new AppError('AI_PROVIDER_ERROR', `AI provider returned ${response.status}${suffix}`);
+  }
+
+  if (!response.body) throw new AppError('AI_INVALID_RESPONSE');
+
+  const contentType = response.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    const payload = (await response.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const content = payload.choices?.[0]?.message?.content;
+    if (content) yield content;
+    return;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  const dataFromLine = (line: string): string | null => {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('data:')) return null;
+    return trimmed.slice(5).trim();
+  };
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      buffer = buffer.replace(/\r\n/g, '\n');
+
+      let newline = buffer.indexOf('\n');
+      while (newline >= 0) {
+        const line = buffer.slice(0, newline);
+        buffer = buffer.slice(newline + 1);
+        newline = buffer.indexOf('\n');
+        const data = dataFromLine(line);
+        if (!data) continue;
+        if (data === '[DONE]') return;
+        try {
+          const payload = JSON.parse(data) as {
+            choices?: Array<{ delta?: { content?: string } }>;
+          };
+          const delta = payload.choices?.[0]?.delta?.content;
+          if (typeof delta === 'string' && delta.length > 0) yield delta;
+        } catch {
+          // Ignore malformed provider chunks.
+        }
+      }
+    }
+
+    const data = dataFromLine(buffer);
+    if (data && data !== '[DONE]') {
+      try {
+        const payload = JSON.parse(data) as {
+          choices?: Array<{ delta?: { content?: string } }>;
+        };
+        const delta = payload.choices?.[0]?.delta?.content;
+        if (typeof delta === 'string' && delta.length > 0) yield delta;
+      } catch {
+        // Ignore malformed trailing data.
+      }
+    }
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      throw new AppError('AI_TIMEOUT');
+    }
+    throw new AppError('AI_PROVIDER_ERROR');
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export async function testAiConnection(): Promise<{ model: string; latencyMs: number }> {
   const ai = await getAiConfig();
   if (!ai.enabled) throw new AppError('AI_NOT_CONFIGURED');

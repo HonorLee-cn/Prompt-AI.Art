@@ -275,6 +275,16 @@ export interface TranslationPromptPreview {
   requestBody: Record<string, unknown>;
 }
 
+export type TranslationStreamEvent =
+  | {
+      type: 'status';
+      stage: 'prepare' | 'api' | 'llm' | 'done';
+      message: string;
+    }
+  | { type: 'delta'; text: string }
+  | { type: 'result'; text: string }
+  | { type: 'error'; code: string; message: string };
+
 export interface MediaMigrationJob {
   id: string;
   status: 'pending' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled';

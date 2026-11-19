@@ -22,6 +22,7 @@ import type {
   TranslationMode,
   TranslationProvider,
   TranslationScope,
+  TranslationStreamEvent,
   Tag,
   User,
 } from '../types';
@@ -615,6 +616,82 @@ export const adminApi = {
       method: 'POST',
       body: input,
     });
+  },
+
+  async streamTranslation(
+    input: {
+      text: string;
+      from: 'zh' | 'en' | 'auto';
+      to: 'zh' | 'en';
+      kind?: TranslationScope;
+    },
+    onEvent: (event: TranslationStreamEvent) => void,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const headers = new Headers();
+    headers.set('content-type', 'application/json');
+    const csrf = readCookie('pa_csrf');
+    if (csrf) headers.set('x-csrf-token', csrf);
+
+    const response = await fetch(`${BASE}/admin/translation/stream`, {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: JSON.stringify(input),
+      signal,
+    });
+
+    if (!response.ok) {
+      const payload = (await response.json().catch(() => null)) as {
+        error?: { code?: string; message?: string; details?: unknown };
+      } | null;
+      throw new ApiError(
+        payload?.error?.code ?? 'INTERNAL_ERROR',
+        payload?.error?.message ?? response.statusText,
+        response.status,
+        payload?.error?.details,
+      );
+    }
+
+    if (!response.body) throw new ApiError('INTERNAL_ERROR', '翻译流不可用。', 500);
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    const handleBlock = (block: string): void => {
+      const data = block
+        .split('\n')
+        .filter((line) => line.startsWith('data:'))
+        .map((line) => line.slice(5).trim())
+        .join('\n');
+      if (!data) return;
+      try {
+        onEvent(JSON.parse(data) as TranslationStreamEvent);
+      } catch {
+        // Ignore malformed SSE events.
+      }
+    };
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        buffer = buffer.replace(/\r\n/g, '\n');
+        let boundary = buffer.indexOf('\n\n');
+        while (boundary >= 0) {
+          const block = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          handleBlock(block);
+          boundary = buffer.indexOf('\n\n');
+        }
+      }
+      buffer += decoder.decode();
+      if (buffer.trim()) handleBlock(buffer);
+    } finally {
+      reader.releaseLock();
+    }
   },
 
   setTranslationMode(mode: TranslationMode) {

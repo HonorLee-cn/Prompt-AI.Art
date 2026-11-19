@@ -5,7 +5,8 @@ import { requireUuidParam } from '../lib/params';
 import { validate } from '../lib/validate';
 import { requireAdminSession } from '../middleware/auth';
 import { requireCsrf } from '../middleware/csrf';
-import { previewLlmTranslation, type TranslateInput } from '../me/translate';
+import { previewLlmTranslation, translateTextStream, type TranslateInput } from '../me/translate';
+import { logger } from '../lib/logger';
 import {
   addTranslationApi,
   deleteTranslationApi,
@@ -92,6 +93,43 @@ adminTranslationRouter.post(
   async (req, res) => {
     const input = req.body as TranslateInput;
     res.json({ preview: await previewLlmTranslation(input) });
+  },
+);
+
+adminTranslationRouter.post(
+  '/stream',
+  requireAdminSession,
+  requireCsrf,
+  validate(previewSchema),
+  async (req, res) => {
+    res.status(200);
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders();
+
+    const input = req.body as TranslateInput;
+
+    try {
+      for await (const event of translateTextStream(input)) {
+        if (res.writableEnded || res.destroyed) break;
+        res.write(`data: ${JSON.stringify(event)}\n\n`);
+      }
+    } catch (error) {
+      logger.error(
+        { error: error instanceof Error ? error.message : String(error) },
+        'streaming translation failed',
+      );
+      if (!res.writableEnded && !res.destroyed) {
+        const code = error instanceof AppError ? error.code : 'TRANSLATION_FAILED';
+        const message =
+          error instanceof AppError ? error.message : '翻译过程中发生错误，请稍后重试。';
+        res.write(`data: ${JSON.stringify({ type: 'error', code, message })}\n\n`);
+      }
+    } finally {
+      if (!res.writableEnded && !res.destroyed) res.end();
+    }
   },
 );
 
