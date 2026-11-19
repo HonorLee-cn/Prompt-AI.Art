@@ -482,15 +482,16 @@ onMounted(load);
       </section>
     </div>
 
-    <div
-      v-if="modalOpen"
-      class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 px-4 py-6 backdrop-blur-sm"
-      @click.self="closeModal"
-    >
-      <form
-        class="max-h-[calc(100dvh-3rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-neutral-950 p-6 shadow-2xl"
-        @submit.prevent="submit"
+    <Teleport to="body">
+      <div
+        v-if="modalOpen"
+        class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 px-4 py-6 backdrop-blur-sm"
+        @click.self="closeModal"
       >
+        <form
+          class="max-h-[calc(100dvh-3rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-neutral-950 p-6 shadow-2xl"
+          @submit.prevent="submit"
+        >
         <div class="flex items-start justify-between gap-4">
           <div>
             <h3 class="text-lg font-semibold text-neutral-100">
@@ -674,7 +675,8 @@ onMounted(load);
             {{ saving ? '保存中…' : '保存' }}
           </button>
         </div>
-      </form>
-    </div>
+        </form>
+      </div>
+    </Teleport>
   </AdminLayout>
 </template>
