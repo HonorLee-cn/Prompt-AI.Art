@@ -7,6 +7,7 @@ import type {
   TranslationApiConfig,
   TranslationMode,
   TranslationProvider,
+  TranslationScope,
 } from '../types';
 
 const loading = ref(true);
@@ -26,8 +27,14 @@ const form = reactive({
   secretKey: '',
   region: '',
   maxChars: 5000,
+  scopes: ['title', 'prompt'] as TranslationScope[],
   enabled: true,
 });
+
+const scopeOptions: Array<{ value: TranslationScope; label: string; hint: string }> = [
+  { value: 'title', label: '用于标题翻译', hint: '标题、英文标题' },
+  { value: 'prompt', label: '用于提示词翻译', hint: '提示词、反向提示词' },
+];
 
 const draggingId = ref<string | null>(null);
 const dragOverId = ref<string | null>(null);
@@ -36,12 +43,12 @@ const modeOptions: Array<{ value: TranslationMode; title: string; detail: string
   {
     value: 'api',
     title: 'API',
-    detail: '只按顺序请求下方启用的翻译 API。',
+    detail: '只按顺序请求已启用且适用于当前翻译类型的 API。',
   },
   {
     value: 'api_llm',
     title: 'API+LLM API',
-    detail: '先按顺序请求翻译 API，全部失败后使用 LLM API。',
+    detail: '标题/提示词各自按可用 API 顺序尝试；没有可用或全部失败后使用 LLM API。',
   },
   {
     value: 'llm',
@@ -51,6 +58,12 @@ const modeOptions: Array<{ value: TranslationMode; title: string; detail: string
 ];
 
 const enabledCount = computed(() => config.value?.apis.filter((api) => api.enabled).length ?? 0);
+const titleEnabledCount = computed(
+  () => config.value?.apis.filter((api) => api.enabled && api.scopes.includes('title')).length ?? 0,
+);
+const promptEnabledCount = computed(
+  () => config.value?.apis.filter((api) => api.enabled && api.scopes.includes('prompt')).length ?? 0,
+);
 
 function describe(errorValue: unknown): string {
   return errorValue instanceof Error ? errorValue.message : '操作失败，请稍后重试。';
@@ -74,6 +87,15 @@ function providerTone(provider: TranslationProvider): string {
   return 'border-violet-400/25 bg-violet-500/10 text-violet-200';
 }
 
+function scopeLabel(scope: TranslationScope): string {
+  return scope === 'title' ? '标题' : '提示词';
+}
+
+function apiScopes(api: TranslationApiConfig): string {
+  const scopes = api.scopes.length > 0 ? api.scopes : (['title', 'prompt'] as TranslationScope[]);
+  return `用于 ${scopes.map(scopeLabel).join(' / ')}`;
+}
+
 function apiParams(api: TranslationApiConfig): string {
   if (api.provider === 'volcengine') {
     return [
@@ -81,10 +103,11 @@ function apiParams(api: TranslationApiConfig): string {
       api.hasSecretKey ? 'SK 已配置' : 'SK 未配置',
       api.region,
       `≤ ${api.maxChars} 字符`,
+      apiScopes(api),
     ].filter(Boolean).join(' · ');
   }
   const key = api.apiKeyMasked ? `Key ${api.apiKeyMasked}` : 'Key 未设置';
-  return [key, api.region, `≤ ${api.maxChars} 字符`].filter(Boolean).join(' · ');
+  return [key, api.region, `≤ ${api.maxChars} 字符`, apiScopes(api)].filter(Boolean).join(' · ');
 }
 
 async function load(): Promise<void> {
@@ -124,6 +147,7 @@ function openAdd(): void {
   form.secretKey = '';
   form.region = '';
   form.maxChars = 5000;
+  form.scopes = ['title', 'prompt'];
   form.enabled = true;
   formError.value = '';
   modalOpen.value = true;
@@ -137,6 +161,7 @@ function openEdit(api: TranslationApiConfig): void {
   form.secretKey = '';
   form.region = api.region ?? '';
   form.maxChars = api.maxChars;
+  form.scopes = api.scopes.length > 0 ? [...api.scopes] : ['title', 'prompt'];
   form.enabled = api.enabled;
   formError.value = '';
   modalOpen.value = true;
@@ -168,6 +193,10 @@ async function submit(): Promise<void> {
     formError.value = '火山引擎文本翻译需要填写 Secret Access Key。';
     return;
   }
+  if (form.scopes.length === 0) {
+    formError.value = '请至少选择一种用途：标题或提示词。';
+    return;
+  }
   const maxChars = Number(form.maxChars);
   if (!Number.isInteger(maxChars) || maxChars < 1 || maxChars > 100000) {
     formError.value = '文本长度上限需要是 1–100000 之间的整数。';
@@ -185,6 +214,7 @@ async function submit(): Promise<void> {
           ...(secretKey ? { secretKey } : {}),
           ...(form.provider !== 'google' ? { region: form.region.trim() } : {}),
           maxChars: Math.trunc(maxChars),
+          scopes: [...form.scopes],
           enabled: form.enabled,
         })
       : await adminApi.addTranslationApi({
@@ -194,6 +224,7 @@ async function submit(): Promise<void> {
           ...(secretKey ? { secretKey } : {}),
           ...(form.provider !== 'google' ? { region: form.region.trim() } : {}),
           maxChars: Math.trunc(maxChars),
+          scopes: [...form.scopes],
           enabled: form.enabled,
         });
 
@@ -345,7 +376,8 @@ onMounted(load);
         <p class="mt-4 text-xs text-neutral-600">
           “LLM API”使用
           <RouterLink to="/admin/settings" class="text-sky-300 hover:text-sky-200">系统设置 → AI 供应商</RouterLink>
-          中配置的模型。当前已有 {{ enabledCount }} 个启用的翻译 API。
+          中配置的模型。当前启用 {{ enabledCount }} 个 API，其中标题可用 {{ titleEnabledCount }} 个、提示词可用
+          {{ promptEnabledCount }} 个。
         </p>
       </section>
 
@@ -354,7 +386,7 @@ onMounted(load);
           <div>
             <h3 class="text-sm font-medium text-neutral-200">可用翻译 API</h3>
             <p class="mt-1 text-xs text-neutral-500">
-              可以添加多个同类型配置；拖动左侧手柄调整调用顺序。
+              可以添加多个同类型配置；拖动左侧手柄调整调用顺序。标题与提示词分别按“用途”选择可用 API。
             </p>
           </div>
           <span class="text-xs text-neutral-600">{{ config?.apis.length ?? 0 }} 个配置</span>
@@ -394,6 +426,13 @@ onMounted(load);
                 <span class="text-sm font-medium text-neutral-200">{{ api.label }}</span>
                 <span class="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-neutral-500">
                   {{ providerName(api.provider) }}
+                </span>
+                <span
+                  v-for="scope in api.scopes"
+                  :key="scope"
+                  class="rounded-full border border-sky-400/20 bg-sky-500/10 px-2 py-0.5 text-[10px] text-sky-200"
+                >
+                  {{ scopeLabel(scope) }}
                 </span>
                 <span
                   v-if="!api.hasKey"
@@ -535,6 +574,27 @@ onMounted(load);
               待翻译文本超过此长度时跳过该 API，默认 5000，最大 100000。
             </span>
           </label>
+
+          <div class="space-y-2">
+            <span class="block text-xs text-neutral-500">用途</span>
+            <div class="grid gap-2 sm:grid-cols-2">
+              <label
+                v-for="scope in scopeOptions"
+                :key="scope.value"
+                class="flex cursor-pointer items-start gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 text-xs text-neutral-300"
+              >
+                <input v-model="form.scopes" type="checkbox" :value="scope.value" class="mt-0.5 accent-sky-400" />
+                <span>
+                  <span class="block font-medium text-neutral-200">{{ scope.label }}</span>
+                  <span class="mt-0.5 block text-[11px] text-neutral-600">{{ scope.hint }}</span>
+                </span>
+              </label>
+            </div>
+            <p class="text-[11px] leading-5 text-neutral-600">
+              至少选择一项。API+LLM 模式下，若当前类型没有可用 API 或全部失败，会自动使用 LLM
+              API。例如只勾选“标题”，标题会走 API，提示词会直接走 LLM。
+            </p>
+          </div>
 
           <label class="flex items-center gap-2 text-xs text-neutral-400">
             <input v-model="form.enabled" type="checkbox" class="accent-sky-400" />

@@ -12,6 +12,7 @@ const translateSchema = z.object({
   text: z.string().trim().min(1).max(5000),
   from: z.enum(['zh', 'en', 'auto']).default('auto'),
   to: z.enum(['zh', 'en']),
+  kind: z.enum(['title', 'prompt']).default('prompt'),
 });
 
 export const meSettingsRouter = Router();

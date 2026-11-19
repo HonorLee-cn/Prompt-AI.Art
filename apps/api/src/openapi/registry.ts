@@ -1705,6 +1705,7 @@ registry.registerPath({
             text: z.string().min(1).max(5000),
             from: z.enum(['zh', 'en', 'auto']).optional(),
             to: z.enum(['zh', 'en']),
+            kind: z.enum(['title', 'prompt']).optional(),
           }),
         },
       },

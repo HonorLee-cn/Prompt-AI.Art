@@ -1,4 +1,5 @@
 import { chatCompletion, getAiConfig, type ChatMessage } from '../ai/provider';
+import type { TranslationScope } from '../admin/settings';
 import { config } from '../config/env';
 import { AppError } from '../errors';
 import { logger } from '../lib/logger';
@@ -12,6 +13,7 @@ export interface TranslateInput {
   text: string;
   from: 'zh' | 'en' | 'auto';
   to: 'zh' | 'en';
+  kind?: TranslationScope;
 }
 
 const API_TIMEOUT_MS = 15_000;
@@ -231,16 +233,34 @@ async function translateWithApi(api: TranslationApiRuntime, input: TranslateInpu
   return translateWithMicrosoft(api, input);
 }
 
+function translationScopeLabel(scope: TranslationScope): string {
+  return scope === 'title' ? '标题' : '提示词';
+}
+
 export async function translateText(input: TranslateInput): Promise<string> {
   const runtime = await getTranslationRuntimeConfig();
+  const scope = input.kind ?? 'prompt';
 
   if (runtime.mode !== 'llm') {
+    const candidates = runtime.apis.filter((api) => api.scopes.includes(scope));
+    if (!candidates.length) {
+      if (runtime.mode === 'api') {
+        throw new AppError(
+          'TRANSLATION_UNAVAILABLE',
+          runtime.apis.length
+            ? `没有用于${translationScopeLabel(scope)}翻译的已启用 API，请在后台“翻译配置”中调整用途。`
+            : '未启用翻译 API，请在后台“翻译配置”中添加并启用。',
+        );
+      }
+      return translateWithLlm(input);
+    }
+
     let lastError: unknown = null;
     let attempted = 0;
-    for (const api of runtime.apis) {
+    for (const api of candidates) {
       if (input.text.length > api.maxChars) {
         logger.info(
-          { apiId: api.id, provider: api.provider, maxChars: api.maxChars, length: input.text.length },
+          { apiId: api.id, provider: api.provider, maxChars: api.maxChars, length: input.text.length, scope },
           'translation API skipped: text exceeds max length',
         );
         continue;
@@ -254,6 +274,7 @@ export async function translateText(input: TranslateInput): Promise<string> {
           {
             provider: api.provider,
             apiId: api.id,
+            scope,
             error: error instanceof Error ? error.message : String(error),
           },
           'translation API failed; trying next',
@@ -262,16 +283,10 @@ export async function translateText(input: TranslateInput): Promise<string> {
     }
 
     if (runtime.mode === 'api') {
-      if (!runtime.apis.length) {
-        throw new AppError(
-          'TRANSLATION_UNAVAILABLE',
-          '未启用翻译 API，请在后台“翻译配置”中添加并启用。',
-        );
-      }
       if (attempted === 0) {
         throw new AppError(
           'TRANSLATION_FAILED',
-          '待翻译文本超过所有已启用翻译 API 的长度上限。',
+          `待翻译文本超过所有可用于${translationScopeLabel(scope)}翻译的 API 长度上限。`,
         );
       }
       throw lastError instanceof AppError

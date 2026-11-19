@@ -11,6 +11,7 @@ const SETTINGS_KEY = 'site.settings';
 
 export type TranslationMode = 'api' | 'api_llm' | 'llm';
 export type TranslationProvider = 'google' | 'microsoft' | 'volcengine';
+export type TranslationScope = 'title' | 'prompt';
 
 export const DEFAULT_TRANSLATION_MAX_CHARS = 5000;
 export const MAX_TRANSLATION_MAX_CHARS = 100000;
@@ -24,6 +25,7 @@ export interface TranslationApiSettings {
   secretKeyEnc: string | null;
   region: string | null;
   maxChars: number;
+  scopes: TranslationScope[];
 }
 
 export interface SiteSettings {
@@ -101,6 +103,16 @@ export function normalizeTranslationMaxChars(value: unknown): number {
   );
 }
 
+export function normalizeTranslationScopes(value: unknown): TranslationScope[] {
+  const allowed: TranslationScope[] = ['title', 'prompt'];
+  if (!Array.isArray(value)) return [...allowed];
+  const scopes = new Set(
+    value.filter((item): item is TranslationScope => item === 'title' || item === 'prompt'),
+  );
+  if (scopes.size === 0) return [...allowed];
+  return allowed.filter((scope) => scopes.has(scope));
+}
+
 function normalizeTranslationApis(value: unknown): TranslationApiSettings[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
@@ -121,6 +133,7 @@ function normalizeTranslationApis(value: unknown): TranslationApiSettings[] {
       secretKeyEnc,
       region: region || null,
       maxChars: normalizeTranslationMaxChars(raw['maxChars']),
+      scopes: normalizeTranslationScopes(raw['scopes']),
     }];
   });
 }

@@ -21,6 +21,7 @@ import type {
   TranslationPromptPreview,
   TranslationMode,
   TranslationProvider,
+  TranslationScope,
   Tag,
   User,
 } from '../types';
@@ -328,10 +329,15 @@ export const api = {
     return request<void>(`/me/api-keys/${id}`, { method: 'DELETE' });
   },
 
-  translate(text: string, from: 'zh' | 'en' | 'auto', to: 'zh' | 'en') {
+  translate(
+    text: string,
+    from: 'zh' | 'en' | 'auto',
+    to: 'zh' | 'en',
+    kind: TranslationScope = 'prompt',
+  ) {
     return request<{ text: string }>('/me/translate', {
       method: 'POST',
-      body: { text, from, to },
+      body: { text, from, to, kind },
     });
   },
 
@@ -599,7 +605,12 @@ export const adminApi = {
     return request<{ config: TranslationAdminConfig }>('/admin/translation');
   },
 
-  translationPreview(input: { text: string; from: 'zh' | 'en' | 'auto'; to: 'zh' | 'en' }) {
+  translationPreview(input: {
+    text: string;
+    from: 'zh' | 'en' | 'auto';
+    to: 'zh' | 'en';
+    kind?: TranslationScope;
+  }) {
     return request<{ preview: TranslationPromptPreview }>('/admin/translation/preview', {
       method: 'POST',
       body: input,
@@ -620,6 +631,7 @@ export const adminApi = {
     secretKey?: string;
     region?: string;
     maxChars?: number;
+    scopes?: TranslationScope[];
     enabled?: boolean;
   }) {
     return request<{ config: TranslationAdminConfig }>('/admin/translation/apis', {
@@ -636,6 +648,7 @@ export const adminApi = {
       secretKey?: string;
       region?: string;
       maxChars?: number;
+      scopes?: TranslationScope[];
       enabled?: boolean;
       clearApiKey?: boolean;
     },

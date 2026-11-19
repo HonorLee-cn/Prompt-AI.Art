@@ -3,10 +3,12 @@ import {
   DEFAULT_TRANSLATION_MAX_CHARS,
   getSiteSettings,
   normalizeTranslationMaxChars,
+  normalizeTranslationScopes,
   updateSiteSettings,
   type TranslationApiSettings,
   type TranslationMode,
   type TranslationProvider,
+  type TranslationScope,
 } from '../admin/settings';
 import { decryptSecret, encryptSecret, maskSecret } from '../lib/crypto';
 import { AppError } from '../errors';
@@ -20,6 +22,7 @@ export interface TranslationApiPublic {
   enabled: boolean;
   region: string | null;
   maxChars: number;
+  scopes: TranslationScope[];
   apiKeyMasked: string | null;
   hasKey: boolean;
   hasSecretKey: boolean;
@@ -36,6 +39,7 @@ export interface TranslationApiRuntime {
   label: string;
   region: string | null;
   maxChars: number;
+  scopes: TranslationScope[];
   apiKey: string;
   secretKey: string | null;
 }
@@ -80,6 +84,7 @@ function publicApi(api: TranslationApiSettings): TranslationApiPublic {
     enabled: api.enabled,
     region: api.region,
     maxChars: api.maxChars,
+    scopes: api.scopes,
     apiKeyMasked: key.masked,
     hasKey: key.hasKey,
     hasSecretKey: hasDecryptableSecret(api.secretKeyEnc),
@@ -110,6 +115,7 @@ export async function getTranslationRuntimeConfig(): Promise<TranslationRuntimeC
       label: api.label || defaultLabel(api.provider),
       region: api.region,
       maxChars: api.maxChars,
+      scopes: api.scopes,
       apiKey,
       secretKey,
     });
@@ -136,6 +142,7 @@ export async function addTranslationApi(
     region?: string | null;
     enabled?: boolean;
     maxChars?: number;
+    scopes?: TranslationScope[];
   },
 ): Promise<TranslationAdminConfig> {
   const settings = await getSiteSettings();
@@ -161,6 +168,7 @@ export async function addTranslationApi(
           ? input.region?.trim() || 'cn-north-1'
           : null,
     maxChars: normalizeTranslationMaxChars(input.maxChars ?? DEFAULT_TRANSLATION_MAX_CHARS),
+    scopes: normalizeTranslationScopes(input.scopes),
   };
 
   await updateSiteSettings(actorId, {
@@ -179,6 +187,7 @@ export async function updateTranslationApi(
     region?: string | null;
     enabled?: boolean;
     maxChars?: number;
+    scopes?: TranslationScope[];
     clearApiKey?: boolean;
   },
 ): Promise<TranslationAdminConfig> {
@@ -190,6 +199,7 @@ export async function updateTranslationApi(
   if (input.label !== undefined) next.label = normalizeLabel(current.provider, input.label);
   if (input.enabled !== undefined) next.enabled = input.enabled;
   if (input.maxChars !== undefined) next.maxChars = normalizeTranslationMaxChars(input.maxChars);
+  if (input.scopes !== undefined) next.scopes = normalizeTranslationScopes(input.scopes);
   if (
     (current.provider === 'microsoft' || current.provider === 'volcengine') &&
     input.region !== undefined

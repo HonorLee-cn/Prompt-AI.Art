@@ -28,6 +28,7 @@ const createApiSchema = z
     region: z.string().trim().min(1).max(50).optional(),
     enabled: z.boolean().optional(),
     maxChars: z.coerce.number().int().min(1).max(100000).optional(),
+    scopes: z.array(z.enum(['title', 'prompt'])).min(1).max(2).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.provider === 'microsoft' && !value.region) {
@@ -54,6 +55,7 @@ const updateApiSchema = z
     region: z.string().trim().min(1).max(50).optional(),
     enabled: z.boolean().optional(),
     maxChars: z.coerce.number().int().min(1).max(100000).optional(),
+    scopes: z.array(z.enum(['title', 'prompt'])).min(1).max(2).optional(),
     clearApiKey: z.boolean().optional(),
   })
   .refine((value) => Object.values(value).some((item) => item !== undefined), {
@@ -68,6 +70,7 @@ const previewSchema = z.object({
   text: z.string().trim().min(1).max(5000),
   from: z.enum(['zh', 'en', 'auto']),
   to: z.enum(['zh', 'en']),
+  kind: z.enum(['title', 'prompt']).optional(),
 });
 
 export const adminTranslationRouter = Router();
@@ -116,6 +119,7 @@ adminTranslationRouter.post(
       region?: string;
       enabled?: boolean;
       maxChars?: number;
+      scopes?: Array<'title' | 'prompt'>;
     };
     res.status(201).json({ config: await addTranslationApi(actor.user.id, input) });
   },
@@ -137,6 +141,7 @@ adminTranslationRouter.patch(
       region?: string;
       enabled?: boolean;
       maxChars?: number;
+      scopes?: Array<'title' | 'prompt'>;
       clearApiKey?: boolean;
     };
     res.json({ config: await updateTranslationApi(actor.user.id, id, input) });

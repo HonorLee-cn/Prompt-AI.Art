@@ -244,6 +244,7 @@ export interface AdminSettings {
 
 export type TranslationMode = 'api' | 'api_llm' | 'llm';
 export type TranslationProvider = 'google' | 'microsoft' | 'volcengine';
+export type TranslationScope = 'title' | 'prompt';
 
 export interface TranslationApiConfig {
   id: string;
@@ -252,6 +253,7 @@ export interface TranslationApiConfig {
   enabled: boolean;
   region: string | null;
   maxChars: number;
+  scopes: TranslationScope[];
   apiKeyMasked: string | null;
   hasKey: boolean;
   hasSecretKey: boolean;

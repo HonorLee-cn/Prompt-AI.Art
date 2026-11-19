@@ -10,6 +10,7 @@ import type {
   PromptRevision,
   Tag,
   TranslationPromptPreview,
+  TranslationScope,
 } from '../types';
 
 const props = defineProps<{ prompt: Prompt }>();
@@ -183,6 +184,7 @@ interface PendingTranslation {
   text: string;
   from: 'zh' | 'en';
   to: 'zh' | 'en';
+  kind: TranslationScope;
   preview: TranslationPromptPreview;
 }
 
@@ -204,11 +206,13 @@ async function translateField(
   message.value = '';
   const sourceLang = source.endsWith('En') ? 'en' : 'zh';
   const targetLang = target.endsWith('En') ? 'en' : 'zh';
+  const kind: TranslationScope = target.startsWith('title') ? 'title' : 'prompt';
   try {
     const response = await adminApi.translationPreview({
       text,
       from: sourceLang,
       to: targetLang,
+      kind,
     });
     pendingTranslation.value = {
       source,
@@ -217,6 +221,7 @@ async function translateField(
       text,
       from: sourceLang,
       to: targetLang,
+      kind,
       preview: response.preview,
     };
     translatingField.value = '';
@@ -225,7 +230,7 @@ async function translateField(
       error instanceof ApiError &&
       (error.code === 'AI_NOT_CONFIGURED' || error.code === 'TRANSLATION_UNAVAILABLE')
     ) {
-      await performTranslation(target, text, sourceLang, targetLang, maxLength);
+      await performTranslation(target, text, sourceLang, targetLang, maxLength, kind);
       return;
     }
     translatingField.value = '';
@@ -239,10 +244,11 @@ async function performTranslation(
   from: 'zh' | 'en',
   to: 'zh' | 'en',
   maxLength?: number,
+  kind: TranslationScope = 'prompt',
 ): Promise<boolean> {
   translatingField.value = target;
   try {
-    const response = await api.translate(text, from, to);
+    const response = await api.translate(text, from, to, kind);
     form[target] = maxLength ? response.text.slice(0, maxLength) : response.text;
     return true;
   } catch {
@@ -262,7 +268,7 @@ async function confirmPreviewTranslation(): Promise<void> {
   const pending = pendingTranslation.value;
   if (!pending) return;
   message.value = '';
-  if (await performTranslation(pending.target, pending.text, pending.from, pending.to, pending.maxLength)) {
+  if (await performTranslation(pending.target, pending.text, pending.from, pending.to, pending.maxLength, pending.kind)) {
     pendingTranslation.value = null;
   }
 }
@@ -946,10 +952,10 @@ onBeforeUnmount(() => {
         <div class="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
           <div>
             <h3 id="translation-preview-title" class="text-sm font-medium text-neutral-100">
-              LLM 翻译参数预览
+              翻译参数预览（LLM）
             </h3>
             <p class="mt-1 text-[11px] text-neutral-500">
-              尚未调用实际 LLM 接口，确认后才会执行翻译。
+              尚未调用任何翻译接口；确认后按翻译配置选择 API 或 LLM。
             </p>
           </div>
           <button
@@ -969,7 +975,13 @@ onBeforeUnmount(() => {
             当前翻译模式仅使用 API，不会调用 LLM；以下为切换到 LLM 模式后的请求参数。
           </div>
 
-          <div class="grid gap-2 text-[11px] text-neutral-400 sm:grid-cols-3">
+          <div class="grid gap-2 text-[11px] text-neutral-400 sm:grid-cols-4">
+            <div class="rounded-lg border border-white/5 bg-white/[0.03] px-3 py-2">
+              <div class="text-neutral-600">用途</div>
+              <div class="mt-1 text-neutral-200">
+                {{ pendingTranslation.kind === 'title' ? '标题翻译' : '提示词翻译' }}
+              </div>
+            </div>
             <div class="rounded-lg border border-white/5 bg-white/[0.03] px-3 py-2">
               <div class="text-neutral-600">目标语言</div>
               <div class="mt-1 text-neutral-200">{{ pendingTranslation.preview.targetLanguage }}</div>

@@ -9,7 +9,7 @@ import { localePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
 import TranslateAction from '../components/TranslateAction.vue';
-import type { Prompt, Tag } from '../types';
+import type { Prompt, Tag, TranslationScope } from '../types';
 
 interface EditorMedia {
   id: string;
@@ -277,7 +277,8 @@ async function translateField(
   try {
     const sourceLang = source.endsWith('En') ? 'en' : 'zh';
     const targetLang = target.endsWith('En') ? 'en' : 'zh';
-    const response = await api.translate(text, sourceLang, targetLang);
+    const kind: TranslationScope = target.startsWith('title') ? 'title' : 'prompt';
+    const response = await api.translate(text, sourceLang, targetLang, kind);
     form[target] = maxLength ? response.text.slice(0, maxLength) : response.text;
   } catch (caught) {
     if (caught instanceof ApiError && caught.code === 'TRANSLATION_UNAVAILABLE') {
