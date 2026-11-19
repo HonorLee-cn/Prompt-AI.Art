@@ -1,6 +1,7 @@
 import type {
   AdminReport,
   AiJob,
+  AiModelList,
   AdminMediaOverview,
   AdminSettings,
   AdminStats,
@@ -576,6 +577,13 @@ export const adminApi = {
   testAi() {
     return request<{ ok: boolean; model: string; latencyMs: number }>('/admin/settings/ai/test', {
       method: 'POST',
+    });
+  },
+
+  aiModels(input: { baseUrl?: string; apiKey?: string } = {}) {
+    return request<AiModelList>('/admin/settings/ai/models', {
+      method: 'POST',
+      body: input,
     });
   },
 

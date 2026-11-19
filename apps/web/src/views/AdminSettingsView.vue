@@ -12,6 +12,9 @@ const aiApiKey = ref('');
 const clearAiApiKey = ref(false);
 const testing = ref(false);
 const testMessage = ref('');
+const aiModels = ref<string[]>([]);
+const loadingModels = ref(false);
+const modelMessage = ref('');
 const r2AccessKeyId = ref('');
 const r2SecretAccessKey = ref('');
 const clearR2Credentials = ref(false);
@@ -80,6 +83,29 @@ async function testProvider(): Promise<void> {
     testMessage.value = '连通失败，请检查 Base URL、模型与 Key';
   } finally {
     testing.value = false;
+  }
+}
+
+async function loadModels(): Promise<void> {
+  const baseUrl = form.aiBaseUrl.trim();
+  if (!baseUrl) {
+    modelMessage.value = '请先填写 Base URL';
+    return;
+  }
+
+  loadingModels.value = true;
+  modelMessage.value = '';
+  try {
+    const result = await adminApi.aiModels({
+      baseUrl,
+      ...(aiApiKey.value.trim() ? { apiKey: aiApiKey.value.trim() } : {}),
+    });
+    aiModels.value = result.models;
+    modelMessage.value = `已获取 ${result.count} 个模型`;
+  } catch {
+    modelMessage.value = '获取失败，请检查 Base URL 和 API Key，或手动填写模型';
+  } finally {
+    loadingModels.value = false;
   }
 }
 
@@ -178,11 +204,26 @@ onMounted(() => void load());
           </label>
           <label class="space-y-1.5 text-xs text-neutral-500">
             模型
-            <input
-              v-model="form.aiModel"
-              placeholder="gpt-4o-mini"
-              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
-            />
+            <div class="flex gap-2">
+              <input
+                v-model="form.aiModel"
+                list="ai-model-options"
+                placeholder="gpt-4o-mini"
+                class="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+              />
+              <button
+                type="button"
+                class="shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs text-neutral-300 hover:text-white disabled:opacity-50"
+                :disabled="loadingModels || !form.aiBaseUrl.trim()"
+                @click="loadModels"
+              >
+                {{ loadingModels ? '拉取中…' : '拉取模型' }}
+              </button>
+            </div>
+            <span v-if="modelMessage" class="text-[11px] text-neutral-500">{{ modelMessage }}</span>
+            <datalist id="ai-model-options">
+              <option v-for="model in aiModels" :key="model" :value="model" />
+            </datalist>
           </label>
           <label class="space-y-1.5 text-xs text-neutral-500 sm:col-span-2">
             Base URL

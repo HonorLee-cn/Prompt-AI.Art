@@ -21,6 +21,7 @@ import { emailSchema, passwordSchema, usernameSchema } from '../auth/schemas';
 import { getPublicSiteSettings, updateSiteSettings, type SiteSettings } from './settings';
 import { refreshMediaConfig } from '../media/config';
 import { testAiConnection } from '../ai/provider';
+import { listAiModels } from '../ai/models';
 
 const usersQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
@@ -46,6 +47,11 @@ const adminUpdateUserSchema = z
   .refine((value) => Object.values(value).some((item) => item !== undefined), {
     message: 'At least one field is required.',
   });
+
+const aiModelsSchema = z.object({
+  baseUrl: z.string().trim().url('Invalid URL.').or(z.literal('')).optional(),
+  apiKey: z.string().trim().min(1).max(500).optional(),
+});
 
 const settingsSchema = z
   .object({
@@ -322,6 +328,17 @@ adminUsersRouter.delete('/:id', requireAdminSession, requireCsrf, async (req, re
 
   res.status(204).end();
 });
+
+adminSettingsRouter.post(
+  '/ai/models',
+  requireAdminSession,
+  requireCsrf,
+  validate(aiModelsSchema),
+  async (req, res) => {
+    const result = await listAiModels(req.body as { baseUrl?: string; apiKey?: string });
+    res.json(result);
+  },
+);
 
 adminSettingsRouter.post('/ai/test', requireAdminSession, requireCsrf, async (_req, res) => {
   const result = await testAiConnection();

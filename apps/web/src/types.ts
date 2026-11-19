@@ -214,6 +214,12 @@ export interface AdminBatchUpdateResult {
   skipped: number;
 }
 
+export interface AiModelList {
+  models: string[];
+  count: number;
+  source: 'openai-compatible';
+}
+
 export interface AdminSettings {
   siteName: string;
   siteDescription: string;
