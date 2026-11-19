@@ -5,6 +5,7 @@ import { requireUuidParam } from '../lib/params';
 import { validate } from '../lib/validate';
 import { requireAdminSession } from '../middleware/auth';
 import { requireCsrf } from '../middleware/csrf';
+import { previewLlmTranslation, type TranslateInput } from '../me/translate';
 import {
   addTranslationApi,
   deleteTranslationApi,
@@ -63,11 +64,28 @@ const reorderSchema = z.object({
   ids: z.array(z.string().uuid()).min(1).max(50),
 });
 
+const previewSchema = z.object({
+  text: z.string().trim().min(1).max(5000),
+  from: z.enum(['zh', 'en', 'auto']),
+  to: z.enum(['zh', 'en']),
+});
+
 export const adminTranslationRouter = Router();
 
 adminTranslationRouter.get('/', requireAdminSession, async (_req, res) => {
   res.json({ config: await getTranslationAdminConfig() });
 });
+
+adminTranslationRouter.post(
+  '/preview',
+  requireAdminSession,
+  requireCsrf,
+  validate(previewSchema),
+  async (req, res) => {
+    const input = req.body as TranslateInput;
+    res.json({ preview: await previewLlmTranslation(input) });
+  },
+);
 
 adminTranslationRouter.patch(
   '/',

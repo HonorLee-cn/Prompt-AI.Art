@@ -122,20 +122,59 @@ function translationInstruction(input: TranslateInput): string {
   );
 }
 
-async function translateWithConfiguredLlm(input: TranslateInput): Promise<string> {
+export interface LlmTranslationPreview {
+  mode: 'api' | 'api_llm' | 'llm';
+  baseUrl: string;
+  model: string;
+  targetLanguage: '中文' | 'English';
+  systemPrompt: string;
+  messages: ChatMessage[];
+  requestBody: Record<string, unknown>;
+}
+
+async function buildConfiguredLlmMessages(input: TranslateInput): Promise<{
+  ai: Awaited<ReturnType<typeof getAiConfig>>;
+  messages: ChatMessage[];
+  targetLanguage: '中文' | 'English';
+  systemPrompt: string;
+}> {
   const ai = await getAiConfig();
   if (!ai.enabled) throw new AppError('TRANSLATION_UNAVAILABLE');
 
-  const instruction = translationInstruction(input);
-  const systemContent = ai.translationPrompt
-    ? `${ai.translationPrompt}\n\n${instruction}`
-    : instruction;
+  const targetLanguage = input.to === 'zh' ? '中文' : 'English';
+  const systemPrompt = ai.translationPrompt?.trim() || translationInstruction(input);
+  const systemContent = `【目标语言】${targetLanguage}\n\n${systemPrompt}`;
   const messages: ChatMessage[] = [
     { role: 'system', content: systemContent },
     { role: 'user', content: input.text },
   ];
 
+  return { ai, messages, targetLanguage, systemPrompt };
+}
+
+async function translateWithConfiguredLlm(input: TranslateInput): Promise<string> {
+  const { ai, messages } = await buildConfiguredLlmMessages(input);
   return (await chatCompletion(ai, messages, { maxTokens: 2000, json: false })).trim();
+}
+
+export async function previewLlmTranslation(input: TranslateInput): Promise<LlmTranslationPreview> {
+  const runtime = await getTranslationRuntimeConfig();
+  const { ai, messages, targetLanguage, systemPrompt } = await buildConfiguredLlmMessages(input);
+
+  return {
+    mode: runtime.mode,
+    baseUrl: ai.baseUrl ?? '',
+    model: ai.model ?? '',
+    targetLanguage,
+    systemPrompt,
+    messages,
+    requestBody: {
+      model: ai.model,
+      messages,
+      temperature: 0.2,
+      max_tokens: 2000,
+    },
+  };
 }
 
 async function translateWithEnvironment(input: TranslateInput): Promise<string> {

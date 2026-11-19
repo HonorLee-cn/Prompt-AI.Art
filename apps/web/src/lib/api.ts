@@ -18,6 +18,7 @@ import type {
   PromptPage,
   MediaMigrationJob,
   TranslationAdminConfig,
+  TranslationPromptPreview,
   TranslationMode,
   TranslationProvider,
   Tag,
@@ -596,6 +597,13 @@ export const adminApi = {
 
   translationConfig() {
     return request<{ config: TranslationAdminConfig }>('/admin/translation');
+  },
+
+  translationPreview(input: { text: string; from: 'zh' | 'en' | 'auto'; to: 'zh' | 'en' }) {
+    return request<{ preview: TranslationPromptPreview }>('/admin/translation/preview', {
+      method: 'POST',
+      body: input,
+    });
   },
 
   setTranslationMode(mode: TranslationMode) {

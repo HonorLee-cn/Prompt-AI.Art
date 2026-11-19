@@ -262,6 +262,16 @@ export interface TranslationAdminConfig {
   apis: TranslationApiConfig[];
 }
 
+export interface TranslationPromptPreview {
+  mode: TranslationMode;
+  baseUrl: string;
+  model: string;
+  targetLanguage: '中文' | 'English';
+  systemPrompt: string;
+  messages: Array<{ role: string; content: string }>;
+  requestBody: Record<string, unknown>;
+}
+
 export interface MediaMigrationJob {
   id: string;
   status: 'pending' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled';

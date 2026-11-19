@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { adminApi, api } from '../lib/api';
+import { adminApi, api, ApiError } from '../lib/api';
 import TranslateAction from './TranslateAction.vue';
 import { localizedTagName, tagSearchText } from '../lib/tagLabel';
-import type { MediaRemoteState, Prompt, PromptRevision, Tag } from '../types';
+import type {
+  MediaRemoteState,
+  Prompt,
+  PromptRevision,
+  Tag,
+  TranslationPromptPreview,
+} from '../types';
 
 const props = defineProps<{ prompt: Prompt }>();
 const { locale } = useI18n();
@@ -170,6 +176,23 @@ type BilingualField =
   | 'negativePrompt'
   | 'negativePromptEn';
 
+interface PendingTranslation {
+  source: BilingualField;
+  target: BilingualField;
+  maxLength?: number;
+  text: string;
+  from: 'zh' | 'en';
+  to: 'zh' | 'en';
+  preview: TranslationPromptPreview;
+}
+
+const pendingTranslation = ref<PendingTranslation | null>(null);
+const previewPayload = computed(() =>
+  pendingTranslation.value
+    ? JSON.stringify(pendingTranslation.value.preview.requestBody, null, 2)
+    : '',
+);
+
 async function translateField(
   source: BilingualField,
   target: BilingualField,
@@ -179,15 +202,68 @@ async function translateField(
   if (!text.trim() || translatingField.value) return;
   translatingField.value = target;
   message.value = '';
+  const sourceLang = source.endsWith('En') ? 'en' : 'zh';
+  const targetLang = target.endsWith('En') ? 'en' : 'zh';
   try {
-    const sourceLang = source.endsWith('En') ? 'en' : 'zh';
-    const targetLang = target.endsWith('En') ? 'en' : 'zh';
-    const response = await api.translate(text, sourceLang, targetLang);
+    const response = await adminApi.translationPreview({
+      text,
+      from: sourceLang,
+      to: targetLang,
+    });
+    pendingTranslation.value = {
+      source,
+      target,
+      maxLength,
+      text,
+      from: sourceLang,
+      to: targetLang,
+      preview: response.preview,
+    };
+    translatingField.value = '';
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      (error.code === 'AI_NOT_CONFIGURED' || error.code === 'TRANSLATION_UNAVAILABLE')
+    ) {
+      await performTranslation(target, text, sourceLang, targetLang, maxLength);
+      return;
+    }
+    translatingField.value = '';
+    message.value = '生成翻译参数预览失败，请检查翻译配置。';
+  }
+}
+
+async function performTranslation(
+  target: BilingualField,
+  text: string,
+  from: 'zh' | 'en',
+  to: 'zh' | 'en',
+  maxLength?: number,
+): Promise<boolean> {
+  translatingField.value = target;
+  try {
+    const response = await api.translate(text, from, to);
     form[target] = maxLength ? response.text.slice(0, maxLength) : response.text;
+    return true;
   } catch {
     message.value = '翻译失败，请检查翻译配置。';
+    return false;
   } finally {
     translatingField.value = '';
+  }
+}
+
+function cancelPreviewTranslation(): void {
+  pendingTranslation.value = null;
+  translatingField.value = '';
+}
+
+async function confirmPreviewTranslation(): Promise<void> {
+  const pending = pendingTranslation.value;
+  if (!pending) return;
+  message.value = '';
+  if (await performTranslation(pending.target, pending.text, pending.from, pending.to, pending.maxLength)) {
+    pendingTranslation.value = null;
   }
 }
 
@@ -849,6 +925,97 @@ onBeforeUnmount(() => {
             @click="confirmSync"
           >
             {{ syncingId ? '同步中…' : '确认同步' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
+
+  <Teleport to="body">
+    <div
+      v-if="pendingTranslation"
+      class="fixed inset-0 z-[130] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      @click.self="cancelPreviewTranslation"
+    >
+      <div
+        class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-white/10 bg-neutral-950 shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="translation-preview-title"
+      >
+        <div class="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
+          <div>
+            <h3 id="translation-preview-title" class="text-sm font-medium text-neutral-100">
+              LLM 翻译参数预览
+            </h3>
+            <p class="mt-1 text-[11px] text-neutral-500">
+              尚未调用实际 LLM 接口，确认后才会执行翻译。
+            </p>
+          </div>
+          <button
+            type="button"
+            class="rounded-full border border-white/10 px-2.5 py-1 text-xs text-neutral-400 hover:text-white"
+            @click="cancelPreviewTranslation"
+          >
+            关闭
+          </button>
+        </div>
+
+        <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          <div
+            v-if="pendingTranslation.preview.mode === 'api'"
+            class="rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-[11px] leading-5 text-amber-100"
+          >
+            当前翻译模式仅使用 API，不会调用 LLM；以下为切换到 LLM 模式后的请求参数。
+          </div>
+
+          <div class="grid gap-2 text-[11px] text-neutral-400 sm:grid-cols-3">
+            <div class="rounded-lg border border-white/5 bg-white/[0.03] px-3 py-2">
+              <div class="text-neutral-600">目标语言</div>
+              <div class="mt-1 text-neutral-200">{{ pendingTranslation.preview.targetLanguage }}</div>
+            </div>
+            <div class="rounded-lg border border-white/5 bg-white/[0.03] px-3 py-2">
+              <div class="text-neutral-600">模型</div>
+              <div class="mt-1 break-all text-neutral-200">{{ pendingTranslation.preview.model }}</div>
+            </div>
+            <div class="rounded-lg border border-white/5 bg-white/[0.03] px-3 py-2">
+              <div class="text-neutral-600">Base URL</div>
+              <div class="mt-1 break-all text-neutral-200">{{ pendingTranslation.preview.baseUrl }}</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-1.5 text-[11px] text-neutral-500">System message（含目标语言）</div>
+            <pre class="max-h-44 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[11px] leading-5 text-neutral-200">{{ pendingTranslation.preview.messages[0]?.content }}</pre>
+          </div>
+
+          <div>
+            <div class="mb-1.5 text-[11px] text-neutral-500">待翻译内容</div>
+            <pre class="max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[11px] leading-5 text-neutral-200">{{ pendingTranslation.preview.messages[1]?.content }}</pre>
+          </div>
+
+          <div>
+            <div class="mb-1.5 text-[11px] text-neutral-500">实际请求参数</div>
+            <pre class="max-h-56 overflow-auto rounded-xl border border-white/10 bg-black/40 p-3 text-[11px] leading-5 text-sky-100/90">{{ previewPayload }}</pre>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-white/10 px-5 py-4">
+          <button
+            type="button"
+            class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-neutral-300 hover:border-white/20 disabled:opacity-50"
+            :disabled="Boolean(translatingField)"
+            @click="cancelPreviewTranslation"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            class="rounded-full bg-sky-500 px-4 py-1.5 text-xs font-medium text-neutral-950 hover:bg-sky-400 disabled:opacity-50"
+            :disabled="Boolean(translatingField)"
+            @click="confirmPreviewTranslation"
+          >
+            {{ translatingField ? '翻译中…' : '确认并翻译' }}
           </button>
         </div>
       </div>
