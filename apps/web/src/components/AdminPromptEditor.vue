@@ -47,6 +47,7 @@ const uploading = ref(false);
 const message = ref('');
 const fileInput = ref<HTMLInputElement | null>(null);
 const cloudEnabled = ref(false);
+const translationPreviewEnabled = ref(true);
 const syncingId = ref<string | null>(null);
 const syncTarget = ref<EditorMedia | null>(null);
 let refreshTimer: number | undefined;
@@ -104,6 +105,15 @@ function hydrate(prompt: Prompt): void {
     remoteState: item.remoteState ?? 'none',
     remoteError: item.remoteError ?? null,
   }));
+}
+
+async function loadTranslationSettings(): Promise<void> {
+  try {
+    const response = await adminApi.translationConfig();
+    translationPreviewEnabled.value = response.config.preview !== false;
+  } catch {
+    translationPreviewEnabled.value = true;
+  }
 }
 
 async function loadCloudSettings(): Promise<void> {
@@ -207,6 +217,10 @@ async function translateField(
   const sourceLang = source.endsWith('En') ? 'en' : 'zh';
   const targetLang = target.endsWith('En') ? 'en' : 'zh';
   const kind: TranslationScope = target.startsWith('title') ? 'title' : 'prompt';
+  if (!translationPreviewEnabled.value) {
+    await performTranslation(target, text, sourceLang, targetLang, maxLength, kind);
+    return;
+  }
   try {
     const response = await adminApi.translationPreview({
       text,
@@ -468,6 +482,7 @@ watch(
 onMounted(() => {
   hydrate(props.prompt);
   void loadCloudSettings();
+  void loadTranslationSettings();
   void loadTags();
   void loadRevisions();
 });

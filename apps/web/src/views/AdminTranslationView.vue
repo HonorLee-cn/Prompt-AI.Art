@@ -13,6 +13,7 @@ import type {
 const loading = ref(true);
 const config = ref<TranslationAdminConfig | null>(null);
 const modeSaving = ref(false);
+const previewSaving = ref(false);
 const message = ref('');
 const error = ref('');
 
@@ -125,6 +126,22 @@ async function load(): Promise<void> {
     error.value = describe(errorValue);
   } finally {
     loading.value = false;
+  }
+}
+
+async function togglePreview(): Promise<void> {
+  if (!config.value || previewSaving.value) return;
+  previewSaving.value = true;
+  message.value = '';
+  error.value = '';
+  try {
+    const response = await adminApi.setTranslationPreview(!config.value.preview);
+    config.value = response.config;
+    message.value = response.config.preview ? '翻译预览已开启。' : '翻译预览已关闭。';
+  } catch (errorValue) {
+    error.value = describe(errorValue);
+  } finally {
+    previewSaving.value = false;
   }
 }
 
@@ -384,6 +401,35 @@ onMounted(load);
           中配置的模型。当前启用 {{ enabledCount }} 个 API，其中标题可用 {{ titleEnabledCount }} 个、提示词可用
           {{ promptEnabledCount }} 个。
         </p>
+      </section>
+
+      <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-medium text-neutral-200">翻译预览</h3>
+            <p class="mt-1 max-w-2xl text-xs leading-5 text-neutral-500">
+              开启后，管理员在提示词编辑器中点击翻译，会先显示完整的 LLM 提示词与请求参数，确认后才执行翻译。关闭后直接执行翻译。
+            </p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span v-if="previewSaving" class="text-xs text-neutral-500">保存中…</span>
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="config?.preview !== false"
+              class="relative h-6 w-11 shrink-0 rounded-full border transition"
+              :class="config?.preview !== false ? 'border-sky-400/40 bg-sky-500/30' : 'border-white/10 bg-white/10'"
+              :title="config?.preview !== false ? '点击关闭翻译预览' : '点击开启翻译预览'"
+              :disabled="previewSaving"
+              @click="togglePreview"
+            >
+              <span
+                class="absolute top-1 left-1 h-4 w-4 rounded-full bg-white transition"
+                :class="config?.preview !== false ? 'translate-x-5' : 'translate-x-0'"
+              />
+            </button>
+          </div>
+        </div>
       </section>
 
       <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:p-6">

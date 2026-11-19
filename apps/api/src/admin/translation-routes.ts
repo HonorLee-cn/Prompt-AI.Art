@@ -12,12 +12,17 @@ import {
   getTranslationAdminConfig,
   reorderTranslationApis,
   updateTranslationApi,
-  updateTranslationMode,
+  updateTranslationConfig,
 } from '../translation/config';
 
-const modeSchema = z.object({
-  mode: z.enum(['api', 'api_llm', 'llm']),
-});
+const modeSchema = z
+  .object({
+    mode: z.enum(['api', 'api_llm', 'llm']).optional(),
+    preview: z.boolean().optional(),
+  })
+  .refine((value) => value.mode !== undefined || value.preview !== undefined, {
+    message: 'At least one setting is required.',
+  });
 
 const createApiSchema = z
   .object({
@@ -98,8 +103,8 @@ adminTranslationRouter.patch(
   async (req, res) => {
     const actor = req.auth;
     if (!actor) throw new AppError('AUTH_REQUIRED');
-    const input = req.body as { mode: 'api' | 'api_llm' | 'llm' };
-    res.json({ config: await updateTranslationMode(actor.user.id, input.mode) });
+    const input = req.body as { mode?: 'api' | 'api_llm' | 'llm'; preview?: boolean };
+    res.json({ config: await updateTranslationConfig(actor.user.id, input) });
   },
 );
 

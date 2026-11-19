@@ -30,6 +30,7 @@ export interface TranslationApiPublic {
 
 export interface TranslationAdminConfig {
   mode: TranslationMode;
+  preview: boolean;
   apis: TranslationApiPublic[];
 }
 
@@ -95,6 +96,7 @@ export async function getTranslationAdminConfig(): Promise<TranslationAdminConfi
   const settings = await getSiteSettings();
   return {
     mode: settings.translationMode,
+    preview: settings.translationPreview,
     apis: settings.translationApis.map(publicApi),
   };
 }
@@ -124,11 +126,14 @@ export async function getTranslationRuntimeConfig(): Promise<TranslationRuntimeC
   return { mode: settings.translationMode, apis };
 }
 
-export async function updateTranslationMode(
+export async function updateTranslationConfig(
   actorId: string,
-  mode: TranslationMode,
+  input: { mode?: TranslationMode; preview?: boolean },
 ): Promise<TranslationAdminConfig> {
-  await updateSiteSettings(actorId, { translationMode: mode });
+  await updateSiteSettings(actorId, {
+    ...(input.mode !== undefined ? { translationMode: input.mode } : {}),
+    ...(input.preview !== undefined ? { translationPreview: input.preview } : {}),
+  });
   return getTranslationAdminConfig();
 }
 

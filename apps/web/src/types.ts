@@ -261,6 +261,7 @@ export interface TranslationApiConfig {
 
 export interface TranslationAdminConfig {
   mode: TranslationMode;
+  preview: boolean;
   apis: TranslationApiConfig[];
 }
 

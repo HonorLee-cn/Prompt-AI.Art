@@ -624,6 +624,13 @@ export const adminApi = {
     });
   },
 
+  setTranslationPreview(preview: boolean) {
+    return request<{ config: TranslationAdminConfig }>('/admin/translation', {
+      method: 'PATCH',
+      body: { preview },
+    });
+  },
+
   addTranslationApi(input: {
     provider: TranslationProvider;
     label?: string;

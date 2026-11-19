@@ -40,6 +40,7 @@ export interface SiteSettings {
   reversePrompt: string | null;
   translationPrompt: string | null;
   translationMode: TranslationMode;
+  translationPreview: boolean;
   translationApis: TranslationApiSettings[];
   storageMode: 'local' | 'hybrid' | 'cloud';
   deliveryMode: 'site' | 'cdn';
@@ -84,6 +85,7 @@ export const defaultSettings: SiteSettings = {
   reversePrompt: null,
   translationPrompt: null,
   translationMode: 'api_llm',
+  translationPreview: true,
   translationApis: [],
   storageMode: 'local',
   deliveryMode: 'site',
@@ -151,6 +153,9 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     const merged = { ...defaultSettings, ...rest };
     if (!['api', 'api_llm', 'llm'].includes(merged.translationMode)) {
       merged.translationMode = defaultSettings.translationMode;
+    }
+    if (typeof merged.translationPreview !== 'boolean') {
+      merged.translationPreview = defaultSettings.translationPreview;
     }
     merged.translationApis = normalizeTranslationApis(rest.translationApis);
     if (!merged.reversePrompt && systemPrompt) {
@@ -242,6 +247,7 @@ export async function updateSiteSettings(
   if (patch.reversePrompt !== undefined) next.reversePrompt = patch.reversePrompt;
   if (patch.translationPrompt !== undefined) next.translationPrompt = patch.translationPrompt;
   if (patch.translationMode !== undefined) next.translationMode = patch.translationMode;
+  if (patch.translationPreview !== undefined) next.translationPreview = patch.translationPreview;
   if (patch.translationApis !== undefined) {
     next.translationApis = normalizeTranslationApis(patch.translationApis);
   }
