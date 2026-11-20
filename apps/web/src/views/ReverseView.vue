@@ -254,10 +254,10 @@ onBeforeUnmount(() => {
       <p class="mt-1 text-sm text-neutral-500">{{ t('reverse.subtitle') }}</p>
     </header>
 
-    <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.2fr)]">
-      <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+    <div class="mt-6 grid items-stretch gap-6 lg:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.2fr)]">
+      <section class="flex h-full flex-col rounded-2xl border border-white/10 bg-white/[0.02] p-5">
         <div
-          class="flex min-h-64 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition"
+          class="flex min-h-80 flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition"
           :class="
             dragging
               ? 'border-sky-400/70 bg-sky-500/10'
@@ -272,8 +272,8 @@ onBeforeUnmount(() => {
           @dragleave.prevent="dragging = false"
           @drop.prevent="onDrop"
         >
-          <div v-if="preview" class="w-full overflow-hidden rounded-xl">
-            <img :src="preview" alt="" class="mx-auto max-h-80 w-full object-contain" />
+          <div v-if="preview" class="flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-black/20 p-2">
+            <img :src="preview" alt="" class="max-h-full max-w-full object-contain" />
           </div>
           <div v-else>
             <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03]">
