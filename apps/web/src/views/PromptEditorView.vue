@@ -10,7 +10,7 @@ import { localePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
 import TranslateAction from '../components/TranslateAction.vue';
-import type { Prompt, Tag, TranslationScope } from '../types';
+import type { Prompt, Tag, TranslationScope, TranslationStreamEvent } from '../types';
 
 interface EditorMedia {
   id: string;
@@ -266,30 +266,166 @@ type BilingualField =
   | 'negativePrompt'
   | 'negativePromptEn';
 
+interface TranslationProcessState {
+  token: number;
+  target: BilingualField;
+  maxLength?: number;
+  kind: TranslationScope;
+  status: string;
+  thinking: string;
+  thinkingOpen: boolean;
+  output: string;
+  outputOpen: boolean;
+  error: string;
+  running: boolean;
+  done: boolean;
+  applied: boolean;
+}
+
+const translationProcess = ref<TranslationProcessState | null>(null);
+const translationAbort = ref<AbortController | null>(null);
+let translationToken = 0;
+const translationAutoFill = ref(
+  typeof localStorage === 'undefined' || localStorage.getItem('promptai.translation.autoFill') !== '0',
+);
+const translationProcessTitle = computed(() =>
+  translationProcess.value?.kind === 'title' ? '标题翻译' : '提示词翻译',
+);
+
+function applyTranslationResult(state: TranslationProcessState): void {
+  if (state.applied || !state.output.trim()) return;
+  form[state.target] = state.maxLength
+    ? state.output.slice(0, state.maxLength)
+    : state.output;
+  state.applied = true;
+}
+
+function closeTranslationProcess(): void {
+  translationAbort.value?.abort();
+  translationAbort.value = null;
+  translationProcess.value = null;
+  translating.value = false;
+}
+
+function finishAutoFill(state: TranslationProcessState): void {
+  applyTranslationResult(state);
+  if (translationProcess.value?.token === state.token) {
+    closeTranslationProcess();
+    toast.push('翻译完成，已自动填入。', 'info');
+  }
+}
+
 async function translateField(
   source: BilingualField,
   target: BilingualField,
   maxLength?: number,
 ): Promise<void> {
   const text = form[source];
-  if (!text.trim()) return;
+  if (!text.trim() || translating.value) return;
 
+  const sourceLang = source.endsWith('En') ? 'en' : 'zh';
+  const targetLang = target.endsWith('En') ? 'en' : 'zh';
+  const kind: TranslationScope = target.startsWith('title') ? 'title' : 'prompt';
+  const state = reactive<TranslationProcessState>({
+    token: ++translationToken,
+    target,
+    maxLength,
+    kind,
+    status: '正在建立翻译连接…',
+    thinking: '',
+    thinkingOpen: true,
+    output: '',
+    outputOpen: true,
+    error: '',
+    running: true,
+    done: false,
+    applied: false,
+  });
+  translationProcess.value = state;
   translating.value = true;
+
+  const controller = new AbortController();
+  translationAbort.value = controller;
   try {
-    const sourceLang = source.endsWith('En') ? 'en' : 'zh';
-    const targetLang = target.endsWith('En') ? 'en' : 'zh';
-    const kind: TranslationScope = target.startsWith('title') ? 'title' : 'prompt';
-    const response = await api.translate(text, sourceLang, targetLang, kind);
-    form[target] = maxLength ? response.text.slice(0, maxLength) : response.text;
-  } catch (caught) {
-    if (caught instanceof ApiError && caught.code === 'TRANSLATION_UNAVAILABLE') {
-      toast.push(t('me.translateUnavailable'), 'error');
-    } else {
-      toast.push(t('auth.genericError'), 'error');
+    await api.streamTranslation(
+      { text, from: sourceLang, to: targetLang, kind },
+      (event: TranslationStreamEvent) => {
+        if (translationProcess.value?.token !== state.token) return;
+        if (event.type === 'status') {
+          state.status = event.message;
+        } else if (event.type === 'thinking') {
+          if (!state.thinking) state.status = '模型正在思考…';
+          state.thinking += event.text;
+        } else if (event.type === 'delta') {
+          if (state.status === '模型正在思考…') state.status = '正在生成翻译…';
+          state.output += event.text;
+        } else if (event.type === 'result') {
+          state.output = event.text;
+        } else if (event.type === 'error') {
+          state.error = event.message;
+          state.status = '翻译失败';
+        }
+      },
+      controller.signal,
+    );
+
+    if (translationProcess.value?.token !== state.token) return;
+    if (state.error) return;
+    if (!state.output.trim()) {
+      state.error = '翻译接口没有返回结果。';
+      state.status = '翻译失败';
+      return;
     }
+    state.done = true;
+    state.status = '翻译完成';
+    if (translationAutoFill.value) finishAutoFill(state);
+  } catch (caught) {
+    if (controller.signal.aborted) {
+      state.status = '已取消';
+      return;
+    }
+    if (caught instanceof ApiError && caught.code === 'TRANSLATION_UNAVAILABLE') {
+      state.error = t('me.translateUnavailable');
+    } else {
+      state.error = caught instanceof ApiError ? caught.message : '翻译失败，请检查翻译配置。';
+    }
+    state.status = '翻译失败';
   } finally {
-    translating.value = false;
+    if (translationProcess.value?.token === state.token) {
+      state.running = false;
+      translating.value = false;
+    }
+    if (translationAbort.value === controller) translationAbort.value = null;
   }
+}
+
+function toggleTranslationAutoFill(): void {
+  translationAutoFill.value = !translationAutoFill.value;
+  localStorage.setItem(
+    'promptai.translation.autoFill',
+    translationAutoFill.value ? '1' : '0',
+  );
+  const state = translationProcess.value;
+  if (translationAutoFill.value && state?.done && !state.applied) finishAutoFill(state);
+}
+
+function applyProcessTranslation(): void {
+  const state = translationProcess.value;
+  if (!state) return;
+  applyTranslationResult(state);
+  if (!state.applied) return;
+  closeTranslationProcess();
+  toast.push('翻译结果已填入。', 'info');
+}
+
+function toggleTranslationThinking(): void {
+  const state = translationProcess.value;
+  if (state) state.thinkingOpen = !state.thinkingOpen;
+}
+
+function toggleTranslationOutput(): void {
+  const state = translationProcess.value;
+  if (state) state.outputOpen = !state.outputOpen;
 }
 
 async function onFiles(event: Event): Promise<void> {
@@ -338,7 +474,10 @@ onMounted(async () => {
 
 watch([form, media], saveDraft, { deep: true });
 
-onBeforeUnmount(() => window.clearTimeout(draftTimer));
+onBeforeUnmount(() => {
+  window.clearTimeout(draftTimer);
+  translationAbort.value?.abort();
+});
 </script>
 
 <template>
@@ -598,5 +737,153 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
         <p class="mt-3 text-xs leading-5 text-neutral-600">{{ t('me.publicHint') }}</p>
       </div>
     </template>
+
+    <Teleport to="body">
+      <div
+        v-if="translationProcess"
+        class="fixed inset-0 z-[140] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      >
+        <div
+          class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-white/10 bg-neutral-950 shadow-2xl"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="user-translation-process-title"
+        >
+          <div class="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
+            <div>
+              <h3 id="user-translation-process-title" class="text-sm font-medium text-neutral-100">
+                翻译过程
+              </h3>
+              <p class="mt-1 text-[11px] text-neutral-500">
+                {{ translationProcessTitle }} · 流式输出
+              </p>
+            </div>
+            <button
+              type="button"
+              class="rounded-full border border-white/10 px-2.5 py-1 text-xs text-neutral-400 hover:text-white"
+              @click="closeTranslationProcess"
+            >
+              {{ translationProcess.running ? '取消并关闭' : '关闭' }}
+            </button>
+          </div>
+
+          <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            <div class="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+              <div class="flex items-center gap-2 text-[11px] text-neutral-500">
+                <span
+                  v-if="translationProcess.running"
+                  class="h-3 w-3 animate-spin rounded-full border border-sky-400/40 border-t-sky-300"
+                />
+                <span
+                  v-else
+                  class="h-2 w-2 rounded-full"
+                  :class="translationProcess.error ? 'bg-rose-400' : 'bg-emerald-400'"
+                />
+                当前翻译过程
+              </div>
+              <p class="mt-2 text-sm text-neutral-200">{{ translationProcess.status }}</p>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+              <div>
+                <div class="text-xs text-neutral-300">自动填入</div>
+                <p class="mt-1 text-[11px] leading-5 text-neutral-500">
+                  开启后，翻译完成会自动写入对应输入框。
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                :aria-checked="translationAutoFill"
+                class="relative h-6 w-11 shrink-0 rounded-full border transition"
+                :class="translationAutoFill ? 'border-sky-400/40 bg-sky-500/30' : 'border-white/10 bg-white/10'"
+                @click="toggleTranslationAutoFill"
+              >
+                <span
+                  class="absolute top-1 left-1 h-4 w-4 rounded-full bg-white transition"
+                  :class="translationAutoFill ? 'translate-x-5' : 'translate-x-0'"
+                />
+              </button>
+            </div>
+
+            <div v-if="translationProcess.thinking" class="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+              <button
+                type="button"
+                class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs text-neutral-300 hover:bg-white/[0.03]"
+                @click="toggleTranslationThinking"
+              >
+                <span class="flex items-center gap-2">
+                  <span class="text-[10px] text-neutral-500">{{ translationProcess.thinkingOpen ? '▾' : '▸' }}</span>
+                  思考过程
+                  <span class="text-[11px] text-neutral-500">{{ translationProcess.thinking.length }} 字</span>
+                </span>
+                <span class="text-[11px] text-neutral-500">
+                  {{ translationProcess.running ? '实时输出' : '已完成' }}
+                </span>
+              </button>
+              <pre
+                v-if="translationProcess.thinkingOpen"
+                class="max-h-56 overflow-auto whitespace-pre-wrap break-words border-t border-white/10 bg-black/30 px-4 py-3 text-[11px] leading-5 text-neutral-400"
+              >{{ translationProcess.thinking }}<span v-if="translationProcess.running" class="animate-pulse text-sky-300">▍</span></pre>
+            </div>
+
+            <div class="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+              <button
+                type="button"
+                class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs text-neutral-300 hover:bg-white/[0.03]"
+                @click="toggleTranslationOutput"
+              >
+                <span class="flex items-center gap-2">
+                  <span class="text-[10px] text-neutral-500">{{ translationProcess.outputOpen ? '▾' : '▸' }}</span>
+                  翻译输出
+                  <span class="text-[11px] text-neutral-500">{{ translationProcess.output.length }} 字</span>
+                </span>
+                <span v-if="translationProcess.running" class="text-[11px] text-sky-300">流式输出中…</span>
+                <span v-else-if="translationProcess.done" class="text-[11px] text-emerald-400">已完成</span>
+                <span v-else-if="translationProcess.error" class="text-[11px] text-rose-300">失败</span>
+                <span v-else class="text-[11px] text-neutral-500">等待输出</span>
+              </button>
+              <template v-if="translationProcess.outputOpen">
+                <pre
+                  v-if="translationProcess.output"
+                  class="max-h-64 overflow-auto whitespace-pre-wrap break-words border-t border-white/10 bg-black/30 px-4 py-3 text-xs leading-5 text-neutral-100"
+                >{{ translationProcess.output }}<span v-if="translationProcess.running" class="animate-pulse text-sky-300">▍</span></pre>
+                <div
+                  v-else
+                  class="border-t border-white/10 bg-black/20 px-3 py-6 text-center text-xs text-neutral-600"
+                >
+                  等待翻译输出…
+                </div>
+              </template>
+            </div>
+
+            <p
+              v-if="translationProcess.error"
+              class="rounded-xl border border-rose-400/20 bg-rose-400/10 px-3 py-2 text-[11px] leading-5 text-rose-200"
+            >
+              {{ translationProcess.error }}
+            </p>
+          </div>
+
+          <div class="flex justify-end gap-2 border-t border-white/10 px-5 py-4">
+            <button
+              type="button"
+              class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-neutral-300 hover:border-white/20"
+              @click="closeTranslationProcess"
+            >
+              {{ translationProcess.running ? '取消' : '关闭' }}
+            </button>
+            <button
+              v-if="translationProcess.done && !translationProcess.applied"
+              type="button"
+              class="rounded-full bg-sky-500 px-4 py-1.5 text-xs font-medium text-neutral-950 hover:bg-sky-400"
+              @click="applyProcessTranslation"
+            >
+              填入结果
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </MeLayout>
 </template>

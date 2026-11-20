@@ -73,6 +73,85 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   return (await response.json()) as T;
 }
 
+export interface TranslationStreamInput {
+  text: string;
+  from: 'zh' | 'en' | 'auto';
+  to: 'zh' | 'en';
+  kind?: TranslationScope;
+}
+
+async function readTranslationStream(
+  path: string,
+  input: TranslationStreamInput,
+  onEvent: (event: TranslationStreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const headers = new Headers();
+  headers.set('content-type', 'application/json');
+  const csrf = readCookie('pa_csrf');
+  if (csrf) headers.set('x-csrf-token', csrf);
+
+  const response = await fetch(`${BASE}${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify(input),
+    signal,
+  });
+
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: { code?: string; message?: string; details?: unknown };
+    } | null;
+    throw new ApiError(
+      payload?.error?.code ?? 'INTERNAL_ERROR',
+      payload?.error?.message ?? response.statusText,
+      response.status,
+      payload?.error?.details,
+    );
+  }
+
+  if (!response.body) throw new ApiError('INTERNAL_ERROR', '翻译流不可用。', 500);
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  const handleBlock = (block: string): void => {
+    const data = block
+      .split('\n')
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice(5).trim())
+      .join('\n');
+    if (!data) return;
+    try {
+      onEvent(JSON.parse(data) as TranslationStreamEvent);
+    } catch {
+      // Ignore malformed SSE events.
+    }
+  };
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      buffer = buffer.replace(/\r\n/g, '\n');
+      let boundary = buffer.indexOf('\n\n');
+      while (boundary >= 0) {
+        const block = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        handleBlock(block);
+        boundary = buffer.indexOf('\n\n');
+      }
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) handleBlock(buffer);
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export const api = {
   getPrompts(params: PromptListParams = {}) {
     return request<PromptPage>(
@@ -313,6 +392,14 @@ export const api = {
       method: 'POST',
       body: { text, from, to, kind },
     });
+  },
+
+  streamTranslation(
+    input: TranslationStreamInput,
+    onEvent: (event: TranslationStreamEvent) => void,
+    signal?: AbortSignal,
+  ) {
+    return readTranslationStream('/me/translate/stream', input, onEvent, signal);
   },
 
   favorite(promptId: string, folderId?: string | null) {
@@ -631,80 +718,12 @@ export const adminApi = {
     });
   },
 
-  async streamTranslation(
-    input: {
-      text: string;
-      from: 'zh' | 'en' | 'auto';
-      to: 'zh' | 'en';
-      kind?: TranslationScope;
-    },
+  streamTranslation(
+    input: TranslationStreamInput,
     onEvent: (event: TranslationStreamEvent) => void,
     signal?: AbortSignal,
-  ): Promise<void> {
-    const headers = new Headers();
-    headers.set('content-type', 'application/json');
-    const csrf = readCookie('pa_csrf');
-    if (csrf) headers.set('x-csrf-token', csrf);
-
-    const response = await fetch(`${BASE}/admin/translation/stream`, {
-      method: 'POST',
-      credentials: 'include',
-      headers,
-      body: JSON.stringify(input),
-      signal,
-    });
-
-    if (!response.ok) {
-      const payload = (await response.json().catch(() => null)) as {
-        error?: { code?: string; message?: string; details?: unknown };
-      } | null;
-      throw new ApiError(
-        payload?.error?.code ?? 'INTERNAL_ERROR',
-        payload?.error?.message ?? response.statusText,
-        response.status,
-        payload?.error?.details,
-      );
-    }
-
-    if (!response.body) throw new ApiError('INTERNAL_ERROR', '翻译流不可用。', 500);
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-
-    const handleBlock = (block: string): void => {
-      const data = block
-        .split('\n')
-        .filter((line) => line.startsWith('data:'))
-        .map((line) => line.slice(5).trim())
-        .join('\n');
-      if (!data) return;
-      try {
-        onEvent(JSON.parse(data) as TranslationStreamEvent);
-      } catch {
-        // Ignore malformed SSE events.
-      }
-    };
-
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        buffer = buffer.replace(/\r\n/g, '\n');
-        let boundary = buffer.indexOf('\n\n');
-        while (boundary >= 0) {
-          const block = buffer.slice(0, boundary);
-          buffer = buffer.slice(boundary + 2);
-          handleBlock(block);
-          boundary = buffer.indexOf('\n\n');
-        }
-      }
-      buffer += decoder.decode();
-      if (buffer.trim()) handleBlock(buffer);
-    } finally {
-      reader.releaseLock();
-    }
+  ) {
+    return readTranslationStream('/admin/translation/stream', input, onEvent, signal);
   },
 
   setTranslationMode(mode: TranslationMode) {
