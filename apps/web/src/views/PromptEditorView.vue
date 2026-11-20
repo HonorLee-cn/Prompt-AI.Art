@@ -356,166 +356,52 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
     </div>
 
     <template v-else>
-      <header class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <RouterLink
-            :to="localePath('/me/prompts')"
-            class="text-xs text-neutral-500 hover:text-neutral-300"
-          >
-            ← {{ t('me.prompts') }}
-          </RouterLink>
-          <h1 class="mt-2 text-2xl font-semibold text-neutral-100">
-            {{ isNew ? t('me.editorNewTitle') : t('me.editorEditTitle') }}
-          </h1>
-          <p class="mt-1 text-sm text-neutral-500">{{ t('me.editorSubtitle') }}</p>
-        </div>
-        <span class="rounded-full bg-white/5 px-3 py-1 text-xs text-neutral-400">
-          {{ t('me.currentStatus') }}: {{ statusLabel }}
-        </span>
-      </header>
-
-      <div class="mt-5 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
-        <span v-if="draftRestored" class="rounded-full bg-amber-500/10 px-3 py-1 text-amber-200">
-          {{ t('me.draftRestored') }}
-        </span>
-        <button
-          v-if="draftRestored"
-          type="button"
-          class="text-neutral-400 underline-offset-4 hover:underline"
-          @click="discardDraft"
-        >
-          {{ t('me.discardDraft') }}
-        </button>
-        <span v-else-if="reverseApplied" class="rounded-full bg-sky-500/10 px-3 py-1 text-sky-200">
-          {{ t('reverse.reverseApplied') }}
-        </span>
-        <span v-else-if="draftSaved">{{ t('me.saved') }}</span>
-      </div>
-
-      <div class="mt-6 grid items-stretch gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div class="flex min-h-full flex-col gap-5">
+      <div class="mx-auto max-w-4xl">
+        <header class="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div class="flex items-center justify-between gap-3">
-              <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
-                t('me.titleZhLabel')
-              }}</label>
-              <TranslateAction
-                v-if="auth.features.translate"
-                :label="t('me.translateFromEnTitle')"
-                :disabled="translating || !form.titleEn.trim()"
-                :loading="translating"
-                @click="translateField('titleEn', 'title', 200)"
-              />
-            </div>
-            <input
-              v-model="form.title"
-              class="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
-            />
-            <div class="mt-3 flex items-center justify-between gap-3">
-              <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
-                t('me.titleEnLabel')
-              }}</label>
-              <TranslateAction
-                v-if="auth.features.translate"
-                :label="t('me.translateFromZhTitle')"
-                :disabled="translating || !form.title.trim()"
-                :loading="translating"
-                @click="translateField('title', 'titleEn', 200)"
-              />
-            </div>
-            <input
-              v-model="form.titleEn"
-              class="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
-            />
+            <RouterLink
+              :to="localePath('/me/prompts')"
+              class="text-xs text-neutral-500 hover:text-neutral-300"
+            >
+              ← {{ t('me.prompts') }}
+            </RouterLink>
+            <h1 class="mt-2 text-2xl font-semibold text-neutral-100">
+              {{ isNew ? t('me.editorNewTitle') : t('me.editorEditTitle') }}
+            </h1>
+            <p class="mt-1 text-sm text-neutral-500">{{ t('me.editorSubtitle') }}</p>
           </div>
+          <span class="rounded-full bg-white/5 px-3 py-1 text-xs text-neutral-400">
+            {{ t('me.currentStatus') }}: {{ statusLabel }}
+          </span>
+        </header>
 
-          <div class="flex flex-1 flex-col">
-            <div class="flex items-center justify-between">
-              <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
-                t('me.promptZh')
-              }}</label>
-              <TranslateAction
-                v-if="auth.features.translate"
-                :label="t('me.translateFromEnPrompt')"
-                :disabled="translating || !form.promptEn.trim()"
-                :loading="translating"
-                @click="translateField('promptEn', 'promptZh')"
-              />
-            </div>
-            <textarea
-              v-model="form.promptZh"
-              rows="7"
-              class="mt-2 min-h-[11rem] w-full flex-1 resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
-            />
-          </div>
-
-          <div class="flex flex-1 flex-col">
-            <div class="flex items-center justify-between">
-              <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
-                t('me.promptEn')
-              }}</label>
-              <TranslateAction
-                v-if="auth.features.translate"
-                :label="t('me.translateFromZhPrompt')"
-                :disabled="translating || !form.promptZh.trim()"
-                :loading="translating"
-                @click="translateField('promptZh', 'promptEn')"
-              />
-            </div>
-            <textarea
-              v-model="form.promptEn"
-              rows="7"
-              class="mt-2 min-h-[11rem] w-full flex-1 resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
-            />
-          </div>
-
-          <div v-if="NEGATIVE_PROMPT_ENABLED">
-            <div class="flex items-center justify-between gap-3">
-              <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
-                t('me.negativeZhLabel')
-              }}</label>
-              <TranslateAction
-                v-if="auth.features.translate"
-                :label="t('me.translateFromEnNegative')"
-                :disabled="translating || !form.negativePromptEn.trim()"
-                :loading="translating"
-                @click="translateField('negativePromptEn', 'negativePrompt')"
-              />
-            </div>
-            <textarea
-              v-model="form.negativePrompt"
-              rows="3"
-              class="mt-2 w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
-            />
-            <div class="mt-3 flex items-center justify-between gap-3">
-              <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
-                t('me.negativeEnLabel')
-              }}</label>
-              <TranslateAction
-                v-if="auth.features.translate"
-                :label="t('me.translateFromZhNegative')"
-                :disabled="translating || !form.negativePrompt.trim()"
-                :loading="translating"
-                @click="translateField('negativePrompt', 'negativePromptEn')"
-              />
-            </div>
-            <textarea
-              v-model="form.negativePromptEn"
-              rows="3"
-              class="mt-2 w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
-            />
-          </div>
+        <div class="mt-5 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+          <span v-if="draftRestored" class="rounded-full bg-amber-500/10 px-3 py-1 text-amber-200">
+            {{ t('me.draftRestored') }}
+          </span>
+          <button
+            v-if="draftRestored"
+            type="button"
+            class="text-neutral-400 underline-offset-4 hover:underline"
+            @click="discardDraft"
+          >
+            {{ t('me.discardDraft') }}
+          </button>
+          <span v-else-if="reverseApplied" class="rounded-full bg-sky-500/10 px-3 py-1 text-sky-200">
+            {{ t('reverse.reverseApplied') }}
+          </span>
+          <span v-else-if="draftSaved">{{ t('me.saved') }}</span>
         </div>
 
-        <aside class="flex h-full flex-col gap-5">
-          <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-            <div class="flex items-center justify-between">
+        <div class="mt-6 space-y-6">
+          <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+            <div class="flex items-center justify-between gap-3">
               <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
                 t('me.mediaLabel')
               }}</label>
               <button
                 type="button"
-                class="rounded-full border border-white/10 px-3 py-1 text-xs text-neutral-300 hover:text-white"
+                class="rounded-full border border-white/10 px-3 py-1 text-xs text-neutral-300 transition hover:border-white/20 hover:text-white"
                 @click="fileInput?.click()"
               >
                 + {{ t('me.addImage') }}
@@ -530,110 +416,186 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
               />
             </div>
 
-            <div
+            <button
               v-if="media.length === 0"
-              class="mt-4 rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-neutral-600"
+              type="button"
+              class="mt-4 flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-white/10 px-6 py-10 text-center text-xs text-neutral-600 transition hover:border-white/20 hover:text-neutral-400"
+              @click="fileInput?.click()"
             >
-              {{ t('me.addImage') }}
-            </div>
+              <span class="text-2xl leading-none">+</span>
+              <span class="mt-2">{{ t('me.addImage') }}</span>
+              <span class="mt-1">PNG / JPG / WebP · max 9</span>
+            </button>
 
-            <div class="mt-4 grid grid-cols-2 gap-3">
+            <div v-else class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               <div
                 v-for="(item, index) in media"
                 :key="item.id"
                 class="overflow-hidden rounded-xl border border-white/10 bg-black/30"
               >
                 <img :src="item.url" alt="" class="aspect-square w-full object-cover" />
-                <div
-                  class="flex items-center justify-between gap-1 p-1.5 text-[10px] text-neutral-500"
-                >
-                  <button
-                    type="button"
-                    :disabled="index === 0"
-                    class="disabled:opacity-30"
-                    @click="moveMedia(index, -1)"
-                  >
+                <div class="flex items-center justify-between gap-1 p-1.5 text-[10px] text-neutral-500">
+                  <button type="button" :disabled="index === 0" class="disabled:opacity-30" @click="moveMedia(index, -1)">
                     ←
                   </button>
                   <span v-if="index === 0" class="text-sky-300">main</span>
                   <button type="button" class="text-rose-300" @click="removeMedia(index)">
                     {{ t('me.removeImage') }}
                   </button>
-                  <button
-                    type="button"
-                    :disabled="index === media.length - 1"
-                    class="disabled:opacity-30"
-                    @click="moveMedia(index, 1)"
-                  >
+                  <button type="button" :disabled="index === media.length - 1" class="disabled:opacity-30" @click="moveMedia(index, 1)">
                     →
                   </button>
                 </div>
               </div>
             </div>
-          </div>
+          </section>
 
-          <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-            <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
-              t('me.tags')
-            }}</label>
-            <TagPicker v-model="form.tags" :available="availableTags" class="mt-2" />
-
-            <label class="mt-4 block text-xs uppercase tracking-[0.2em] text-neutral-500">{{
-              t('me.nsfwLabel')
-            }}</label>
-            <div class="mt-2 flex h-10 w-full items-center rounded-xl border border-white/10 bg-neutral-900/80 p-1">
-              <button
-                v-for="level in ([0, 1, 2] as const)"
-                :key="level"
-                type="button"
-                class="h-8 flex-1 rounded-lg px-3 text-xs transition"
-                :class="
-                  Number(form.nsfwLevel) === level
-                    ? level === 2
-                      ? 'bg-rose-500/15 text-rose-200'
-                      : level === 1
-                        ? 'bg-amber-500/15 text-amber-200'
-                        : 'bg-emerald-500/15 text-emerald-200'
-                    : 'text-neutral-500 hover:text-neutral-300'
-                "
-                @click="form.nsfwLevel = level"
-              >
-                {{ level === 0 ? 'SFW' : level === 1 ? 'Suggestive' : 'NSFW' }}
-              </button>
+          <section class="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+            <div>
+              <div class="flex items-center justify-between gap-3">
+                <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
+                  t('me.titleZhLabel')
+                }}</label>
+                <TranslateAction
+                  v-if="auth.features.translate"
+                  :label="t('me.translateFromEnTitle')"
+                  :disabled="translating || !form.titleEn.trim()"
+                  :loading="translating"
+                  @click="translateField('titleEn', 'title', 200)"
+                />
+              </div>
+              <input
+                v-model="form.title"
+                class="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
+              />
             </div>
-          </div>
+            <div>
+              <div class="flex items-center justify-between gap-3">
+                <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
+                  t('me.titleEnLabel')
+                }}</label>
+                <TranslateAction
+                  v-if="auth.features.translate"
+                  :label="t('me.translateFromZhTitle')"
+                  :disabled="translating || !form.title.trim()"
+                  :loading="translating"
+                  @click="translateField('title', 'titleEn', 200)"
+                />
+              </div>
+              <input
+                v-model="form.titleEn"
+                class="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
+              />
+            </div>
+          </section>
 
-          <div class="space-y-2">
+          <section class="space-y-5 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+            <div>
+              <div class="flex items-center justify-between gap-3">
+                <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
+                  t('me.promptZh')
+                }}</label>
+                <TranslateAction
+                  v-if="auth.features.translate"
+                  :label="t('me.translateFromEnPrompt')"
+                  :disabled="translating || !form.promptEn.trim()"
+                  :loading="translating"
+                  @click="translateField('promptEn', 'promptZh')"
+                />
+              </div>
+              <textarea
+                v-model="form.promptZh"
+                rows="7"
+                class="mt-2 min-h-[11rem] w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
+              />
+            </div>
+            <div>
+              <div class="flex items-center justify-between gap-3">
+                <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
+                  t('me.promptEn')
+                }}</label>
+                <TranslateAction
+                  v-if="auth.features.translate"
+                  :label="t('me.translateFromZhPrompt')"
+                  :disabled="translating || !form.promptZh.trim()"
+                  :loading="translating"
+                  @click="translateField('promptZh', 'promptEn')"
+                />
+              </div>
+              <textarea
+                v-model="form.promptEn"
+                rows="7"
+                class="mt-2 min-h-[11rem] w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
+              />
+            </div>
+          </section>
+
+          <section class="space-y-5 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+            <div>
+              <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
+                t('me.tags')
+              }}</label>
+              <TagPicker v-model="form.tags" :available="availableTags" class="mt-2" />
+            </div>
+
+            <div>
+              <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
+                t('me.nsfwLabel')
+              }}</label>
+              <div class="mt-2 grid h-10 grid-cols-3 gap-1 rounded-xl border border-white/10 bg-neutral-900/80 p-1">
+                <button
+                  v-for="level in ([0, 1, 2] as const)"
+                  :key="level"
+                  type="button"
+                  class="h-8 rounded-lg px-3 text-xs transition"
+                  :class="
+                    Number(form.nsfwLevel) === level
+                      ? level === 2
+                        ? 'bg-rose-500/15 text-rose-200'
+                        : level === 1
+                          ? 'bg-amber-500/15 text-amber-200'
+                          : 'bg-emerald-500/15 text-emerald-200'
+                      : 'text-neutral-500 hover:text-neutral-300'
+                  "
+                  @click="form.nsfwLevel = level"
+                >
+                  {{ level === 0 ? 'SFW' : level === 1 ? 'Suggestive' : 'NSFW' }}
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="mt-6 flex flex-col gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
+          <button
+            v-if="prompt && (prompt.isPublic || prompt.review?.status === 'pending')"
+            type="button"
+            class="rounded-xl border border-amber-400/20 px-5 py-2.5 text-sm text-amber-200 transition hover:bg-amber-500/10 disabled:opacity-50 sm:mr-auto"
+            :disabled="saving"
+            @click="withdraw"
+          >
+            {{ t('me.unpublish') }}
+          </button>
+          <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
             <button
-              v-if="prompt && (prompt.isPublic || prompt.review?.status === 'pending')"
               type="button"
-              class="w-full rounded-xl border border-amber-400/20 py-2.5 text-sm text-amber-200 hover:bg-amber-500/10"
-              @click="withdraw"
+              class="w-full rounded-xl bg-sky-500 px-6 py-2.5 text-sm font-medium text-neutral-950 transition hover:bg-sky-400 disabled:opacity-50 sm:w-auto"
+              :disabled="saving"
+              @click="save(false)"
             >
-              {{ t('me.unpublish') }}
+              {{ saving ? t('me.saving') : t('me.save') }}
             </button>
-            <p class="pt-1 text-xs leading-5 text-neutral-600">{{ t('me.publicHint') }}</p>
+            <button
+              type="button"
+              class="w-full rounded-xl border border-emerald-400/30 px-6 py-2.5 text-sm text-emerald-200 transition hover:bg-emerald-500/10 disabled:opacity-50 sm:w-auto"
+              :disabled="saving"
+              @click="save(true)"
+            >
+              {{ t('me.saveAndPublish') }}
+            </button>
           </div>
-        </aside>
-      </div>
-
-      <div class="mt-6 flex flex-col-reverse gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-end">
-        <button
-          type="button"
-          class="w-full rounded-xl bg-sky-500 px-6 py-2.5 text-sm font-medium text-neutral-950 transition hover:bg-sky-400 disabled:opacity-50 sm:w-auto"
-          :disabled="saving"
-          @click="save(false)"
-        >
-          {{ saving ? t('me.saving') : t('me.save') }}
-        </button>
-        <button
-          type="button"
-          class="w-full rounded-xl border border-emerald-400/30 px-6 py-2.5 text-sm text-emerald-200 transition hover:bg-emerald-500/10 disabled:opacity-50 sm:w-auto"
-          :disabled="saving"
-          @click="save(true)"
-        >
-          {{ t('me.saveAndPublish') }}
-        </button>
+        </div>
+        <p class="mt-3 text-xs leading-5 text-neutral-600">{{ t('me.publicHint') }}</p>
       </div>
     </template>
   </MeLayout>
