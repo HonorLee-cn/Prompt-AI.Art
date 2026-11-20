@@ -216,6 +216,7 @@ interface TranslationProcessState {
   thinking: string;
   thinkingOpen: boolean;
   output: string;
+  outputOpen: boolean;
   error: string;
   running: boolean;
   done: boolean;
@@ -314,6 +315,7 @@ async function startTranslation(
     thinking: '',
     thinkingOpen: true,
     output: '',
+    outputOpen: true,
     error: '',
     running: true,
     done: false,
@@ -404,6 +406,11 @@ function applyProcessTranslation(): void {
 function toggleTranslationThinking(): void {
   const state = translationProcess.value;
   if (state) state.thinkingOpen = !state.thinkingOpen;
+}
+
+function toggleTranslationOutput(): void {
+  const state = translationProcess.value;
+  if (state) state.outputOpen = !state.outputOpen;
 }
 
 function closeTranslationProcess(): void {
@@ -1284,30 +1291,41 @@ onBeforeUnmount(() => {
             >{{ translationProcess.thinking }}<span v-if="translationProcess.running" class="animate-pulse text-sky-300">▍</span></pre>
           </div>
 
-          <div>
-            <div class="mb-1.5 flex items-center justify-between text-[11px] text-neutral-500">
-              <span>输出状态</span>
-              <span v-if="translationProcess.running" class="text-sky-300">流式输出中…</span>
-              <span v-else-if="translationProcess.done" class="text-emerald-400">已完成</span>
-              <span v-else-if="translationProcess.error" class="text-rose-300">失败</span>
-            </div>
-            <pre
-              v-if="translationProcess.output"
-              class="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-white/10 bg-black/40 p-3 text-xs leading-5 text-neutral-100"
-            >{{ translationProcess.output }}<span v-if="translationProcess.running" class="animate-pulse text-sky-300">▍</span></pre>
-            <div
-              v-else
-              class="rounded-xl border border-dashed border-white/10 px-3 py-6 text-center text-xs text-neutral-600"
+          <div class="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+            <button
+              type="button"
+              class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs text-neutral-300 hover:bg-white/[0.03]"
+              @click="toggleTranslationOutput"
             >
-              等待翻译输出…
-            </div>
-            <p
-              v-if="translationProcess.error"
-              class="mt-2 rounded-xl border border-rose-400/20 bg-rose-400/10 px-3 py-2 text-[11px] leading-5 text-rose-200"
-            >
-              {{ translationProcess.error }}
-            </p>
+              <span class="flex items-center gap-2">
+                <span class="text-[10px] text-neutral-500">{{ translationProcess.outputOpen ? '▾' : '▸' }}</span>
+                翻译输出
+                <span class="text-[11px] text-neutral-500">{{ translationProcess.output.length }} 字</span>
+              </span>
+              <span v-if="translationProcess.running" class="text-[11px] text-sky-300">流式输出中…</span>
+              <span v-else-if="translationProcess.done" class="text-[11px] text-emerald-400">已完成</span>
+              <span v-else-if="translationProcess.error" class="text-[11px] text-rose-300">失败</span>
+              <span v-else class="text-[11px] text-neutral-500">等待输出</span>
+            </button>
+            <template v-if="translationProcess.outputOpen">
+              <pre
+                v-if="translationProcess.output"
+                class="max-h-64 overflow-auto whitespace-pre-wrap break-words border-t border-white/10 bg-black/30 px-4 py-3 text-xs leading-5 text-neutral-100"
+              >{{ translationProcess.output }}<span v-if="translationProcess.running" class="animate-pulse text-sky-300">▍</span></pre>
+              <div
+                v-else
+                class="border-t border-white/10 bg-black/20 px-3 py-6 text-center text-xs text-neutral-600"
+              >
+                等待翻译输出…
+              </div>
+            </template>
           </div>
+          <p
+            v-if="translationProcess.error"
+            class="rounded-xl border border-rose-400/20 bg-rose-400/10 px-3 py-2 text-[11px] leading-5 text-rose-200"
+          >
+            {{ translationProcess.error }}
+          </p>
         </div>
 
         <div class="flex justify-end gap-2 border-t border-white/10 px-5 py-4">
