@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { and, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import { db } from '../db/client';
@@ -203,6 +204,13 @@ export async function runAiJob(jobId: string): Promise<void> {
   }
 }
 
+function reversePromptVersion(ai: { reversePrompt: string | null }): string {
+  const custom = ai.reversePrompt?.trim();
+  if (!custom) return config.ai.promptVersion;
+  const hash = createHash('sha256').update(custom).digest('hex').slice(0, 16);
+  return `${config.ai.promptVersion}:${hash}`;
+}
+
 export async function createReverseJob(input: {
   userId: string;
   mediaId: string;
@@ -226,6 +234,8 @@ export async function createReverseJob(input: {
     throw new AppError('AI_QUOTA_EXCEEDED');
   }
 
+  const promptVersion = reversePromptVersion(ai);
+
   const [cached] = await db
     .select()
     .from(aiJobs)
@@ -233,7 +243,7 @@ export async function createReverseJob(input: {
       and(
         eq(aiJobs.imageSha256, input.imageSha256),
         eq(aiJobs.model, ai.model),
-        eq(aiJobs.promptVersion, config.ai.promptVersion),
+        eq(aiJobs.promptVersion, promptVersion),
         eq(aiJobs.language, input.language),
         eq(aiJobs.status, 'succeeded'),
         isNotNull(aiJobs.result),
@@ -251,7 +261,7 @@ export async function createReverseJob(input: {
       sourceUrl: input.sourceUrl ?? null,
       imageSha256: input.imageSha256,
       model: ai.model,
-      promptVersion: config.ai.promptVersion,
+      promptVersion,
       language: input.language,
       status: cached?.result ? 'succeeded' : 'queued',
       cached: Boolean(cached?.result),
