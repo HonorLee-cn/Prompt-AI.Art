@@ -513,15 +513,36 @@ onMounted(() => void load());
                 @click="loadReasoningEfforts"
               >{{ loadingEfforts ? '获取中…' : '获取能力' }}</button>
             </div>
-            <select
-              v-model="form.reasoningEffort"
-              class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-100 outline-none focus:border-sky-400/50"
-            >
-              <option value="">默认（不设置）</option>
-              <option v-for="effort in effortOptions" :key="effort" :value="effort">
+            <div class="flex flex-wrap gap-2" role="group" aria-label="思考强度">
+              <button
+                type="button"
+                class="rounded-full border px-3 py-1.5 text-xs transition"
+                :class="
+                  form.reasoningEffort === ''
+                    ? 'border-sky-400/40 bg-sky-400/10 text-sky-200'
+                    : 'border-white/10 bg-white/[0.03] text-neutral-400 hover:border-white/20 hover:text-neutral-200'
+                "
+                @click="form.reasoningEffort = ''"
+              >
+                默认（不设置）
+              </button>
+              <button
+                v-for="effort in effortOptions"
+                :key="effort"
+                type="button"
+                class="rounded-full border px-3 py-1.5 text-xs transition"
+                :class="
+                  form.reasoningEffort === effort
+                    ? effort === 'disabled'
+                      ? 'border-amber-400/40 bg-amber-400/10 text-amber-200'
+                      : 'border-sky-400/40 bg-sky-400/10 text-sky-200'
+                    : 'border-white/10 bg-white/[0.03] text-neutral-400 hover:border-white/20 hover:text-neutral-200'
+                "
+                @click="form.reasoningEffort = effort"
+              >
                 {{ effort === 'disabled' ? 'disabled（关闭思考）' : effort }}
-              </option>
-            </select>
+              </button>
+            </div>
             <p class="text-[11px] text-neutral-500" :class="effortSource === 'remote' ? 'text-emerald-400/80' : ''">
               {{ effortMessage }}
             </p>
