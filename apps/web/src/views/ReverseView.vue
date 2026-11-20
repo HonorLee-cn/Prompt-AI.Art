@@ -25,6 +25,13 @@ const activeLanguage = computed<'zh' | 'en'>(() =>
   String(locale.value).toLowerCase().startsWith('en') ? 'en' : 'zh',
 );
 
+const progressText = computed(() => {
+  if (!polling.value) return '';
+  if (!job.value) return t('reverse.reading');
+  if (job.value.status === 'queued') return t('reverse.queued');
+  return t('reverse.analyzing');
+});
+
 const form = reactive({
   title: '',
   promptZh: '',
@@ -55,6 +62,15 @@ function errorText(caught: unknown): string {
     }
   }
   return t('reverse.errorGeneric');
+}
+
+function clearForm(): void {
+  form.title = '';
+  form.promptZh = '';
+  form.promptEn = '';
+  form.negativePrompt = '';
+  form.nsfwLevel = 0;
+  form.tags = [];
 }
 
 function applyResult(value: AiJob): void {
@@ -118,6 +134,7 @@ async function start(request: Promise<{ job: AiJob }>): Promise<void> {
   error.value = '';
   job.value = null;
   media.value = null;
+  clearForm();
   polling.value = true;
 
   try {
@@ -146,7 +163,12 @@ async function start(request: Promise<{ job: AiJob }>): Promise<void> {
 }
 
 function applyFile(selected: File): void {
+  stopPolling();
   file.value = selected;
+  job.value = null;
+  media.value = null;
+  error.value = '';
+  clearForm();
   if (preview.value.startsWith('blob:')) URL.revokeObjectURL(preview.value);
   preview.value = URL.createObjectURL(selected);
 }
@@ -165,7 +187,7 @@ function onDrop(event: DragEvent): void {
 }
 
 function submitFile(): void {
-  if (!file.value) return;
+  if (!file.value || polling.value) return;
   void start(aiApi.reverseUpload(file.value, activeLanguage.value));
 }
 
@@ -198,6 +220,7 @@ function collect(): void {
 }
 
 function reset(): void {
+  clearForm();
   stopPolling();
   job.value = null;
   media.value = null;
@@ -231,17 +254,10 @@ onBeforeUnmount(() => {
       <p class="mt-1 text-sm text-neutral-500">{{ t('reverse.subtitle') }}</p>
     </header>
 
-    <div
-      v-if="error && !job"
-      class="mt-5 rounded-2xl border border-rose-400/20 bg-rose-500/5 p-4 text-sm text-rose-200"
-    >
-      {{ error }}
-    </div>
-
-    <div v-if="!job" class="mt-6 max-w-2xl">
-      <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-6">
+    <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.2fr)]">
+      <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
         <div
-          class="flex min-h-60 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-10 text-center transition"
+          class="flex min-h-64 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition"
           :class="
             dragging
               ? 'border-sky-400/70 bg-sky-500/10'
@@ -257,11 +273,18 @@ onBeforeUnmount(() => {
           @drop.prevent="onDrop"
         >
           <div v-if="preview" class="w-full overflow-hidden rounded-xl">
-            <img :src="preview" alt="" class="mx-auto max-h-72 w-full object-contain" />
+            <img :src="preview" alt="" class="mx-auto max-h-80 w-full object-contain" />
           </div>
           <div v-else>
-            <p class="text-sm text-neutral-300">{{ t('reverse.upload') }}</p>
-            <p class="mt-2 text-xs text-neutral-600">PNG / JPG / WebP</p>
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03]">
+              <svg viewBox="0 0 24 24" fill="none" class="h-6 w-6 text-neutral-500" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6" />
+                <circle cx="8.5" cy="9" r="1.5" fill="currentColor" />
+                <path d="m4 17 4.5-4.5 3 3 3-3L20 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <p class="mt-3 text-sm text-neutral-300">{{ t('reverse.upload') }}</p>
+            <p class="mt-1.5 text-xs text-neutral-600">PNG / JPG / WebP</p>
           </div>
         </div>
         <input
@@ -273,83 +296,29 @@ onBeforeUnmount(() => {
         />
         <button
           type="button"
-          class="mt-4 w-full rounded-xl bg-sky-500 py-2.5 text-sm font-medium text-neutral-950 disabled:opacity-50"
-          :disabled="!file"
+          class="mt-4 w-full rounded-xl bg-sky-500 py-2.5 text-sm font-medium text-neutral-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+          :disabled="!file || polling"
           @click="submitFile"
         >
-          {{ t('reverse.start') }}
+          {{ polling ? t('reverse.analyzing') : job?.status === 'succeeded' ? t('reverse.retry') : t('reverse.start') }}
         </button>
-      </div>
-    </div>
+        <p v-if="job?.status === 'succeeded' && media" class="mt-3 text-center text-xs text-emerald-300/80">
+          {{ t('reverse.done') }}
+        </p>
+      </section>
 
-    <div v-else class="mt-6 space-y-5">
-      <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <span class="h-2 w-2 animate-pulse rounded-full bg-sky-400" />
-            <p class="text-sm text-neutral-300">
-              {{
-                polling
-                  ? t('reverse.analyzing')
-                  : job.status === 'succeeded'
-                    ? t('reverse.done')
-                    : t('reverse.failed')
-              }}
-            </p>
-            <span
-              v-if="job.cached"
-              class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-200"
-            >
-              {{ t('reverse.cached') }}
+      <section class="relative min-h-[34rem] overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+        <div class="space-y-4 p-5 transition" :class="{ 'pointer-events-none opacity-35': !job || polling || !!error }" :inert="!job || polling || !!error">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-medium text-neutral-200">{{ t('reverse.result') }}</p>
+              <p class="mt-1 text-xs text-neutral-500">{{ t('reverse.resultHint') }}</p>
+            </div>
+            <span class="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] text-neutral-400">
+              {{ activeLanguage === 'en' ? t('reverse.langEn') : t('reverse.langZh') }}
             </span>
           </div>
-          <button
-            type="button"
-            class="text-xs text-neutral-500 hover:text-neutral-300"
-            @click="reset"
-          >
-            {{ t('reverse.retry') }}
-          </button>
-        </div>
 
-        <div class="mt-3 flex gap-2 text-[10px] text-neutral-600">
-          <span :class="job.status !== 'queued' ? 'text-sky-300' : ''">1 上传</span>
-          <span>→</span>
-          <span
-            :class="job.status === 'running' || job.status === 'succeeded' ? 'text-sky-300' : ''"
-            >2 AI 分析</span
-          >
-          <span>→</span>
-          <span :class="job.status === 'succeeded' ? 'text-sky-300' : ''">3 完成</span>
-        </div>
-      </div>
-
-      <div
-        v-if="error"
-        class="rounded-2xl border border-rose-400/20 bg-rose-500/5 p-5 text-sm text-rose-200"
-      >
-        {{ error }}
-      </div>
-
-      <div
-        v-else-if="polling"
-        class="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-sm text-neutral-400"
-      >
-        <span
-          class="h-4 w-4 animate-spin rounded-full border-2 border-sky-400 border-t-transparent"
-        />
-        {{ t('reverse.analyzing') }}
-      </div>
-
-      <div
-        v-else-if="job.status === 'succeeded'"
-        class="grid gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]"
-      >
-        <div v-if="media" class="overflow-hidden rounded-2xl border border-white/10">
-          <img :src="media.variants['m'] ?? media.url" alt="" class="w-full object-cover" />
-        </div>
-
-        <div class="space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
           <div>
             <label class="text-xs text-neutral-500">{{ t('reverse.titleLabel') }}</label>
             <input
@@ -364,13 +333,13 @@ onBeforeUnmount(() => {
             <textarea
               v-if="activeLanguage === 'en'"
               v-model="form.promptEn"
-              rows="4"
+              rows="8"
               class="mt-1 w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
             />
             <textarea
               v-else
               v-model="form.promptZh"
-              rows="4"
+              rows="8"
               class="mt-1 w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
             />
           </div>
@@ -387,9 +356,7 @@ onBeforeUnmount(() => {
           </div>
           <div>
             <label class="text-xs text-neutral-500">{{ t('reverse.nsfw') }}</label>
-            <div
-              class="mt-1 inline-flex h-10 items-center rounded-xl border border-white/10 bg-neutral-900/80 p-1"
-            >
+            <div class="mt-1 inline-flex h-10 items-center rounded-xl border border-white/10 bg-neutral-900/80 p-1">
               <button
                 v-for="level in ([0, 1, 2] as const)"
                 :key="level"
@@ -413,13 +380,58 @@ onBeforeUnmount(() => {
 
           <button
             type="button"
-            class="w-full rounded-xl bg-sky-500 py-2.5 text-sm font-medium text-neutral-950 hover:bg-sky-400"
+            class="w-full rounded-xl bg-sky-500 py-2.5 text-sm font-medium text-neutral-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+            :disabled="!media || polling"
             @click="collect"
           >
             {{ t('reverse.collect') }}
           </button>
         </div>
-      </div>
+
+        <div
+          v-if="!job || polling || error"
+          class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-neutral-950/65 px-8 text-center backdrop-blur-[2px]"
+        >
+          <template v-if="error">
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-400/20 bg-rose-500/10">
+              <svg viewBox="0 0 24 24" fill="none" class="h-6 w-6 text-rose-300" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
+                <path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </div>
+            <p class="mt-4 text-sm font-medium text-rose-200">{{ t('reverse.failed') }}</p>
+            <p class="mt-2 max-w-sm text-xs leading-5 text-neutral-400">{{ error }}</p>
+            <button
+              v-if="file"
+              type="button"
+              class="mt-5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs text-neutral-200 transition hover:border-white/25 hover:bg-white/[0.08]"
+              @click="submitFile"
+            >
+              {{ t('reverse.retry') }}
+            </button>
+          </template>
+
+          <template v-else-if="polling">
+            <span class="h-10 w-10 animate-spin rounded-full border-2 border-sky-400 border-t-transparent" />
+            <p class="mt-5 text-sm font-medium text-neutral-200">{{ t('reverse.progress') }}</p>
+            <p class="mt-2 text-xs text-neutral-400">{{ progressText }}</p>
+            <div class="mt-5 h-1 w-48 overflow-hidden rounded-full bg-white/10">
+              <div class="h-full w-1/2 animate-pulse rounded-full bg-sky-400" />
+            </div>
+          </template>
+
+          <template v-else>
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03]">
+              <svg viewBox="0 0 24 24" fill="none" class="h-6 w-6 text-neutral-500" aria-hidden="true">
+                <path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+            </div>
+            <p class="mt-4 text-sm font-medium text-neutral-200">{{ t('reverse.overlayTitle') }}</p>
+            <p class="mt-2 max-w-sm text-xs leading-5 text-neutral-500">{{ t('reverse.overlayHint') }}</p>
+          </template>
+        </div>
+      </section>
     </div>
   </MeLayout>
 </template>
