@@ -352,7 +352,7 @@ export interface ReverseResult {
   promptEn: string;
   negativePrompt: string;
   nsfwLevel: number;
-  tags: string[];
+  tags?: string[];
 }
 
 export interface AiJob {
@@ -363,6 +363,7 @@ export interface AiJob {
   errorMessage: string | null;
   cached: boolean;
   attempts: number;
+  language?: 'zh' | 'en';
   media: MediaUpload | null;
   createdAt: string;
   startedAt: string | null;

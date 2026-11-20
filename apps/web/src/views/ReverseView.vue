@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { onBeforeUnmount, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import MeLayout from '../components/MeLayout.vue';
-import { ApiError, aiApi } from '../lib/api';
+import TagPicker from '../components/TagPicker.vue';
+import { ApiError, aiApi, api } from '../lib/api';
 import { localePath } from '../router';
-import type { AiJob, MediaUpload } from '../types';
+import type { AiJob, MediaUpload, Tag } from '../types';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const router = useRouter();
 
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -18,6 +19,11 @@ const job = ref<AiJob | null>(null);
 const media = ref<MediaUpload | null>(null);
 const polling = ref(false);
 const error = ref('');
+const availableTags = ref<Tag[]>([]);
+
+const activeLanguage = computed<'zh' | 'en'>(() =>
+  String(locale.value).toLowerCase().startsWith('en') ? 'en' : 'zh',
+);
 
 const form = reactive({
   title: '',
@@ -25,7 +31,7 @@ const form = reactive({
   promptEn: '',
   negativePrompt: '',
   nsfwLevel: 0,
-  tagsText: '',
+  tags: [] as string[],
 });
 
 let timer: number | undefined;
@@ -53,12 +59,13 @@ function errorText(caught: unknown): string {
 
 function applyResult(value: AiJob): void {
   if (!value.result) return;
+  const language = activeLanguage.value;
   form.title = value.result.title;
-  form.promptZh = value.result.promptZh;
-  form.promptEn = value.result.promptEn;
+  form.promptZh = language === 'zh' ? value.result.promptZh : '';
+  form.promptEn = language === 'en' ? value.result.promptEn : '';
   form.negativePrompt = value.result.negativePrompt;
   form.nsfwLevel = value.result.nsfwLevel;
-  form.tagsText = value.result.tags.join(', ');
+  form.tags = [];
   media.value = value.media;
 }
 
@@ -159,7 +166,7 @@ function onDrop(event: DragEvent): void {
 
 function submitFile(): void {
   if (!file.value) return;
-  void start(aiApi.reverseUpload(file.value));
+  void start(aiApi.reverseUpload(file.value, activeLanguage.value));
 }
 
 function collect(): void {
@@ -169,12 +176,14 @@ function collect(): void {
     'promptai.reverseDraft',
     JSON.stringify({
       form: {
-        title: form.title,
+        title: activeLanguage.value === 'zh' ? form.title : '',
+        titleEn: activeLanguage.value === 'en' ? form.title : '',
         promptZh: form.promptZh,
         promptEn: form.promptEn,
-        negativePrompt: form.negativePrompt,
+        negativePrompt: activeLanguage.value === 'zh' ? form.negativePrompt : '',
+        negativePromptEn: activeLanguage.value === 'en' ? form.negativePrompt : '',
         nsfwLevel: form.nsfwLevel,
-        tagsText: form.tagsText,
+        tags: form.tags,
       },
       media: {
         id: media.value.id,
@@ -197,6 +206,17 @@ function reset(): void {
   if (preview.value.startsWith('blob:')) URL.revokeObjectURL(preview.value);
   preview.value = '';
 }
+
+onMounted(() => {
+  void api
+    .getAllTags({ limit: 500 })
+    .then((response) => {
+      availableTags.value = response.data;
+    })
+    .catch(() => {
+      availableTags.value = [];
+    });
+});
 
 onBeforeUnmount(() => {
   stopPolling();
@@ -338,18 +358,19 @@ onBeforeUnmount(() => {
             />
           </div>
           <div>
-            <label class="text-xs text-neutral-500">{{ t('reverse.promptZh') }}</label>
+            <label class="text-xs text-neutral-500">{{
+              activeLanguage === 'en' ? t('reverse.promptEn') : t('reverse.promptZh')
+            }}</label>
             <textarea
-              v-model="form.promptZh"
-              rows="3"
+              v-if="activeLanguage === 'en'"
+              v-model="form.promptEn"
+              rows="4"
               class="mt-1 w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
             />
-          </div>
-          <div>
-            <label class="text-xs text-neutral-500">{{ t('reverse.promptEn') }}</label>
             <textarea
-              v-model="form.promptEn"
-              rows="3"
+              v-else
+              v-model="form.promptZh"
+              rows="4"
               class="mt-1 w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
             />
           </div>
@@ -360,24 +381,33 @@ onBeforeUnmount(() => {
               class="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
             />
           </div>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label class="text-xs text-neutral-500">{{ t('reverse.tags') }}</label>
-              <input
-                v-model="form.tagsText"
-                class="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
-              />
-            </div>
-            <div>
-              <label class="text-xs text-neutral-500">{{ t('reverse.nsfw') }}</label>
-              <select
-                v-model.number="form.nsfwLevel"
-                class="mt-1 w-full rounded-xl border border-white/10 bg-neutral-900 px-3 py-2 text-sm text-neutral-300"
+          <div>
+            <label class="text-xs text-neutral-500">{{ t('reverse.tags') }}</label>
+            <TagPicker v-model="form.tags" :available="availableTags" class="mt-1" />
+          </div>
+          <div>
+            <label class="text-xs text-neutral-500">{{ t('reverse.nsfw') }}</label>
+            <div
+              class="mt-1 inline-flex h-10 items-center rounded-xl border border-white/10 bg-neutral-900/80 p-1"
+            >
+              <button
+                v-for="level in ([0, 1, 2] as const)"
+                :key="level"
+                type="button"
+                class="h-8 rounded-lg px-3 text-xs transition"
+                :class="
+                  Number(form.nsfwLevel) === level
+                    ? level === 2
+                      ? 'bg-rose-500/15 text-rose-200'
+                      : level === 1
+                        ? 'bg-amber-500/15 text-amber-200'
+                        : 'bg-emerald-500/15 text-emerald-200'
+                    : 'text-neutral-500 hover:text-neutral-300'
+                "
+                @click="form.nsfwLevel = level"
               >
-                <option :value="0">0 · SFW</option>
-                <option :value="1">1 · Suggestive</option>
-                <option :value="2">2 · NSFW</option>
-              </select>
+                {{ level === 0 ? 'SFW' : level === 1 ? 'Suggestive' : 'NSFW' }}
+              </button>
             </div>
           </div>
 

@@ -26,6 +26,7 @@ export const aiJobs = pgTable(
     imageSha256: text('image_sha256').notNull(),
     model: text('model').notNull(),
     promptVersion: text('prompt_version').notNull().default('v1'),
+    language: text('language').notNull().default('zh'),
     status: text('status').notNull().default('queued'),
     attempts: integer('attempts').notNull().default(0),
     cached: boolean('cached').notNull().default(false),
@@ -43,6 +44,7 @@ export const aiJobs = pgTable(
       table.imageSha256,
       table.model,
       table.promptVersion,
+      table.language,
       table.status,
     ),
     check(
@@ -50,5 +52,6 @@ export const aiJobs = pgTable(
       sql`${table.status} in ('queued', 'running', 'succeeded', 'failed')`,
     ),
     check('ai_jobs_source_check', sql`${table.sourceType} in ('upload', 'url')`),
+    check('ai_jobs_language_check', sql`${table.language} in ('zh', 'en')`),
   ],
 );

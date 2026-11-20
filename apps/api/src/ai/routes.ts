@@ -18,7 +18,12 @@ const upload = multer({
 
 const urlSchema = z.object({
   url: z.string().trim().url('Invalid URL.').max(2048),
+  language: z.enum(['zh', 'en']).optional().default('zh'),
 });
+
+function reverseLanguage(value: unknown): 'zh' | 'en' {
+  return value === 'en' ? 'en' : 'zh';
+}
 
 export const aiRouter = Router();
 
@@ -50,6 +55,7 @@ aiRouter.post(
       mediaId: created.media.id,
       imageSha256: created.media.sha256,
       sourceType: 'upload',
+      language: reverseLanguage((req.body as { language?: unknown } | undefined)?.language),
     });
 
     res.status(202).json({ job });
@@ -66,7 +72,7 @@ aiRouter.post(
     const auth = req.auth;
     if (!auth) throw new AppError('AUTH_REQUIRED');
 
-    const { url } = req.body as { url: string };
+    const { url, language } = req.body as { url: string; language: 'zh' | 'en' };
     const created = await createMediaFromUrl({ url, ownerId: auth.user.id });
 
     const job = await createReverseJob({
@@ -75,6 +81,7 @@ aiRouter.post(
       imageSha256: created.media.sha256,
       sourceType: 'url',
       sourceUrl: url,
+      language,
     });
 
     res.status(202).json({ job });

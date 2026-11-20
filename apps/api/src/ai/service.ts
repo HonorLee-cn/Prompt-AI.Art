@@ -33,6 +33,7 @@ export async function serializeJob(job: AiJobRow): Promise<Record<string, unknow
     errorMessage: job.errorMessage,
     cached: job.cached,
     attempts: job.attempts,
+    language: job.language,
     media: mediaPayload,
     createdAt: job.createdAt,
     startedAt: job.startedAt,
@@ -56,16 +57,25 @@ async function prepareImage(imageMediaId: string): Promise<string> {
   return `data:image/jpeg;base64,${processed.toString('base64')}`;
 }
 
-async function reverseImage(imageDataUrl: string): Promise<ReverseResult> {
+async function reverseImage(imageDataUrl: string, language: 'zh' | 'en'): Promise<ReverseResult> {
   const [ai] = await getLlmConfigs('reverse');
   if (!ai) throw new AppError('AI_NOT_CONFIGURED');
 
+  const target = language === 'en' ? 'English' : 'Simplified Chinese';
+  const targetField = language === 'en' ? 'promptEn' : 'promptZh';
+  const otherField = language === 'en' ? 'promptZh' : 'promptEn';
+  const system = `${ai.reversePrompt || SYSTEM_PROMPT}
+
+Target language: ${target}. ` +
+    `Put the title, prompt and negative prompt in ${target}; fill only ${targetField} and leave ${otherField} empty. ` +
+    'Do not output tags.';
+
   const messages: ChatMessage[] = [
-    { role: 'system', content: ai.reversePrompt || SYSTEM_PROMPT },
+    { role: 'system', content: system },
     {
       role: 'user',
       content: [
-        { type: 'text', text: 'Reverse-engineer this image into a generation prompt.' },
+        { type: 'text', text: `Reverse-engineer this image into a ${target} generation prompt.` },
         { type: 'image_url', image_url: { url: imageDataUrl } },
       ],
     },
@@ -113,7 +123,7 @@ export async function runAiJob(jobId: string): Promise<void> {
     if (!job.mediaId) throw new AppError('MEDIA_INVALID');
 
     const image = await prepareImage(job.mediaId);
-    const result = await reverseImage(image);
+    const result = await reverseImage(image, job.language === 'en' ? 'en' : 'zh');
 
     await db
       .update(aiJobs)
@@ -149,6 +159,7 @@ export async function createReverseJob(input: {
   imageSha256: string;
   sourceType: 'upload' | 'url';
   sourceUrl?: string | null;
+  language: 'zh' | 'en';
 }): Promise<Record<string, unknown>> {
   const [ai] = await getLlmConfigs('reverse');
   if (!ai || !ai.model) throw new AppError('AI_NOT_CONFIGURED');
@@ -173,6 +184,7 @@ export async function createReverseJob(input: {
         eq(aiJobs.imageSha256, input.imageSha256),
         eq(aiJobs.model, ai.model),
         eq(aiJobs.promptVersion, config.ai.promptVersion),
+        eq(aiJobs.language, input.language),
         eq(aiJobs.status, 'succeeded'),
         isNotNull(aiJobs.result),
       ),
@@ -190,6 +202,7 @@ export async function createReverseJob(input: {
       imageSha256: input.imageSha256,
       model: ai.model,
       promptVersion: config.ai.promptVersion,
+      language: input.language,
       status: cached?.result ? 'succeeded' : 'queued',
       cached: Boolean(cached?.result),
       result: cached?.result ?? null,

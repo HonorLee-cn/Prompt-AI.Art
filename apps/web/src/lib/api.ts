@@ -355,13 +355,14 @@ export const api = {
   },
 };
 
-function aiUpload(file: File) {
+function aiUpload(file: File, language: 'zh' | 'en') {
   const headers = new Headers();
   const csrf = readCookie('pa_csrf');
   if (csrf) headers.set('x-csrf-token', csrf);
 
   const form = new FormData();
   form.append('file', file);
+  form.append('language', language);
 
   return fetch(`${BASE}/ai/reverse`, {
     method: 'POST',
@@ -385,14 +386,14 @@ function aiUpload(file: File) {
 }
 
 export const aiApi = {
-  reverseUpload(file: File) {
-    return aiUpload(file);
+  reverseUpload(file: File, language: 'zh' | 'en') {
+    return aiUpload(file, language);
   },
 
-  reverseUrl(url: string) {
+  reverseUrl(url: string, language: 'zh' | 'en') {
     return request<{ job: AiJob }>('/ai/reverse/url', {
       method: 'POST',
-      body: { url },
+      body: { url, language },
     });
   },
 
