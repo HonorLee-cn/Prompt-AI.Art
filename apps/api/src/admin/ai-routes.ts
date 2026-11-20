@@ -25,6 +25,8 @@ const llmConfigSchema = z.object({
   reasoningEffort: z
     .union([z.string().trim().max(30), z.null()])
     .optional(),
+  maxTokens: z.coerce.number().int().min(1).max(32768).optional(),
+  temperature: z.coerce.number().min(0).max(2).optional(),
 });
 
 const createLlmConfigSchema = llmConfigSchema.superRefine((value, ctx) => {

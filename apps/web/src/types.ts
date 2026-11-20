@@ -237,6 +237,8 @@ export interface LlmConfig {
   reverse: boolean;
   translate: boolean;
   reasoningEffort: string | null;
+  maxTokens: number;
+  temperature: number;
   apiKeyMasked: string | null;
   hasKey: boolean;
 }
@@ -303,6 +305,7 @@ export type TranslationStreamEvent =
       stage: 'prepare' | 'api' | 'llm' | 'done';
       message: string;
     }
+  | { type: 'thinking'; text: string }
   | { type: 'delta'; text: string }
   | { type: 'result'; text: string }
   | { type: 'error'; code: string; message: string };

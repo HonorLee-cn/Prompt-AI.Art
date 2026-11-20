@@ -1,4 +1,11 @@
-import { chatCompletion, getLlmConfigs, streamChatCompletion, type AiConfig, type ChatMessage } from '../ai/provider';
+import {
+  chatCompletion,
+  getLlmConfigs,
+  streamChatCompletion,
+  type AiConfig,
+  type ChatMessage,
+  type ChatStreamChunk,
+} from '../ai/provider';
 import type { TranslationScope } from '../admin/settings';
 import { config } from '../config/env';
 import { AppError } from '../errors';
@@ -20,6 +27,7 @@ export type TranslationStage = 'prepare' | 'api' | 'llm' | 'done';
 
 export type TranslationStreamEvent =
   | { type: 'status'; stage: TranslationStage; message: string }
+  | { type: 'thinking'; text: string }
   | { type: 'delta'; text: string }
   | { type: 'result'; text: string };
 
@@ -163,7 +171,7 @@ async function buildConfiguredLlmMessages(input: TranslateInput): Promise<{
 
 async function translateWithConfiguredLlm(input: TranslateInput): Promise<string> {
   const { ai, messages } = await buildConfiguredLlmMessages(input);
-  return (await chatCompletion(ai, messages, { maxTokens: 2000, json: false })).trim();
+  return (await chatCompletion(ai, messages, { json: false })).trim();
 }
 
 export async function previewLlmTranslation(input: TranslateInput): Promise<LlmTranslationPreview> {
@@ -180,8 +188,8 @@ export async function previewLlmTranslation(input: TranslateInput): Promise<LlmT
     requestBody: {
       model: ai.model,
       messages,
-      temperature: 0.2,
-      max_tokens: 2000,
+      temperature: ai.temperature,
+      max_tokens: ai.maxTokens,
     },
   };
 }
@@ -238,33 +246,36 @@ function providerLabel(provider: TranslationApiRuntime['provider']): string {
   return '火山引擎文本翻译';
 }
 
-async function* streamWithConfiguredLlm(input: TranslateInput): AsyncGenerator<string> {
+async function* streamWithConfiguredLlm(input: TranslateInput): AsyncGenerator<ChatStreamChunk> {
   const { ai, messages } = await buildConfiguredLlmMessages(input);
-  yield* streamChatCompletion(ai, messages, { maxTokens: 2000 });
+  yield* streamChatCompletion(ai, messages);
 }
 
-async function* streamWithEnvironment(input: TranslateInput): AsyncGenerator<string> {
+async function* streamWithEnvironment(input: TranslateInput): AsyncGenerator<ChatStreamChunk> {
   const { baseUrl, apiKey, model } = config.translate;
   if (!baseUrl) throw new AppError('TRANSLATION_UNAVAILABLE');
 
-  yield* streamChatCompletion(
-    { baseUrl, apiKey, model, reasoningEffort: null },
-    [
-      { role: 'system', content: translationInstruction(input) },
-      { role: 'user', content: input.text },
-    ],
-    { maxTokens: 2000 },
-  );
+  yield* streamChatCompletion({
+    baseUrl,
+    apiKey,
+    model,
+    reasoningEffort: null,
+    maxTokens: 2000,
+    temperature: 0,
+  }, [
+    { role: 'system', content: translationInstruction(input) },
+    { role: 'user', content: input.text },
+  ]);
 }
 
-async function* streamWithLlm(input: TranslateInput): AsyncGenerator<string> {
+async function* streamWithLlm(input: TranslateInput): AsyncGenerator<ChatStreamChunk> {
   let started = false;
   let lastError: unknown = null;
 
   try {
-    for await (const delta of streamWithConfiguredLlm(input)) {
-      started = true;
-      yield delta;
+    for await (const chunk of streamWithConfiguredLlm(input)) {
+      if (chunk.type === 'content') started = true;
+      yield chunk;
     }
     if (!started) throw new AppError('AI_INVALID_RESPONSE');
     return;
@@ -440,9 +451,13 @@ export async function* translateTextStream(
   yield { type: 'status', stage: 'llm', message: '正在调用 LLM 进行流式翻译…' };
 
   let output = '';
-  for await (const delta of streamWithLlm(input)) {
-    output += delta;
-    yield { type: 'delta', text: delta };
+  for await (const chunk of streamWithLlm(input)) {
+    if (chunk.type === 'thinking') {
+      yield { type: 'thinking', text: chunk.text };
+      continue;
+    }
+    output += chunk.text;
+    yield { type: 'delta', text: chunk.text };
   }
 
   const text = output.trim();

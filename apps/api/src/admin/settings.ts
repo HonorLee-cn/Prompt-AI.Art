@@ -39,6 +39,8 @@ export interface LlmConfigSettings {
   reverse: boolean;
   translate: boolean;
   reasoningEffort: string | null;
+  maxTokens: number;
+  temperature: number;
 }
 
 export interface LlmConfigPublic {
@@ -50,6 +52,8 @@ export interface LlmConfigPublic {
   reverse: boolean;
   translate: boolean;
   reasoningEffort: string | null;
+  maxTokens: number;
+  temperature: number;
   apiKeyMasked: string | null;
   hasKey: boolean;
 }
@@ -146,6 +150,21 @@ function normalizeLlmLabel(value: unknown): string {
     : '未命名模型';
 }
 
+export const DEFAULT_LLM_MAX_TOKENS = 2000;
+export const DEFAULT_LLM_TEMPERATURE = 0.2;
+
+export function normalizeLlmMaxTokens(value: unknown): number {
+  const parsed = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(parsed)) return DEFAULT_LLM_MAX_TOKENS;
+  return Math.min(32768, Math.max(1, Math.trunc(parsed)));
+}
+
+export function normalizeLlmTemperature(value: unknown): number {
+  const parsed = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(parsed)) return DEFAULT_LLM_TEMPERATURE;
+  return Math.round(Math.min(2, Math.max(0, parsed)) * 100) / 100;
+}
+
 export function normalizeLlmConfigs(value: unknown): LlmConfigSettings[] {
   if (!Array.isArray(value)) return [];
   const ids = new Set<string>();
@@ -176,6 +195,8 @@ export function normalizeLlmConfigs(value: unknown): LlmConfigSettings[] {
         typeof raw['reasoningEffort'] === 'string'
           ? raw['reasoningEffort'].trim().toLowerCase().slice(0, 30) || null
           : null,
+      maxTokens: normalizeLlmMaxTokens(raw['maxTokens']),
+      temperature: normalizeLlmTemperature(raw['temperature']),
     }];
   });
 }
@@ -195,6 +216,8 @@ function legacyLlmConfigs(settings: SiteSettings): LlmConfigSettings[] {
     reverse: true,
     translate: true,
     reasoningEffort: null,
+    maxTokens: DEFAULT_LLM_MAX_TOKENS,
+    temperature: DEFAULT_LLM_TEMPERATURE,
   }];
 }
 
@@ -303,6 +326,8 @@ function publicSettings(settings: SiteSettings): PublicSiteSettings {
         reverse: llm.reverse,
         translate: llm.translate,
         reasoningEffort: llm.reasoningEffort,
+        maxTokens: llm.maxTokens,
+        temperature: llm.temperature,
         apiKeyMasked: keyMasked,
         hasKey,
       };

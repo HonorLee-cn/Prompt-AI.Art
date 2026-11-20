@@ -37,6 +37,8 @@ const form = reactive({
   reverse: true,
   translate: true,
   reasoningEffort: '',
+  maxTokens: 2000,
+  temperature: 0.2,
 });
 
 function resetForm(): void {
@@ -48,6 +50,8 @@ function resetForm(): void {
   form.reverse = true;
   form.translate = true;
   form.reasoningEffort = '';
+  form.maxTokens = 2000;
+  form.temperature = 0.2;
   modelOptions.value = [];
   modelMessage.value = '';
   effortOptions.value = [...DEFAULT_EFFORTS];
@@ -89,6 +93,8 @@ function openEdit(config: LlmConfig): void {
   form.reverse = config.reverse;
   form.translate = config.translate;
   form.reasoningEffort = config.reasoningEffort ?? '';
+  form.maxTokens = config.maxTokens;
+  form.temperature = config.temperature;
   if (form.reasoningEffort && !effortOptions.value.includes(form.reasoningEffort)) {
     effortOptions.value = [form.reasoningEffort, ...effortOptions.value];
   }
@@ -201,6 +207,14 @@ async function submit(): Promise<void> {
     formError.value = '请至少选择一种用途：图片反推或翻译';
     return;
   }
+  if (!Number.isFinite(form.maxTokens) || form.maxTokens < 1 || form.maxTokens > 32768) {
+    formError.value = '最大 Token 需在 1–32768 之间';
+    return;
+  }
+  if (!Number.isFinite(form.temperature) || form.temperature < 0 || form.temperature > 2) {
+    formError.value = '温度需在 0–2 之间';
+    return;
+  }
 
   saving.value = true;
   try {
@@ -212,6 +226,8 @@ async function submit(): Promise<void> {
       reverse: form.reverse,
       translate: form.translate,
       reasoningEffort: form.reasoningEffort.trim() || null,
+      maxTokens: form.maxTokens,
+      temperature: form.temperature,
     };
     if (form.apiKey.trim()) payload['apiKey'] = form.apiKey.trim();
     const response = editingId.value
@@ -365,6 +381,9 @@ onMounted(() => void load());
                   v-if="config.reasoningEffort"
                   class="rounded-full bg-violet-400/10 px-2 py-0.5 text-[10px] text-violet-300"
                 >思考：{{ config.reasoningEffort }}</span>
+                <span class="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-neutral-400">
+                  {{ config.maxTokens }} tokens · 温度 {{ config.temperature }}
+                </span>
               </div>
               <p class="mt-1 break-all text-xs text-neutral-400">{{ config.model }}</p>
               <p class="mt-1 break-all text-[11px] text-neutral-600">{{ config.baseUrl }}</p>
@@ -500,6 +519,34 @@ onMounted(() => void load());
               {{ effortMessage }}
             </p>
           </div>
+
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="block space-y-1.5 text-xs text-neutral-400">
+              最大 Token
+              <input
+                v-model.number="form.maxTokens"
+                type="number"
+                min="1"
+                max="32768"
+                step="1"
+                class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-100 outline-none focus:border-sky-400/50"
+              />
+            </label>
+            <label class="block space-y-1.5 text-xs text-neutral-400">
+              温度
+              <input
+                v-model.number="form.temperature"
+                type="number"
+                min="0"
+                max="2"
+                step="0.1"
+                class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-100 outline-none focus:border-sky-400/50"
+              />
+            </label>
+          </div>
+          <p class="-mt-2 text-[11px] text-neutral-500">
+            最大 Token 默认 2000；温度默认 0.2，越低越稳定，越高越发散。
+          </p>
 
           <div class="grid gap-3 sm:grid-cols-2">
             <label class="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 text-sm text-neutral-300">

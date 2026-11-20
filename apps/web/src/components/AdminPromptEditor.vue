@@ -213,6 +213,8 @@ interface TranslationProcessState {
   kind: TranslationScope;
   text: string;
   status: string;
+  thinking: string;
+  thinkingOpen: boolean;
   output: string;
   error: string;
   running: boolean;
@@ -309,6 +311,8 @@ async function startTranslation(
     kind,
     text,
     status: '正在建立翻译连接…',
+    thinking: '',
+    thinkingOpen: true,
     output: '',
     error: '',
     running: true,
@@ -329,7 +333,11 @@ async function startTranslation(
         if (translationProcess.value?.token !== state.token) return;
         if (event.type === 'status') {
           state.status = event.message;
+        } else if (event.type === 'thinking') {
+          if (!state.thinking) state.status = '模型正在思考…';
+          state.thinking += event.text;
         } else if (event.type === 'delta') {
+          if (state.status === '模型正在思考…') state.status = '正在生成翻译…';
           state.output += event.text;
         } else if (event.type === 'result') {
           state.output = event.text;
@@ -391,6 +399,11 @@ function applyProcessTranslation(): void {
   if (!state) return;
   applyTranslationResult(state);
   if (state.applied) message.value = '翻译结果已填入。';
+}
+
+function toggleTranslationThinking(): void {
+  const state = translationProcess.value;
+  if (state) state.thinkingOpen = !state.thinkingOpen;
 }
 
 function closeTranslationProcess(): void {
@@ -1248,6 +1261,27 @@ onBeforeUnmount(() => {
                 :class="translationAutoFill ? 'translate-x-5' : 'translate-x-0'"
               />
             </button>
+          </div>
+
+          <div v-if="translationProcess.thinking" class="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+            <button
+              type="button"
+              class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs text-neutral-300 hover:bg-white/[0.03]"
+              @click="toggleTranslationThinking"
+            >
+              <span class="flex items-center gap-2">
+                <span class="text-[10px] text-neutral-500">{{ translationProcess.thinkingOpen ? '▾' : '▸' }}</span>
+                思考过程
+                <span class="text-[11px] text-neutral-500">{{ translationProcess.thinking.length }} 字</span>
+              </span>
+              <span class="text-[11px] text-neutral-500">
+                {{ translationProcess.running ? '实时输出' : '已完成' }}
+              </span>
+            </button>
+            <pre
+              v-if="translationProcess.thinkingOpen"
+              class="max-h-56 overflow-auto whitespace-pre-wrap break-words border-t border-white/10 bg-black/30 px-4 py-3 text-[11px] leading-5 text-neutral-400"
+            >{{ translationProcess.thinking }}<span v-if="translationProcess.running" class="animate-pulse text-sky-300">▍</span></pre>
           </div>
 
           <div>

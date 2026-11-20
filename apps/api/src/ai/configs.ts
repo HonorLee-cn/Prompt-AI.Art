@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
   getSiteSettings,
+  normalizeLlmMaxTokens,
+  normalizeLlmTemperature,
   updateSiteSettings,
   type LlmConfigPublic,
   type LlmConfigSettings,
@@ -21,6 +23,8 @@ export interface LlmConfigInput {
   reverse?: boolean;
   translate?: boolean;
   reasoningEffort?: string | null;
+  maxTokens?: number;
+  temperature?: number;
 }
 
 function cleanUrl(value: string): string {
@@ -61,6 +65,8 @@ function publicConfig(config: LlmConfigSettings): LlmConfigPublic {
     reverse: config.reverse,
     translate: config.translate,
     reasoningEffort: config.reasoningEffort,
+    maxTokens: config.maxTokens,
+    temperature: config.temperature,
     apiKeyMasked,
     hasKey,
   };
@@ -108,6 +114,8 @@ export async function addLlmConfig(
     reverse,
     translate,
     reasoningEffort: cleanReasoningEffort(input.reasoningEffort),
+    maxTokens: normalizeLlmMaxTokens(input.maxTokens),
+    temperature: normalizeLlmTemperature(input.temperature),
   };
 
   await updateSiteSettings(actorId, {
@@ -135,6 +143,10 @@ export async function updateLlmConfig(
   if (input.apiKey?.trim()) next.apiKeyEnc = encryptSecret(input.apiKey.trim());
   if (input.reasoningEffort !== undefined) {
     next.reasoningEffort = cleanReasoningEffort(input.reasoningEffort);
+  }
+  if (input.maxTokens !== undefined) next.maxTokens = normalizeLlmMaxTokens(input.maxTokens);
+  if (input.temperature !== undefined) {
+    next.temperature = normalizeLlmTemperature(input.temperature);
   }
   assertCapabilities(next.reverse, next.translate);
 

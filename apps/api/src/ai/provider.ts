@@ -13,6 +13,8 @@ export interface AiConfig {
   reverse: boolean;
   translate: boolean;
   reasoningEffort: string | null;
+  maxTokens: number;
+  temperature: number;
   reversePrompt: string | null;
   translationPrompt: string | null;
 }
@@ -40,6 +42,8 @@ function runtimeLlmConfig(
     reverse: config.reverse,
     translate: config.translate,
     reasoningEffort: config.reasoningEffort,
+    maxTokens: config.maxTokens,
+    temperature: config.temperature,
     reversePrompt,
     translationPrompt,
   };
@@ -77,8 +81,8 @@ export async function chatCompletion(
   const payload: Record<string, unknown> = {
     model: ai.model,
     messages,
-    temperature: 0.2,
-    max_tokens: options.maxTokens ?? 1500,
+    temperature: ai.temperature,
+    max_tokens: options.maxTokens ?? ai.maxTokens,
   };
   if (ai.reasoningEffort) payload['reasoning_effort'] = ai.reasoningEffort;
 
@@ -142,15 +146,73 @@ export interface ChatStreamOptions {
   maxTokens?: number;
 }
 
+export interface ChatStreamChunk {
+  type: 'thinking' | 'content';
+  text: string;
+}
+
+const STREAM_IDLE_TIMEOUT_MS = Math.max(config.ai.timeoutMs, 5 * 60_000);
+
+function createIdleAbort(timeoutMs: number): {
+  controller: AbortController;
+  arm: () => void;
+  clear: () => void;
+  timedOut: () => boolean;
+} {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let didTimeout = false;
+
+  const arm = (): void => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      didTimeout = true;
+      controller.abort();
+    }, timeoutMs);
+  };
+  const clear = (): void => {
+    if (timer) clearTimeout(timer);
+    timer = null;
+  };
+
+  arm();
+  return { controller, arm, clear, timedOut: () => didTimeout };
+}
+
+interface StreamDelta {
+  content?: string;
+  reasoning_content?: string;
+  reasoning?: string;
+  thinking?: string;
+}
+
+function streamChunks(delta: StreamDelta | undefined): ChatStreamChunk[] {
+  if (!delta) return [];
+  const chunks: ChatStreamChunk[] = [];
+  for (const value of [delta.reasoning_content, delta.reasoning, delta.thinking]) {
+    if (typeof value === 'string' && value.length > 0) {
+      chunks.push({ type: 'thinking', text: value });
+    }
+  }
+  if (typeof delta.content === 'string' && delta.content.length > 0) {
+    chunks.push({ type: 'content', text: delta.content });
+  }
+  return chunks;
+}
+
 export async function* streamChatCompletion(
-  ai: Pick<AiConfig, 'baseUrl' | 'apiKey' | 'model' | 'reasoningEffort'>,
+  ai: Pick<
+    AiConfig,
+    'baseUrl' | 'apiKey' | 'model' | 'reasoningEffort' | 'maxTokens' | 'temperature'
+  >,
   messages: ChatMessage[],
   options: ChatStreamOptions = {},
-): AsyncGenerator<string> {
+): AsyncGenerator<ChatStreamChunk> {
   if (!ai.baseUrl || !ai.apiKey || !ai.model) {
     throw new AppError('AI_NOT_CONFIGURED');
   }
 
+  const idle = createIdleAbort(STREAM_IDLE_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(`${ai.baseUrl}/chat/completions`, {
@@ -162,21 +224,21 @@ export async function* streamChatCompletion(
       body: JSON.stringify({
         model: ai.model,
         messages,
-        temperature: 0.2,
-        max_tokens: options.maxTokens ?? 2000,
+        temperature: ai.temperature,
+        max_tokens: options.maxTokens ?? ai.maxTokens,
         stream: true,
         ...(ai.reasoningEffort ? { reasoning_effort: ai.reasoningEffort } : {}),
       }),
-      signal: AbortSignal.timeout(config.ai.timeoutMs),
+      signal: idle.controller.signal,
     });
-  } catch (error) {
-    if (error instanceof Error && error.name === 'TimeoutError') {
-      throw new AppError('AI_TIMEOUT');
-    }
+  } catch {
+    idle.clear();
+    if (idle.timedOut()) throw new AppError('AI_TIMEOUT');
     throw new AppError('AI_PROVIDER_ERROR');
   }
 
   if (!response.ok) {
+    idle.clear();
     const raw = await response.text().catch(() => '');
     let detail = raw.trim();
     try {
@@ -192,15 +254,22 @@ export async function* streamChatCompletion(
     throw new AppError('AI_PROVIDER_ERROR', `AI provider returned ${response.status}${suffix}`);
   }
 
-  if (!response.body) throw new AppError('AI_INVALID_RESPONSE');
+  if (!response.body) {
+    idle.clear();
+    throw new AppError('AI_INVALID_RESPONSE');
+  }
 
   const contentType = response.headers.get('content-type') ?? '';
   if (contentType.includes('application/json')) {
-    const payload = (await response.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const content = payload.choices?.[0]?.message?.content;
-    if (content) yield content;
+    try {
+      const payload = (await response.json()) as {
+        choices?: Array<{ message?: { content?: string; reasoning_content?: string } }>;
+      };
+      const message = payload.choices?.[0]?.message;
+      for (const chunk of streamChunks(message)) yield chunk;
+    } finally {
+      idle.clear();
+    }
     return;
   }
 
@@ -214,10 +283,23 @@ export async function* streamChatCompletion(
     return trimmed.slice(5).trim();
   };
 
+  const emit = (data: string): ChatStreamChunk[] => {
+    try {
+      const payload = JSON.parse(data) as {
+        choices?: Array<{ delta?: StreamDelta; message?: StreamDelta }>;
+      };
+      const choice = payload.choices?.[0];
+      return streamChunks(choice?.delta ?? choice?.message);
+    } catch {
+      return [];
+    }
+  };
+
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
+      idle.arm();
       buffer += decoder.decode(value, { stream: true });
       buffer = buffer.replace(/\r\n/g, '\n');
 
@@ -229,36 +311,19 @@ export async function* streamChatCompletion(
         const data = dataFromLine(line);
         if (!data) continue;
         if (data === '[DONE]') return;
-        try {
-          const payload = JSON.parse(data) as {
-            choices?: Array<{ delta?: { content?: string } }>;
-          };
-          const delta = payload.choices?.[0]?.delta?.content;
-          if (typeof delta === 'string' && delta.length > 0) yield delta;
-        } catch {
-          // Ignore malformed provider chunks.
-        }
+        for (const chunk of emit(data)) yield chunk;
       }
     }
 
     const data = dataFromLine(buffer);
     if (data && data !== '[DONE]') {
-      try {
-        const payload = JSON.parse(data) as {
-          choices?: Array<{ delta?: { content?: string } }>;
-        };
-        const delta = payload.choices?.[0]?.delta?.content;
-        if (typeof delta === 'string' && delta.length > 0) yield delta;
-      } catch {
-        // Ignore malformed trailing data.
-      }
+      for (const chunk of emit(data)) yield chunk;
     }
-  } catch (error) {
-    if (error instanceof Error && error.name === 'TimeoutError') {
-      throw new AppError('AI_TIMEOUT');
-    }
+  } catch {
+    if (idle.timedOut()) throw new AppError('AI_TIMEOUT');
     throw new AppError('AI_PROVIDER_ERROR');
   } finally {
+    idle.clear();
     reader.releaseLock();
   }
 }
