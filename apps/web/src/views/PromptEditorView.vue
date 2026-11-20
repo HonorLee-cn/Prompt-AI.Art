@@ -392,8 +392,8 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
         <span v-else-if="draftSaved">{{ t('me.saved') }}</span>
       </div>
 
-      <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div class="space-y-5">
+      <div class="mt-6 grid items-stretch gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div class="flex min-h-full flex-col gap-5">
           <div>
             <div class="flex items-center justify-between gap-3">
               <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
@@ -429,7 +429,7 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
             />
           </div>
 
-          <div>
+          <div class="flex flex-1 flex-col">
             <div class="flex items-center justify-between">
               <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
                 t('me.promptZh')
@@ -444,12 +444,12 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
             </div>
             <textarea
               v-model="form.promptZh"
-              rows="5"
-              class="mt-2 w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
+              rows="7"
+              class="mt-2 min-h-[11rem] w-full flex-1 resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
             />
           </div>
 
-          <div>
+          <div class="flex flex-1 flex-col">
             <div class="flex items-center justify-between">
               <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
                 t('me.promptEn')
@@ -464,8 +464,8 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
             </div>
             <textarea
               v-model="form.promptEn"
-              rows="5"
-              class="mt-2 w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
+              rows="7"
+              class="mt-2 min-h-[11rem] w-full flex-1 resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
             />
           </div>
 
@@ -507,7 +507,7 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
           </div>
         </div>
 
-        <aside class="space-y-5">
+        <aside class="flex h-full flex-col gap-5">
           <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
             <div class="flex items-center justify-between">
               <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
@@ -581,12 +581,12 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
             <label class="mt-4 block text-xs uppercase tracking-[0.2em] text-neutral-500">{{
               t('me.nsfwLabel')
             }}</label>
-            <div class="mt-2 inline-flex h-10 items-center rounded-xl border border-white/10 bg-neutral-900/80 p-1">
+            <div class="mt-2 flex h-10 w-full items-center rounded-xl border border-white/10 bg-neutral-900/80 p-1">
               <button
                 v-for="level in ([0, 1, 2] as const)"
                 :key="level"
                 type="button"
-                class="h-8 rounded-lg px-3 text-xs transition"
+                class="h-8 flex-1 rounded-lg px-3 text-xs transition"
                 :class="
                   Number(form.nsfwLevel) === level
                     ? level === 2
