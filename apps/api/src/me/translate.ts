@@ -160,7 +160,9 @@ async function buildConfiguredLlmMessages(input: TranslateInput): Promise<{
 
   const targetLanguage = input.to === 'zh' ? '中文' : 'English';
   const systemPrompt = ai.translationPrompt?.trim() || translationInstruction(input);
-  const systemContent = `【目标语言】${targetLanguage}\n\n${systemPrompt}`;
+  const systemContent =
+    `【目标语言】${targetLanguage}\n\n${systemPrompt}\n\n` +
+    `【输出要求】最终译文必须使用${targetLanguage}；若上方规则与目标语言冲突，以目标语言为准。`;
   const messages: ChatMessage[] = [
     { role: 'system', content: systemContent },
     { role: 'user', content: input.text },

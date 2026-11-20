@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AdminLayout from '../components/AdminLayout.vue';
 import { adminApi } from '../lib/api';
 import type { AdminSettings } from '../types';
@@ -27,11 +27,15 @@ function apply(settings: AdminSettings): void {
 }
 
 async function load(): Promise<void> {
+  const kind = props.kind;
   loading.value = true;
+  message.value = '';
   try {
-    apply((await adminApi.settings()).settings);
+    const settings = (await adminApi.settings()).settings;
+    if (props.kind !== kind) return;
+    apply(settings);
   } finally {
-    loading.value = false;
+    if (props.kind === kind) loading.value = false;
   }
 }
 
@@ -52,7 +56,7 @@ async function save(): Promise<void> {
   }
 }
 
-onMounted(() => void load());
+watch(() => props.kind, () => void load(), { immediate: true });
 </script>
 
 <template>
