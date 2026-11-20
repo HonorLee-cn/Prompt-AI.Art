@@ -513,34 +513,38 @@ onMounted(() => void load());
                 @click="loadReasoningEfforts"
               >{{ loadingEfforts ? '获取中…' : '获取能力' }}</button>
             </div>
-            <div class="flex flex-wrap gap-2" role="group" aria-label="思考强度">
+            <div
+              class="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border border-white/10 bg-neutral-900/80 p-1"
+              role="group"
+              aria-label="思考强度"
+            >
               <button
                 type="button"
-                class="rounded-full border px-3 py-1.5 text-xs transition"
+                class="h-8 shrink-0 whitespace-nowrap rounded-lg px-3 text-xs transition"
                 :class="
                   form.reasoningEffort === ''
-                    ? 'border-sky-400/40 bg-sky-400/10 text-sky-200'
-                    : 'border-white/10 bg-white/[0.03] text-neutral-400 hover:border-white/20 hover:text-neutral-200'
+                    ? 'bg-white/10 text-neutral-200'
+                    : 'text-neutral-500 hover:text-neutral-300'
                 "
                 @click="form.reasoningEffort = ''"
               >
-                默认（不设置）
+                默认
               </button>
               <button
                 v-for="effort in effortOptions"
                 :key="effort"
                 type="button"
-                class="rounded-full border px-3 py-1.5 text-xs transition"
+                class="h-8 shrink-0 whitespace-nowrap rounded-lg px-3 text-xs transition"
                 :class="
                   form.reasoningEffort === effort
                     ? effort === 'disabled'
-                      ? 'border-amber-400/40 bg-amber-400/10 text-amber-200'
-                      : 'border-sky-400/40 bg-sky-400/10 text-sky-200'
-                    : 'border-white/10 bg-white/[0.03] text-neutral-400 hover:border-white/20 hover:text-neutral-200'
+                      ? 'bg-amber-500/15 text-amber-200'
+                      : 'bg-sky-500/15 text-sky-200'
+                    : 'text-neutral-500 hover:text-neutral-300'
                 "
                 @click="form.reasoningEffort = effort"
               >
-                {{ effort === 'disabled' ? 'disabled（关闭思考）' : effort }}
+                {{ effort === 'disabled' ? 'disabled' : effort }}
               </button>
             </div>
             <p class="text-[11px] text-neutral-500" :class="effortSource === 'remote' ? 'text-emerald-400/80' : ''">
