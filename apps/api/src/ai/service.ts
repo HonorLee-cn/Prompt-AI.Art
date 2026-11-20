@@ -5,6 +5,7 @@ import { and, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import { db } from '../db/client';
 import { aiJobs, media } from '../db/schema';
 import { config } from '../config/env';
+import { UPLOAD_LIMITS } from '@promptai/shared';
 import { AppError } from '../errors';
 import { logger } from '../lib/logger';
 import { absolutePath } from '../media/paths';
@@ -49,10 +50,18 @@ async function prepareImage(imageMediaId: string): Promise<string> {
   if (row.kind !== 'image') throw new AppError('MEDIA_INVALID', 'Only images can be reversed.');
 
   const buffer = await readFile(absolutePath(row.storageKey));
-  const processed = await sharp(buffer)
+  // Re-encode through a fresh JPEG pipeline. Uploaded media is already WebP,
+  // but this also strips any decoded EXIF/XMP/ICC/PNG text metadata and alpha,
+  // so models never receive source-workflow or character-card payloads.
+  const processed = await sharp(buffer, {
+    failOn: 'error',
+    limitInputPixels: UPLOAD_LIMITS.imageMaxPixels,
+  })
     .rotate()
     .resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true })
-    .jpeg({ quality: 82 })
+    .flatten({ background: { r: 0, g: 0, b: 0 } })
+    .toColourspace('srgb')
+    .jpeg({ quality: 82, mozjpeg: true })
     .toBuffer();
 
   return `data:image/jpeg;base64,${processed.toString('base64')}`;
