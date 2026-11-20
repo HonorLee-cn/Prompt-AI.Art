@@ -57,16 +57,62 @@ async function prepareImage(imageMediaId: string): Promise<string> {
   return `data:image/jpeg;base64,${processed.toString('base64')}`;
 }
 
+function fallbackReverseResult(content: string, language: 'zh' | 'en'): ReverseResult {
+  const text = content
+    .trim()
+    .replace(/^```(?:json|text)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim();
+  return {
+    title: language === 'en' ? 'AI reverse result' : 'AI 反推结果',
+    promptZh: language === 'zh' ? text : '',
+    promptEn: language === 'en' ? text : '',
+    negativePrompt: '',
+    nsfwLevel: 0,
+  };
+}
+
+function parseReverseResult(content: string, language: 'zh' | 'en'): ReverseResult | null {
+  try {
+    const parsed = parseJsonObject(content);
+    const result = reverseResultSchema.safeParse(parsed);
+    if (result.success) return result.data;
+
+    if (parsed && typeof parsed === 'object') {
+      const record = parsed as Record<string, unknown>;
+      const promptZh = typeof record.promptZh === 'string' ? record.promptZh.trim() : '';
+      const promptEn = typeof record.promptEn === 'string' ? record.promptEn.trim() : '';
+      if (promptZh || promptEn) {
+        return {
+          ...fallbackReverseResult(promptZh || promptEn, language),
+          promptZh: language === 'zh' ? promptZh || promptEn : '',
+          promptEn: language === 'en' ? promptEn || promptZh : '',
+          nsfwLevel:
+            typeof record.nsfwLevel === 'number' &&
+            Number.isInteger(record.nsfwLevel) &&
+            record.nsfwLevel >= 0 &&
+            record.nsfwLevel <= 2
+              ? record.nsfwLevel
+              : 0,
+        };
+      }
+    }
+  } catch {
+    // Custom prompts may return structured text instead of JSON.
+  }
+  return null;
+}
+
 async function reverseImage(imageDataUrl: string, language: 'zh' | 'en'): Promise<ReverseResult> {
   const [ai] = await getLlmConfigs('reverse');
   if (!ai) throw new AppError('AI_NOT_CONFIGURED');
 
+  const customPrompt = ai.reversePrompt?.trim();
   const target = language === 'en' ? 'English' : 'Simplified Chinese';
   const targetField = language === 'en' ? 'promptEn' : 'promptZh';
   const otherField = language === 'en' ? 'promptZh' : 'promptEn';
-  const system = `${ai.reversePrompt || SYSTEM_PROMPT}
-
-Target language: ${target}. ` +
+  const system =
+    `${customPrompt || SYSTEM_PROMPT}\n\nTarget language: ${target}. ` +
     `Put the title, prompt and negative prompt in ${target}; fill only ${targetField} and leave ${otherField} empty. ` +
     'Do not output tags.';
 
@@ -84,23 +130,27 @@ Target language: ${target}. ` +
   let lastError = '';
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const content = await chatCompletion(ai, messages, { maxTokens: 2000, json: true });
+    // A custom reverse prompt may describe a plain-text format. Do not force JSON
+    // response_format in that case; accept JSON or wrap the returned text.
+    const content = await chatCompletion(ai, messages, {
+      maxTokens: 2000,
+      json: !customPrompt,
+    });
 
-    try {
-      const parsed = parseJsonObject(content);
-      return reverseResultSchema.parse(parsed);
-    } catch (error) {
-      lastError = error instanceof Error ? error.message : 'Invalid JSON';
-      messages.push(
-        { role: 'assistant', content },
-        {
-          role: 'user',
-          content:
-            `Your previous response was invalid: ${lastError}. ` +
-            'Return ONLY a valid JSON object matching the required schema, no markdown.',
-        },
-      );
-    }
+    const parsed = parseReverseResult(content, language);
+    if (parsed) return parsed;
+    if (customPrompt) return fallbackReverseResult(content, language);
+
+    lastError = 'Response did not match the expected JSON shape.';
+    messages.push(
+      { role: 'assistant', content },
+      {
+        role: 'user',
+        content:
+          `Your previous response was invalid: ${lastError}. ` +
+          'Return ONLY a valid JSON object matching the required schema, no markdown.',
+      },
+    );
   }
 
   throw new AppError('AI_INVALID_RESPONSE', lastError);
