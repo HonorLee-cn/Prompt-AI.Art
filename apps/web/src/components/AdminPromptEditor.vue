@@ -400,7 +400,12 @@ function applyProcessTranslation(): void {
   const state = translationProcess.value;
   if (!state) return;
   applyTranslationResult(state);
-  if (state.applied) message.value = '翻译结果已填入。';
+  if (!state.applied) return;
+  message.value = '翻译结果已填入。';
+  if (translationProcess.value?.token === state.token) {
+    translationProcess.value = null;
+    translatingField.value = '';
+  }
 }
 
 function toggleTranslationThinking(): void {
