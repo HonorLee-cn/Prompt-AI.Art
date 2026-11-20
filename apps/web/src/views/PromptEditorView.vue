@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router';
 import MeLayout from '../components/MeLayout.vue';
 import TagPicker from '../components/TagPicker.vue';
 import { ApiError, api } from '../lib/api';
+import { NEGATIVE_PROMPT_ENABLED } from '../lib/features';
 import { localePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
@@ -468,7 +469,7 @@ onBeforeUnmount(() => window.clearTimeout(draftTimer));
             />
           </div>
 
-          <div>
+          <div v-if="NEGATIVE_PROMPT_ENABLED">
             <div class="flex items-center justify-between gap-3">
               <label class="text-xs uppercase tracking-[0.2em] text-neutral-500">{{
                 t('me.negativeZhLabel')

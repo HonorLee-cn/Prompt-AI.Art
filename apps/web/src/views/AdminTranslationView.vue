@@ -34,7 +34,7 @@ const form = reactive({
 
 const scopeOptions: Array<{ value: TranslationScope; label: string; hint: string }> = [
   { value: 'title', label: '用于标题翻译', hint: '标题、英文标题' },
-  { value: 'prompt', label: '用于提示词翻译', hint: '提示词、反向提示词' },
+  { value: 'prompt', label: '用于提示词翻译', hint: '提示词' },
 ];
 
 const draggingId = ref<string | null>(null);

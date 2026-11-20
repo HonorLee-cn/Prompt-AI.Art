@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router';
 import MeLayout from '../components/MeLayout.vue';
 import TagPicker from '../components/TagPicker.vue';
 import { ApiError, aiApi, api } from '../lib/api';
+import { NEGATIVE_PROMPT_ENABLED } from '../lib/features';
 import { localePath } from '../router';
 import type { AiJob, MediaUpload, Tag } from '../types';
 
@@ -343,7 +344,7 @@ onBeforeUnmount(() => {
               class="mt-1 w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm leading-6 text-neutral-200 outline-none focus:border-sky-400/50"
             />
           </div>
-          <div>
+          <div v-if="NEGATIVE_PROMPT_ENABLED">
             <label class="text-xs text-neutral-500">{{ t('reverse.negative') }}</label>
             <input
               v-model="form.negativePrompt"

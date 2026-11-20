@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { localePath } from '../router';
 import { localizedTagName } from '../lib/tagLabel';
+import { NEGATIVE_PROMPT_ENABLED } from '../lib/features';
 import { localizedPromptNegative, localizedPromptTitle } from '../lib/promptText';
 import { useToastStore } from '../stores/toast';
 import type { Prompt } from '../types';
@@ -274,7 +275,7 @@ async function copyText(value: string | null | undefined): Promise<void> {
         </p>
       </section>
 
-      <section v-if="activeNegative" class="space-y-2">
+      <section v-if="NEGATIVE_PROMPT_ENABLED && activeNegative" class="space-y-2">
         <h2 class="text-xs uppercase tracking-[0.2em] text-neutral-500">
           {{ t('detail.negative') }}
         </h2>

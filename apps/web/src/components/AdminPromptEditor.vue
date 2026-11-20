@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { adminApi, api, ApiError } from '../lib/api';
 import TranslateAction from './TranslateAction.vue';
 import { localizedTagName, tagSearchText } from '../lib/tagLabel';
+import { NEGATIVE_PROMPT_ENABLED } from '../lib/features';
 import type {
   MediaRemoteState,
   Prompt,
@@ -846,7 +847,7 @@ onBeforeUnmount(() => {
           />
         </div>
 
-        <div>
+        <div v-if="NEGATIVE_PROMPT_ENABLED">
           <div class="flex items-center justify-between gap-3">
             <label class="text-xs text-neutral-500">反向提示词（中文）</label>
             <TranslateAction
