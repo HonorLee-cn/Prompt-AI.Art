@@ -69,6 +69,29 @@ export async function getLlmConfigById(id: string): Promise<AiConfig | null> {
 }
 
 
+function isArkEndpoint(baseUrl: string | null): boolean {
+  return Boolean(baseUrl && /(^|\.)volces\.com(?::|\/|$)|(^|\.)volcengineapi\.com/i.test(baseUrl));
+}
+
+function applyReasoningOptions(
+  payload: Record<string, unknown>,
+  ai: Pick<AiConfig, 'baseUrl' | 'reasoningEffort'>,
+): void {
+  if (!ai.reasoningEffort) return;
+  if (ai.reasoningEffort === 'disabled') {
+    // Ark exposes an explicit thinking switch; OpenAI-compatible proxies may ignore it.
+    if (isArkEndpoint(ai.baseUrl)) payload['thinking'] = { type: 'disabled' };
+    return;
+  }
+  payload['reasoning_effort'] = ai.reasoningEffort;
+}
+
+function reasoningPayload(ai: Pick<AiConfig, 'baseUrl' | 'reasoningEffort'>): Record<string, unknown> {
+  const payload: Record<string, unknown> = {};
+  applyReasoningOptions(payload, ai);
+  return payload;
+}
+
 export async function chatCompletion(
   ai: AiConfig,
   messages: ChatMessage[],
@@ -84,7 +107,7 @@ export async function chatCompletion(
     temperature: ai.temperature,
     max_tokens: options.maxTokens ?? ai.maxTokens,
   };
-  if (ai.reasoningEffort) payload['reasoning_effort'] = ai.reasoningEffort;
+  applyReasoningOptions(payload, ai);
 
   if (options.json !== false) {
     payload['response_format'] = { type: 'json_object' };
@@ -227,7 +250,7 @@ export async function* streamChatCompletion(
         temperature: ai.temperature,
         max_tokens: options.maxTokens ?? ai.maxTokens,
         stream: true,
-        ...(ai.reasoningEffort ? { reasoning_effort: ai.reasoningEffort } : {}),
+        ...reasoningPayload(ai),
       }),
       signal: idle.controller.signal,
     });

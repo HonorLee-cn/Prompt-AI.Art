@@ -18,15 +18,20 @@ const modelOptions = ref<string[]>([]);
 const loadingModels = ref(false);
 const modelMessage = ref('');
 const DEFAULT_EFFORTS = ['minimal', 'low', 'medium', 'high'];
-const effortOptions = ref<string[]>([...DEFAULT_EFFORTS]);
+const DISABLED_EFFORT = 'disabled';
+const effortOptions = ref<string[]>(withDisabledEffort(DEFAULT_EFFORTS));
 const effortSource = ref<'remote' | 'fallback'>('fallback');
 const loadingEfforts = ref(false);
-const effortMessage = ref('常用档位：minimal / low / medium / high');
+const effortMessage = ref('常用档位：minimal / low / medium / high；disabled 表示关闭思考');
 
 const busyId = ref<string | null>(null);
 const testMessages = reactive<Record<string, string>>({});
 const dragId = ref<string | null>(null);
 const dragOverId = ref<string | null>(null);
+
+function withDisabledEffort(options: string[]): string[] {
+  return [...new Set([...options, DISABLED_EFFORT])];
+}
 
 const form = reactive({
   label: '',
@@ -54,9 +59,9 @@ function resetForm(): void {
   form.temperature = 0.2;
   modelOptions.value = [];
   modelMessage.value = '';
-  effortOptions.value = [...DEFAULT_EFFORTS];
+  effortOptions.value = withDisabledEffort(DEFAULT_EFFORTS);
   effortSource.value = 'fallback';
-  effortMessage.value = '常用档位：minimal / low / medium / high';
+  effortMessage.value = '常用档位：minimal / low / medium / high；disabled 表示关闭思考';
   formError.value = '';
 }
 
@@ -171,19 +176,19 @@ async function loadReasoningEfforts(): Promise<void> {
       model,
       ...(typedKey ? { baseUrl, apiKey: typedKey } : { configId: editingId.value ?? undefined }),
     });
-    effortOptions.value = result.efforts;
+    effortOptions.value = withDisabledEffort(result.efforts);
     effortSource.value = result.source;
     if (form.reasoningEffort && !effortOptions.value.includes(form.reasoningEffort)) {
       effortOptions.value = [form.reasoningEffort, ...effortOptions.value];
     }
     effortMessage.value =
       result.source === 'remote'
-        ? `远端提供 ${result.efforts.length} 档思考强度`
-        : '远端未提供，已使用常用档位 minimal / low / medium / high';
+        ? `远端提供 ${result.efforts.length} 档思考强度，可额外选择 disabled`
+        : '远端未提供，已使用常用档位 minimal / low / medium / high，可额外选择 disabled';
   } catch (value) {
-    effortOptions.value = [...DEFAULT_EFFORTS];
+    effortOptions.value = withDisabledEffort(DEFAULT_EFFORTS);
     effortSource.value = 'fallback';
-    effortMessage.value = `获取失败，已使用常用档位${value instanceof Error ? `：${value.message}` : ''}`;
+    effortMessage.value = `获取失败，已使用常用档位（可手动选择 disabled）${value instanceof Error ? `：${value.message}` : ''}`;
   } finally {
     loadingEfforts.value = false;
   }
@@ -380,7 +385,7 @@ onMounted(() => void load());
                 <span
                   v-if="config.reasoningEffort"
                   class="rounded-full bg-violet-400/10 px-2 py-0.5 text-[10px] text-violet-300"
-                >思考：{{ config.reasoningEffort }}</span>
+                >思考：{{ config.reasoningEffort === 'disabled' ? '已关闭' : config.reasoningEffort }}</span>
                 <span class="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-neutral-400">
                   {{ config.maxTokens }} tokens · 温度 {{ config.temperature }}
                 </span>
@@ -513,10 +518,15 @@ onMounted(() => void load());
               class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-100 outline-none focus:border-sky-400/50"
             >
               <option value="">默认（不设置）</option>
-              <option v-for="effort in effortOptions" :key="effort" :value="effort">{{ effort }}</option>
+              <option v-for="effort in effortOptions" :key="effort" :value="effort">
+                {{ effort === 'disabled' ? 'disabled（关闭思考）' : effort }}
+              </option>
             </select>
             <p class="text-[11px] text-neutral-500" :class="effortSource === 'remote' ? 'text-emerald-400/80' : ''">
               {{ effortMessage }}
+            </p>
+            <p class="text-[11px] text-neutral-600">
+              disabled 会向火山方舟发送 thinking.type=disabled；其他 OpenAI 兼容接口可能忽略该开关。
             </p>
           </div>
 
