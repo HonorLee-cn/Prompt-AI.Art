@@ -71,6 +71,13 @@
       "when": 1795203354508,
       "tag": "0009_high_bastion",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795243462047,
+      "tag": "0010_small_zodiak",
+      "breakpoints": true
     }
   ]
 }

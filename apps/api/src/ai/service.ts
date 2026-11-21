@@ -10,12 +10,15 @@ import { AppError } from '../errors';
 import { logger } from '../lib/logger';
 import { absolutePath } from '../media/paths';
 import { getMediaWithVariants, serializeMedia } from '../media/service';
-import { getLlmConfigs, chatCompletion, type ChatMessage } from './provider';
+import { getLlmConfigs, chatCompletion, type AiChatDebug, type ChatMessage } from './provider';
 import { parseJsonObject, reverseResultSchema, SYSTEM_PROMPT, type ReverseResult } from './prompt';
 
 type AiJobRow = typeof aiJobs.$inferSelect;
 
-export async function serializeJob(job: AiJobRow): Promise<Record<string, unknown>> {
+export async function serializeJob(
+  job: AiJobRow,
+  includeDebug = false,
+): Promise<Record<string, unknown>> {
   let mediaPayload: Record<string, unknown> | null = null;
 
   if (job.mediaId) {
@@ -36,10 +39,13 @@ export async function serializeJob(job: AiJobRow): Promise<Record<string, unknow
     cached: job.cached,
     attempts: job.attempts,
     language: job.language,
+    model: job.model,
+    promptVersion: job.promptVersion,
     media: mediaPayload,
     createdAt: job.createdAt,
     startedAt: job.startedAt,
     finishedAt: job.finishedAt,
+    ...(includeDebug ? { debug: job.debug ?? null } : {}),
   };
 }
 
@@ -137,20 +143,53 @@ async function reverseImage(imageDataUrl: string, language: 'zh' | 'en'): Promis
     },
   ];
 
+  const attempts: Array<{ attempt: number; chat: AiChatDebug; parse: string | null }> = [];
+  const debugBase = () => ({
+    config: { id: ai.id, label: ai.label, baseUrl: ai.baseUrl, model: ai.model },
+    language,
+    customPrompt: Boolean(customPrompt),
+    systemPromptChars: system.length,
+    imageDataUrlChars: imageDataUrl.length,
+    attempts,
+  });
+
   let lastError = '';
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     // A custom reverse prompt may describe a plain-text format. Do not force JSON
     // response_format in that case; accept JSON or wrap the returned text.
-    const content = await chatCompletion(ai, messages, {
-      maxTokens: 2000,
-      json: !customPrompt,
-    });
+    let content: string;
+    try {
+      content = await chatCompletion(ai, messages, {
+        maxTokens: 2000,
+        json: !customPrompt,
+        onDebug: (chat) => attempts.push({ attempt: attempt + 1, chat, parse: null }),
+      });
+    } catch (error) {
+      const debug = {
+        ...debugBase(),
+        error: error instanceof Error ? error.message : String(error),
+      };
+      if (error instanceof AppError) {
+        throw new AppError(error.code, error.message, { debug });
+      }
+      throw new AppError('AI_PROVIDER_ERROR', undefined, { debug });
+    }
 
     const parsed = parseReverseResult(content, language);
-    if (parsed) return parsed;
-    if (customPrompt) return fallbackReverseResult(content, language);
+    if (parsed) {
+      const record = attempts[attempts.length - 1];
+      if (record) record.parse = 'json';
+      return parsed;
+    }
+    if (customPrompt) {
+      const record = attempts[attempts.length - 1];
+      if (record) record.parse = 'plain-text-fallback';
+      return fallbackReverseResult(content, language);
+    }
 
+    const record = attempts[attempts.length - 1];
+    if (record) record.parse = 'invalid-json';
     lastError = 'Response did not match the expected JSON shape.';
     messages.push(
       { role: 'assistant', content },
@@ -163,7 +202,7 @@ async function reverseImage(imageDataUrl: string, language: 'zh' | 'en'): Promis
     );
   }
 
-  throw new AppError('AI_INVALID_RESPONSE', lastError);
+  throw new AppError('AI_INVALID_RESPONSE', lastError, { debug: debugBase() });
 }
 
 export async function runAiJob(jobId: string): Promise<void> {
@@ -192,12 +231,18 @@ export async function runAiJob(jobId: string): Promise<void> {
         result,
         errorCode: null,
         errorMessage: null,
+        debug: null,
         finishedAt: new Date(),
       })
       .where(eq(aiJobs.id, jobId));
   } catch (error) {
     const code = error instanceof AppError ? error.code : 'AI_PROVIDER_ERROR';
     const message = error instanceof Error ? error.message : 'AI provider request failed.';
+    const details = error instanceof AppError ? error.details : null;
+    const debug =
+      details && typeof details === 'object' && 'debug' in details
+        ? ((details as { debug?: Record<string, unknown> }).debug ?? null)
+        : null;
 
     await db
       .update(aiJobs)
@@ -205,6 +250,7 @@ export async function runAiJob(jobId: string): Promise<void> {
         status: 'failed',
         errorCode: code,
         errorMessage: message,
+        debug,
         finishedAt: new Date(),
       })
       .where(eq(aiJobs.id, jobId));
@@ -288,7 +334,11 @@ export async function createReverseJob(input: {
   return serializeJob(job);
 }
 
-export async function getOwnedJob(userId: string, jobId: string): Promise<Record<string, unknown>> {
+export async function getOwnedJob(
+  userId: string,
+  jobId: string,
+  includeDebug = false,
+): Promise<Record<string, unknown>> {
   const [job] = await db
     .select()
     .from(aiJobs)
@@ -296,7 +346,7 @@ export async function getOwnedJob(userId: string, jobId: string): Promise<Record
     .limit(1);
 
   if (!job) throw new AppError('NOT_FOUND', 'AI job not found.');
-  return serializeJob(job);
+  return serializeJob(job, includeDebug);
 }
 
 export async function recoverAiJobs(): Promise<void> {

@@ -93,5 +93,5 @@ aiRouter.get('/jobs/:id', requireAuth, async (req, res) => {
   if (!auth) throw new AppError('AUTH_REQUIRED');
 
   const id = requireUuidParam(req.params.id);
-  res.json({ job: await getOwnedJob(auth.user.id, id) });
+  res.json({ job: await getOwnedJob(auth.user.id, id, auth.user.role === 'admin') });
 });

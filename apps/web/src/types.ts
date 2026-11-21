@@ -364,6 +364,9 @@ export interface AiJob {
   cached: boolean;
   attempts: number;
   language?: 'zh' | 'en';
+  model?: string;
+  promptVersion?: string;
+  debug?: Record<string, unknown> | null;
   media: MediaUpload | null;
   createdAt: string;
   startedAt: string | null;

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import MeLayout from '../components/MeLayout.vue';
 import TagPicker from '../components/TagPicker.vue';
+import { useAuthStore } from '../stores/auth';
 import { ApiError, aiApi, api } from '../lib/api';
 import { NEGATIVE_PROMPT_ENABLED } from '../lib/features';
 import { localePath } from '../router';
@@ -11,6 +12,8 @@ import type { AiJob, MediaUpload, Tag } from '../types';
 
 const { t, locale } = useI18n();
 const router = useRouter();
+const authStore = useAuthStore();
+const isAdmin = computed(() => authStore.isAdmin);
 
 const fileInput = ref<HTMLInputElement | null>(null);
 const file = ref<File | null>(null);
@@ -21,10 +24,28 @@ const media = ref<MediaUpload | null>(null);
 const polling = ref(false);
 const error = ref('');
 const availableTags = ref<Tag[]>([]);
+const debugJob = ref<AiJob | null>(null);
+const debugOpen = ref(false);
 
 const activeLanguage = computed<'zh' | 'en'>(() =>
   String(locale.value).toLowerCase().startsWith('en') ? 'en' : 'zh',
 );
+
+const debugText = computed(() => {
+  const value = debugJob.value;
+  if (!value) return '{}';
+  return JSON.stringify(
+    value.debug ?? {
+      model: value.model ?? null,
+      promptVersion: value.promptVersion ?? null,
+      status: value.status,
+      errorCode: value.errorCode,
+      errorMessage: value.errorMessage,
+    },
+    null,
+    2,
+  );
+});
 
 const progressText = computed(() => {
   if (!polling.value) return '';
@@ -86,6 +107,11 @@ function applyResult(value: AiJob): void {
   media.value = value.media;
 }
 
+function rememberDebug(value: AiJob): void {
+  debugJob.value = value;
+  if (isAdmin.value) debugOpen.value = true;
+}
+
 function stopPolling(): void {
   window.clearInterval(timer);
   timer = undefined;
@@ -121,6 +147,7 @@ function poll(): void {
             500,
           ),
         );
+        rememberDebug(response.job);
         stopPolling();
       }
     } catch (caught) {
@@ -135,6 +162,8 @@ async function start(request: Promise<{ job: AiJob }>): Promise<void> {
   error.value = '';
   job.value = null;
   media.value = null;
+  debugJob.value = null;
+  debugOpen.value = false;
   clearForm();
   polling.value = true;
 
@@ -153,6 +182,7 @@ async function start(request: Promise<{ job: AiJob }>): Promise<void> {
           500,
         ),
       );
+      rememberDebug(response.job);
       polling.value = false;
     } else {
       poll();
@@ -169,6 +199,8 @@ function applyFile(selected: File): void {
   job.value = null;
   media.value = null;
   error.value = '';
+  debugJob.value = null;
+  debugOpen.value = false;
   clearForm();
   if (preview.value.startsWith('blob:')) URL.revokeObjectURL(preview.value);
   preview.value = URL.createObjectURL(selected);
@@ -402,14 +434,24 @@ onBeforeUnmount(() => {
             </div>
             <p class="mt-4 text-sm font-medium text-rose-200">{{ t('reverse.failed') }}</p>
             <p class="mt-2 max-w-sm text-xs leading-5 text-neutral-400">{{ error }}</p>
-            <button
-              v-if="file"
-              type="button"
-              class="mt-5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs text-neutral-200 transition hover:border-white/25 hover:bg-white/[0.08]"
-              @click="submitFile"
-            >
-              {{ t('reverse.retry') }}
-            </button>
+            <div class="mt-5 flex items-center gap-2">
+              <button
+                v-if="file"
+                type="button"
+                class="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs text-neutral-200 transition hover:border-white/25 hover:bg-white/[0.08]"
+                @click="submitFile"
+              >
+                {{ t('reverse.retry') }}
+              </button>
+              <button
+                v-if="isAdmin && debugJob"
+                type="button"
+                class="rounded-full border border-sky-400/25 bg-sky-400/10 px-4 py-2 text-xs text-sky-200 transition hover:bg-sky-400/15"
+                @click="debugOpen = true"
+              >
+                {{ t('reverse.aiInfo') }}
+              </button>
+            </div>
           </template>
 
           <template v-else-if="polling">
@@ -434,5 +476,32 @@ onBeforeUnmount(() => {
         </div>
       </section>
     </div>
+    <Teleport to="body">
+      <div
+        v-if="debugOpen && debugJob"
+        class="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        @click.self="debugOpen = false"
+      >
+        <div class="max-h-[86vh] w-full max-w-3xl overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 shadow-2xl">
+          <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
+            <div>
+              <h2 class="text-sm font-semibold text-neutral-100">{{ t('reverse.aiInfoTitle') }}</h2>
+              <p class="mt-1 text-[11px] text-neutral-500">{{ t('reverse.aiInfoHint') }}</p>
+            </div>
+            <button
+              type="button"
+              class="rounded-full border border-white/10 px-3 py-1 text-xs text-neutral-400 hover:text-neutral-100"
+              @click="debugOpen = false"
+            >
+              {{ t('reverse.aiInfoClose') }}
+            </button>
+          </div>
+          <div class="border-b border-white/10 px-5 py-3 text-xs text-neutral-400">
+            {{ debugJob.model || '—' }} · {{ debugJob.status }} · {{ debugJob.errorCode || '—' }}
+          </div>
+          <pre class="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words bg-black/30 p-5 text-[11px] leading-5 text-neutral-300">{{ debugText }}</pre>
+        </div>
+      </div>
+    </Teleport>
   </MeLayout>
 </template>

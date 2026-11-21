@@ -19,6 +19,28 @@ export interface AiConfig {
   translationPrompt: string | null;
 }
 
+
+export interface AiChatDebug {
+  config: { id: string; label: string; baseUrl: string | null; model: string | null };
+  request: {
+    json: boolean;
+    maxTokens: number;
+    temperature: number;
+    reasoningEffort: string | null;
+    messageCount: number;
+  };
+  response: {
+    status: number;
+    finishReason: string | null;
+    contentType: string;
+    contentLength: number;
+    reasoningLength: number;
+    completionTokens: number | null;
+    totalTokens: number | null;
+    rawPreview: string;
+  };
+}
+
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
   content:
@@ -95,7 +117,7 @@ function reasoningPayload(ai: Pick<AiConfig, 'baseUrl' | 'reasoningEffort'>): Re
 export async function chatCompletion(
   ai: AiConfig,
   messages: ChatMessage[],
-  options: { maxTokens?: number; json?: boolean } = {},
+  options: { maxTokens?: number; json?: boolean; onDebug?: (debug: AiChatDebug) => void } = {},
 ): Promise<string> {
   if (!ai.enabled || !ai.baseUrl || !ai.apiKey || !ai.model) {
     throw new AppError('AI_NOT_CONFIGURED');
@@ -140,6 +162,15 @@ export async function chatCompletion(
     throw new AppError('AI_PROVIDER_ERROR');
   }
 
+  const requestDebug = {
+    json: options.json !== false,
+    maxTokens: options.maxTokens ?? ai.maxTokens,
+    temperature: ai.temperature,
+    reasoningEffort: ai.reasoningEffort,
+    messageCount: messages.length,
+  };
+  const configDebug = { id: ai.id, label: ai.label, baseUrl: ai.baseUrl, model: ai.model };
+
   if (!response.ok) {
     const raw = await response.text().catch(() => '');
     let detail = raw.trim();
@@ -152,16 +183,83 @@ export async function chatCompletion(
     } catch {
       // Keep the raw response when it is not JSON.
     }
+    options.onDebug?.({
+      config: configDebug,
+      request: requestDebug,
+      response: {
+        status: response.status,
+        finishReason: null,
+        contentType: 'error',
+        contentLength: detail.length,
+        reasoningLength: 0,
+        completionTokens: null,
+        totalTokens: null,
+        rawPreview: raw.slice(0, 4000),
+      },
+    });
     const suffix = detail ? `: ${detail.slice(0, 500)}` : '';
     throw new AppError('AI_PROVIDER_ERROR', `AI provider returned ${response.status}${suffix}`);
   }
 
-  const data = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
+  const raw = await response.text();
+  let data: {
+    choices?: Array<{
+      finish_reason?: string;
+      message?: {
+        content?: string | Array<{ type?: string; text?: string }>;
+        reasoning_content?: string;
+        reasoning?: string;
+      };
+    }>;
+    usage?: { completion_tokens?: number; total_tokens?: number };
   };
-  const content = data.choices?.[0]?.message?.content;
 
-  if (!content) throw new AppError('AI_INVALID_RESPONSE');
+  try {
+    data = JSON.parse(raw) as typeof data;
+  } catch {
+    options.onDebug?.({
+      config: configDebug,
+      request: requestDebug,
+      response: {
+        status: response.status,
+        finishReason: null,
+        contentType: 'invalid-json',
+        contentLength: raw.length,
+        reasoningLength: 0,
+        completionTokens: null,
+        totalTokens: null,
+        rawPreview: raw.slice(0, 4000),
+      },
+    });
+    throw new AppError('AI_INVALID_RESPONSE', 'AI provider returned invalid JSON.');
+  }
+
+  const choice = data.choices?.[0];
+  const rawContent = choice?.message?.content;
+  const content = typeof rawContent === 'string' ? rawContent : '';
+  const reasoning = choice?.message?.reasoning_content ?? choice?.message?.reasoning ?? '';
+
+  options.onDebug?.({
+    config: configDebug,
+    request: requestDebug,
+    response: {
+      status: response.status,
+      finishReason: choice?.finish_reason ?? null,
+      contentType: Array.isArray(rawContent) ? 'array' : typeof rawContent,
+      contentLength: content.length,
+      reasoningLength: typeof reasoning === 'string' ? reasoning.length : 0,
+      completionTokens: data.usage?.completion_tokens ?? null,
+      totalTokens: data.usage?.total_tokens ?? null,
+      rawPreview: raw.slice(0, 4000),
+    },
+  });
+
+  if (!content) {
+    throw new AppError(
+      'AI_INVALID_RESPONSE',
+      `AI returned empty content (finish_reason=${choice?.finish_reason ?? 'unknown'}, completion_tokens=${data.usage?.completion_tokens ?? 0}).`,
+    );
+  }
   return content;
 }
 
