@@ -16,6 +16,7 @@ interface RateLimitOptions {
   duration: number;
   keyPrefix: string;
   key?: (req: Request) => string;
+  skip?: (req: Request) => boolean;
 }
 
 export function rateLimit(options: RateLimitOptions): RequestHandler {
@@ -26,7 +27,7 @@ export function rateLimit(options: RateLimitOptions): RequestHandler {
   });
 
   return async (req, res, next) => {
-    if (!config.rateLimitEnabled) {
+    if (!config.rateLimitEnabled || options.skip?.(req)) {
       next();
       return;
     }

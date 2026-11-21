@@ -376,5 +376,6 @@ export interface AiJob {
 export interface ReverseQuota {
   limit: number;
   used: number;
-  remaining: number;
+  remaining: number | null;
+  unlimited: boolean;
 }

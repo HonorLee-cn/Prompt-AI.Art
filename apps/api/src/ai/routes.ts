@@ -32,6 +32,7 @@ const reverseLimit = rateLimit({
   duration: 60 * 60,
   keyPrefix: 'ai-reverse',
   key: (req) => req.auth?.user.id ?? req.ip ?? 'unknown',
+  skip: (req) => req.auth?.user.role === 'admin',
 });
 
 aiRouter.post(
@@ -56,6 +57,7 @@ aiRouter.post(
       imageSha256: created.media.sha256,
       sourceType: 'upload',
       language: reverseLanguage((req.body as { language?: unknown } | undefined)?.language),
+      role: auth.user.role,
     });
 
     res.status(202).json({ job });
@@ -82,6 +84,7 @@ aiRouter.post(
       sourceType: 'url',
       sourceUrl: url,
       language,
+      role: auth.user.role,
     });
 
     res.status(202).json({ job });
@@ -91,7 +94,7 @@ aiRouter.post(
 aiRouter.get('/quota', requireAuth, async (req, res) => {
   const auth = req.auth;
   if (!auth) throw new AppError('AUTH_REQUIRED');
-  res.json(await getReverseQuota(auth.user.id));
+  res.json(await getReverseQuota(auth.user.id, auth.user.role));
 });
 
 aiRouter.get('/jobs/:id', requireAuth, async (req, res) => {

@@ -303,12 +303,16 @@ onBeforeUnmount(() => {
           v-if="quota"
           class="rounded-full border px-2.5 py-1 text-[11px] font-medium"
           :class="
-            quota.remaining > 0
+            quota.unlimited || (quota.remaining ?? 0) > 0
               ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200'
               : 'border-rose-400/40 bg-rose-500/10 text-rose-200'
           "
         >
-          {{ t('reverse.quotaLabel', { remaining: quota.remaining, total: quota.limit }) }}
+          {{
+            quota.unlimited
+              ? t('reverse.quotaUnlimited')
+              : t('reverse.quotaLabel', { remaining: quota.remaining ?? 0, total: quota.limit })
+          }}
         </span>
       </div>
       <p class="mt-1 text-sm text-neutral-500">{{ t('reverse.subtitle') }}</p>

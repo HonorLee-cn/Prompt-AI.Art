@@ -269,10 +269,18 @@ function reversePromptVersion(ai: { reversePrompt: string | null }): string {
 export interface ReverseQuota {
   limit: number;
   used: number;
-  remaining: number;
+  remaining: number | null;
+  unlimited: boolean;
 }
 
-export async function getReverseQuota(userId: string): Promise<ReverseQuota> {
+export async function getReverseQuota(
+  userId: string,
+  role = 'user',
+): Promise<ReverseQuota> {
+  if (role === 'admin') {
+    return { limit: config.ai.dailyLimit, used: 0, remaining: null, unlimited: true };
+  }
+
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
 
@@ -283,7 +291,7 @@ export async function getReverseQuota(userId: string): Promise<ReverseQuota> {
 
   const limit = config.ai.dailyLimit;
   const used = usage?.count ?? 0;
-  return { limit, used, remaining: Math.max(0, limit - used) };
+  return { limit, used, remaining: Math.max(0, limit - used), unlimited: false };
 }
 
 export async function createReverseJob(input: {
@@ -293,12 +301,13 @@ export async function createReverseJob(input: {
   sourceType: 'upload' | 'url';
   sourceUrl?: string | null;
   language: 'zh' | 'en';
+  role?: string;
 }): Promise<Record<string, unknown>> {
   const [ai] = await getLlmConfigs('reverse');
   if (!ai || !ai.model) throw new AppError('AI_NOT_CONFIGURED');
 
-  const quota = await getReverseQuota(input.userId);
-  if (quota.remaining <= 0) {
+  const quota = await getReverseQuota(input.userId, input.role);
+  if (!quota.unlimited && (quota.remaining ?? 0) <= 0) {
     throw new AppError('AI_QUOTA_EXCEEDED');
   }
 

@@ -184,6 +184,7 @@ const zh = {
     errorGeneric: '反推失败，请稍后重试',
     reverseApplied: '已填入反推结果',
     quotaLabel: '今日反推额度 {remaining}/{total}',
+    quotaUnlimited: '今日反推额度 ∞',
   },
   tagPicker: {
     placeholder: '输入新标签，回车加入',
@@ -506,6 +507,7 @@ const en = {
     errorGeneric: 'Reverse failed, please retry',
     reverseApplied: 'Reverse result loaded',
     quotaLabel: 'Daily reverse quota {remaining}/{total}',
+    quotaUnlimited: 'Daily reverse quota ∞',
   },
   tagPicker: {
     placeholder: 'Type a tag and press Enter',
