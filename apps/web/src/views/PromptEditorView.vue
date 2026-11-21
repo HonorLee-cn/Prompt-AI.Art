@@ -231,12 +231,9 @@ async function save(publishAfter = false): Promise<void> {
     draftSaved.value = false;
     toast.push(t('me.saved'));
 
-    if (!props.promptId) {
-      await router.replace(localePath(`/me/prompts/${saved.id}/edit`));
-    } else {
-      skipDraft = true;
-      hydrate(saved);
-    }
+    window.clearTimeout(draftTimer);
+    skipDraft = true;
+    await router.replace(localePath('/me/prompts'));
   } catch (caught) {
     if (caught instanceof ApiError && caught.code === 'DUPLICATE_CONTENT') {
       toast.push(t('auth.genericError'), 'error');
