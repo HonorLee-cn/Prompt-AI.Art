@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { adminApi, api, ApiError } from '../lib/api';
 import TranslateAction from './TranslateAction.vue';
@@ -225,6 +225,8 @@ interface TranslationProcessState {
 }
 
 const translationProcess = ref<TranslationProcessState | null>(null);
+const thinkingScroll = ref<HTMLElement | null>(null);
+const outputScroll = ref<HTMLElement | null>(null);
 const translationAbort = ref<AbortController | null>(null);
 let translationToken = 0;
 const translationAutoFill = ref(
@@ -233,6 +235,24 @@ const translationAutoFill = ref(
 const translationProcessTitle = computed(() =>
   translationProcess.value?.kind === 'title' ? '标题翻译' : '提示词翻译',
 );
+
+function scrollThinkingToEnd(): void {
+  void nextTick(() => {
+    const element = thinkingScroll.value;
+    if (element && translationProcess.value?.running) {
+      element.scrollTop = element.scrollHeight;
+    }
+  });
+}
+
+function scrollOutputToEnd(): void {
+  void nextTick(() => {
+    const element = outputScroll.value;
+    if (element && translationProcess.value?.running) {
+      element.scrollTop = element.scrollHeight;
+    }
+  });
+}
 
 async function translateField(
   source: BilingualField,
@@ -339,9 +359,11 @@ async function startTranslation(
         } else if (event.type === 'thinking') {
           if (!state.thinking) state.status = '模型正在思考…';
           state.thinking += event.text;
+          scrollThinkingToEnd();
         } else if (event.type === 'delta') {
           if (state.status === '模型正在思考…') state.status = '正在生成翻译…';
           state.output += event.text;
+          scrollOutputToEnd();
         } else if (event.type === 'result') {
           state.output = event.text;
           if (event.thinking) state.thinking = event.thinking;
@@ -1294,6 +1316,7 @@ onBeforeUnmount(() => {
             </button>
             <pre
               v-if="translationProcess.thinkingOpen"
+              ref="thinkingScroll"
               class="max-h-56 overflow-auto whitespace-pre-wrap break-words border-t border-white/10 bg-black/30 px-4 py-3 text-[11px] leading-5 text-neutral-400"
             >{{ translationProcess.thinking }}<span v-if="translationProcess.running" class="animate-pulse text-sky-300">▍</span></pre>
           </div>
@@ -1317,6 +1340,7 @@ onBeforeUnmount(() => {
             <template v-if="translationProcess.outputOpen">
               <pre
                 v-if="translationProcess.output"
+                ref="outputScroll"
                 class="max-h-64 overflow-auto whitespace-pre-wrap break-words border-t border-white/10 bg-black/30 px-4 py-3 text-xs leading-5 text-neutral-100"
               >{{ translationProcess.output }}<span v-if="translationProcess.running" class="animate-pulse text-sky-300">▍</span></pre>
               <div

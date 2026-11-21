@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import MeLayout from '../components/MeLayout.vue';
@@ -278,6 +278,7 @@ interface TranslationProcessState {
 }
 
 const translationProcess = ref<TranslationProcessState | null>(null);
+const outputScroll = ref<HTMLElement | null>(null);
 const translationAbort = ref<AbortController | null>(null);
 let translationToken = 0;
 const translationAutoFill = ref(
@@ -308,6 +309,15 @@ function finishAutoFill(state: TranslationProcessState): void {
     closeTranslationProcess();
     toast.push('翻译完成，已自动填入。', 'info');
   }
+}
+
+function scrollOutputToEnd(): void {
+  void nextTick(() => {
+    const element = outputScroll.value;
+    if (element && translationProcess.value?.running) {
+      element.scrollTop = element.scrollHeight;
+    }
+  });
 }
 
 async function translateField(
@@ -351,6 +361,7 @@ async function translateField(
         } else if (event.type === 'delta') {
           if (state.status === 'AI正在努力思考中...') state.status = '正在生成翻译…';
           state.output += event.text;
+          scrollOutputToEnd();
         } else if (event.type === 'result') {
           state.output = event.text;
         } else if (event.type === 'error') {
@@ -812,6 +823,7 @@ onBeforeUnmount(() => {
               <template v-if="translationProcess.outputOpen">
                 <pre
                   v-if="translationProcess.output"
+                  ref="outputScroll"
                   class="max-h-64 overflow-auto whitespace-pre-wrap break-words border-t border-white/10 bg-black/30 px-4 py-3 text-xs leading-5 text-neutral-100"
                 >{{ translationProcess.output }}<span v-if="translationProcess.running" class="animate-pulse text-sky-300">▍</span></pre>
                 <div
