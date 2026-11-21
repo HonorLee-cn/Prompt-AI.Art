@@ -17,6 +17,7 @@ const emit = defineEmits<{
   favorite: [];
   report: [];
   share: [];
+  filterAuthor: [name: string];
 }>();
 const { t } = useI18n();
 
@@ -108,6 +109,7 @@ onBeforeUnmount(() => {
               @favorite="emit('favorite')"
               @report="emit('report')"
               @share="emit('share')"
+              @filter-author="emit('filterAuthor', $event)"
             />
           </div>
         </div>

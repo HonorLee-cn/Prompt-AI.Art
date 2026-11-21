@@ -168,9 +168,10 @@ function buildSearchText(input: {
   title: string | null;
   titleEn: string | null;
   username: string | null;
+  nickname: string | null;
   tagNames: string[];
 }): string {
-  return [input.title, input.titleEn, input.username, ...input.tagNames]
+  return [input.title, input.titleEn, input.username, input.nickname, ...input.tagNames]
     .filter((value): value is string => Boolean(value))
     .join(' ')
     .normalize('NFKC')
@@ -183,6 +184,7 @@ export async function refreshPromptSearchText(promptId: string): Promise<void> {
       title: prompts.title,
       titleEn: prompts.titleEn,
       username: users.username,
+      nickname: users.nickname,
     })
     .from(prompts)
     .leftJoin(users, eq(prompts.ownerId, users.id))
@@ -201,6 +203,7 @@ export async function refreshPromptSearchText(promptId: string): Promise<void> {
     title: row.title,
     titleEn: row.titleEn,
     username: row.username,
+    nickname: row.nickname,
     tagNames: tagRows.flatMap((tag) => [tag.nameZh, tag.nameEn ?? '']),
   });
 

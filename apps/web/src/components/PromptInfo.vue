@@ -13,6 +13,7 @@ const emit = defineEmits<{
   favorite: [];
   report: [];
   share: [];
+  filterAuthor: [name: string];
 }>();
 const { t, locale } = useI18n();
 const toast = useToastStore();
@@ -33,6 +34,12 @@ const activeTitle = computed(() => localizedPromptTitle(props.prompt, locale.val
 const activeNegative = computed(() =>
   localizedPromptNegative(props.prompt, activeLanguage.value),
 );
+
+const authorName = computed(() => props.prompt.author.nickname || props.prompt.author.username);
+
+function filterByAuthor(): void {
+  if (authorName.value) emit('filterAuthor', authorName.value);
+}
 
 const authorWebsite = computed(() => {
   const raw = props.prompt.author.website?.trim();
@@ -117,8 +124,15 @@ async function copyText(value: string | null | undefined): Promise<void> {
             {{ activeTitle || prompt.promptZh || prompt.promptEn || t('detail.noPrompt') }}
           </h1>
           <p class="mt-1 text-xs text-neutral-500">
-            {{ t('detail.author') }} {{ prompt.author.nickname || prompt.author.username }} ·
-            {{ published }}
+            {{ t('detail.author') }}
+            <button
+              type="button"
+              class="font-medium text-neutral-300 underline-offset-2 transition hover:text-sky-300 hover:underline"
+              @click="filterByAuthor"
+            >
+              {{ authorName }}
+            </button>
+            · {{ published }}
           </p>
         </div>
         <button
