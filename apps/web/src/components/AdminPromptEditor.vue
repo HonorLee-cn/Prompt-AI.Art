@@ -344,6 +344,7 @@ async function startTranslation(
           state.output += event.text;
         } else if (event.type === 'result') {
           state.output = event.text;
+          if (event.thinking) state.thinking = event.thinking;
         } else if (event.type === 'error') {
           state.error = event.message;
           state.status = '翻译失败';

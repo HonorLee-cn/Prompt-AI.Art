@@ -29,7 +29,7 @@ export type TranslationStreamEvent =
   | { type: 'status'; stage: TranslationStage; message: string }
   | { type: 'thinking'; text: string }
   | { type: 'delta'; text: string }
-  | { type: 'result'; text: string };
+  | { type: 'result'; text: string; thinking?: string };
 
 const API_TIMEOUT_MS = 15_000;
 
@@ -453,8 +453,10 @@ export async function* translateTextStream(
   yield { type: 'status', stage: 'llm', message: '正在调用 LLM 进行流式翻译…' };
 
   let output = '';
+  let thinking = '';
   for await (const chunk of streamWithLlm(input)) {
     if (chunk.type === 'thinking') {
+      thinking += chunk.text;
       yield { type: 'thinking', text: chunk.text };
       continue;
     }
@@ -467,6 +469,6 @@ export async function* translateTextStream(
     throw new AppError('TRANSLATION_FAILED', 'LLM 没有返回翻译结果。');
   }
 
-  yield { type: 'result', text };
+  yield { type: 'result', text, thinking: thinking || undefined };
   yield { type: 'status', stage: 'done', message: '翻译完成。' };
 }

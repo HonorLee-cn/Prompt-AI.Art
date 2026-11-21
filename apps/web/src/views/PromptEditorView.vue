@@ -358,6 +358,7 @@ async function translateField(
           state.output += event.text;
         } else if (event.type === 'result') {
           state.output = event.text;
+          if (event.thinking) state.thinking = event.thinking;
         } else if (event.type === 'error') {
           state.error = event.message;
           state.status = '翻译失败';
@@ -803,7 +804,10 @@ onBeforeUnmount(() => {
               </button>
             </div>
 
-            <div v-if="translationProcess.thinking" class="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+            <div
+              v-if="translationProcess.thinking || translationProcess.status === '模型正在思考…'"
+              class="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]"
+            >
               <button
                 type="button"
                 class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs text-neutral-300 hover:bg-white/[0.03]"
@@ -821,7 +825,7 @@ onBeforeUnmount(() => {
               <pre
                 v-if="translationProcess.thinkingOpen"
                 class="max-h-56 overflow-auto whitespace-pre-wrap break-words border-t border-white/10 bg-black/30 px-4 py-3 text-[11px] leading-5 text-neutral-400"
-              >{{ translationProcess.thinking }}<span v-if="translationProcess.running" class="animate-pulse text-sky-300">▍</span></pre>
+              >{{ translationProcess.thinking || '等待模型思考输出…' }}<span v-if="translationProcess.running" class="animate-pulse text-sky-300">▍</span></pre>
             </div>
 
             <div class="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">

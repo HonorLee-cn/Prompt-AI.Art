@@ -307,7 +307,7 @@ export type TranslationStreamEvent =
     }
   | { type: 'thinking'; text: string }
   | { type: 'delta'; text: string }
-  | { type: 'result'; text: string }
+  | { type: 'result'; text: string; thinking?: string }
   | { type: 'error'; code: string; message: string };
 
 export interface MediaMigrationJob {
