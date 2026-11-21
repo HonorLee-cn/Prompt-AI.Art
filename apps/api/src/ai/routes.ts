@@ -9,7 +9,7 @@ import { requireAuth } from '../middleware/auth';
 import { requireCsrf } from '../middleware/csrf';
 import { rateLimit } from '../middleware/rate-limit';
 import { createMediaFromBuffer, createMediaFromUrl } from '../media/service';
-import { createReverseJob, getOwnedJob } from './service';
+import { createReverseJob, getOwnedJob, getReverseQuota } from './service';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -87,6 +87,12 @@ aiRouter.post(
     res.status(202).json({ job });
   },
 );
+
+aiRouter.get('/quota', requireAuth, async (req, res) => {
+  const auth = req.auth;
+  if (!auth) throw new AppError('AUTH_REQUIRED');
+  res.json(await getReverseQuota(auth.user.id));
+});
 
 aiRouter.get('/jobs/:id', requireAuth, async (req, res) => {
   const auth = req.auth;

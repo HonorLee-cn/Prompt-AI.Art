@@ -372,3 +372,9 @@ export interface AiJob {
   startedAt: string | null;
   finishedAt: string | null;
 }
+
+export interface ReverseQuota {
+  limit: number;
+  used: number;
+  remaining: number;
+}

@@ -1,4 +1,4 @@
-import type { LlmAdminConfig, AdminReport, AiJob, AiModelList, AdminMediaOverview, AdminSettings, AdminStats, AdminBatchUpdateInput, AdminBatchUpdateResult, AdminUser, ApiKey, FavoriteFolder, MediaUpload, MeResponse, Prompt, PromptListParams, PromptRevision, PromptPage, MediaMigrationJob, TranslationAdminConfig, TranslationPromptPreview, TranslationMode, TranslationProvider, TranslationScope, TranslationStreamEvent, Tag, User, ReasoningEffortList } from '../types';
+import type { LlmAdminConfig, AdminReport, AiJob, AiModelList, ReverseQuota, AdminMediaOverview, AdminSettings, AdminStats, AdminBatchUpdateInput, AdminBatchUpdateResult, AdminUser, ApiKey, FavoriteFolder, MediaUpload, MeResponse, Prompt, PromptListParams, PromptRevision, PromptPage, MediaMigrationJob, TranslationAdminConfig, TranslationPromptPreview, TranslationMode, TranslationProvider, TranslationScope, TranslationStreamEvent, Tag, User, ReasoningEffortList } from '../types';
 
 const BASE = '/api/v1';
 
@@ -486,6 +486,10 @@ export const aiApi = {
 
   getJob(id: string) {
     return request<{ job: AiJob }>(`/ai/jobs/${id}`);
+  },
+
+  quota() {
+    return request<ReverseQuota>('/ai/quota');
   },
 };
 

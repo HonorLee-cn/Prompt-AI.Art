@@ -8,7 +8,7 @@ import { useAuthStore } from '../stores/auth';
 import { ApiError, aiApi, api } from '../lib/api';
 import { NEGATIVE_PROMPT_ENABLED } from '../lib/features';
 import { localePath } from '../router';
-import type { AiJob, MediaUpload, Tag } from '../types';
+import type { AiJob, MediaUpload, ReverseQuota, Tag } from '../types';
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -24,6 +24,7 @@ const media = ref<MediaUpload | null>(null);
 const polling = ref(false);
 const error = ref('');
 const availableTags = ref<Tag[]>([]);
+const quota = ref<ReverseQuota | null>(null);
 const debugJob = ref<AiJob | null>(null);
 const debugOpen = ref(false);
 
@@ -170,6 +171,7 @@ async function start(request: Promise<{ job: AiJob }>): Promise<void> {
   try {
     const response = await request;
     job.value = response.job;
+    void loadQuota();
 
     if (response.job.status === 'succeeded') {
       applyResult(response.job);
@@ -189,6 +191,9 @@ async function start(request: Promise<{ job: AiJob }>): Promise<void> {
     }
   } catch (caught) {
     error.value = errorText(caught);
+    if (caught instanceof ApiError && caught.code === 'AI_QUOTA_EXCEEDED') {
+      void loadQuota();
+    }
     polling.value = false;
   }
 }
@@ -263,7 +268,16 @@ function reset(): void {
   preview.value = '';
 }
 
+async function loadQuota(): Promise<void> {
+  try {
+    quota.value = await aiApi.quota();
+  } catch {
+    quota.value = null;
+  }
+}
+
 onMounted(() => {
+  void loadQuota();
   void api
     .getAllTags({ limit: 500 })
     .then((response) => {
@@ -283,7 +297,20 @@ onBeforeUnmount(() => {
 <template>
   <MeLayout>
     <header>
-      <h1 class="text-2xl font-semibold text-neutral-100">{{ t('reverse.title') }}</h1>
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl font-semibold text-neutral-100">{{ t('reverse.title') }}</h1>
+        <span
+          v-if="quota"
+          class="rounded-full border px-2.5 py-1 text-[11px] font-medium"
+          :class="
+            quota.remaining > 0
+              ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200'
+              : 'border-rose-400/40 bg-rose-500/10 text-rose-200'
+          "
+        >
+          {{ t('reverse.quotaLabel', { remaining: quota.remaining, total: quota.limit }) }}
+        </span>
+      </div>
       <p class="mt-1 text-sm text-neutral-500">{{ t('reverse.subtitle') }}</p>
     </header>
 

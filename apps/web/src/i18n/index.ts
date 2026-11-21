@@ -183,6 +183,7 @@ const zh = {
     errorProvider: 'AI 供应商报错，请稍后重试',
     errorGeneric: '反推失败，请稍后重试',
     reverseApplied: '已填入反推结果',
+    quotaLabel: '今日反推额度 {remaining}/{total}',
   },
   tagPicker: {
     placeholder: '输入新标签，回车加入',
@@ -504,6 +505,7 @@ const en = {
     errorProvider: 'AI provider failed, please retry',
     errorGeneric: 'Reverse failed, please retry',
     reverseApplied: 'Reverse result loaded',
+    quotaLabel: 'Daily reverse quota {remaining}/{total}',
   },
   tagPicker: {
     placeholder: 'Type a tag and press Enter',
