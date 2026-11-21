@@ -502,6 +502,7 @@ export const adminApi = {
     params: {
       q?: string;
       status?: string;
+      tags?: string;
       cursor?: string;
       limit?: number;
     } = {},

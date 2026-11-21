@@ -173,6 +173,7 @@ export const adminPromptQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),
   status: z.enum(['pending', 'public', 'private', 'blocked', 'deleted', 'all']).optional(),
   type: z.enum(['image', 'video']).optional(),
+  tags: z.string().trim().max(500).optional(),
   cursor: z.string().trim().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(60).default(24),
 });

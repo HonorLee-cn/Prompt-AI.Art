@@ -3,10 +3,12 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import AdminLayout from '../components/AdminLayout.vue';
 import AdminPromptDialog from '../components/AdminPromptDialog.vue';
 import { adminApi, ApiError } from '../lib/api';
-import type { AdminBatchUpdateInput, AdminUser, Prompt } from '../types';
+import type { AdminBatchUpdateInput, AdminUser, Prompt, Tag } from '../types';
 
 const q = ref('');
 const status = ref('');
+const tagOptions = ref<Tag[]>([]);
+const selectedTag = ref('');
 const statusOpen = ref(false);
 const statusRef = ref<HTMLElement | null>(null);
 const items = ref<Prompt[]>([]);
@@ -76,6 +78,7 @@ async function loadPage(cursor: string | null): Promise<void> {
     const page = await adminApi.prompts({
       q: q.value || undefined,
       status: status.value || undefined,
+      tags: selectedTag.value || undefined,
       cursor: cursor ?? undefined,
       limit: 24,
     });
@@ -85,6 +88,21 @@ async function loadPage(cursor: string | null): Promise<void> {
   } finally {
     loading.value = false;
   }
+}
+
+async function loadTagOptions(): Promise<void> {
+  try {
+    const response = await adminApi.tags();
+    tagOptions.value = response.data
+      .filter((tag) => tag.status === 'active')
+      .sort((a, b) => b.usageCount - a.usageCount || a.nameZh.localeCompare(b.nameZh));
+  } catch {
+    tagOptions.value = [];
+  }
+}
+
+function toggleTag(slug: string): void {
+  selectedTag.value = selectedTag.value === slug ? '' : slug;
 }
 
 async function resetPage(): Promise<void> {
@@ -224,6 +242,7 @@ function onDocumentKeyDown(event: KeyboardEvent): void {
 }
 
 onMounted(() => {
+  void loadTagOptions();
   void resetPage();
   document.addEventListener('pointerdown', onDocumentPointerDown);
   document.addEventListener('keydown', onDocumentKeyDown);
@@ -235,6 +254,7 @@ watch(q, () => {
 });
 
 watch(status, () => void resetPage());
+watch(selectedTag, () => void resetPage());
 
 watch(
   () => batchForm.ownerMode,
@@ -347,6 +367,40 @@ onBeforeUnmount(() => {
           </div>
         </Transition>
       </div>
+    </div>
+
+    <div
+      v-if="tagOptions.length > 0"
+      class="mt-3 flex flex-wrap items-center gap-1.5"
+    >
+      <span class="mr-1 text-[11px] text-neutral-500">标签</span>
+      <button
+        type="button"
+        class="rounded-full border px-2.5 py-1 text-[11px] transition"
+        :class="
+          selectedTag === ''
+            ? 'border-sky-400/40 bg-sky-400/10 text-sky-200'
+            : 'border-white/10 text-neutral-400 hover:border-white/25 hover:text-neutral-200'
+        "
+        @click="selectedTag = ''"
+      >
+        全部
+      </button>
+      <button
+        v-for="tag in tagOptions"
+        :key="tag.id"
+        type="button"
+        class="max-w-[10rem] truncate rounded-full border px-2.5 py-1 text-[11px] transition"
+        :class="
+          selectedTag === tag.slug
+            ? 'border-sky-400/40 bg-sky-400/10 text-sky-200'
+            : 'border-white/10 text-neutral-400 hover:border-white/25 hover:text-neutral-200'
+        "
+        :title="`${tag.nameZh} · ${tag.usageCount} 条`"
+        @click="toggleTag(tag.slug)"
+      >
+        #{{ tag.nameZh }}
+      </button>
     </div>
 
     <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px]">

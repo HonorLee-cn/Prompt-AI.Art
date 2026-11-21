@@ -410,6 +410,7 @@ export async function listAdminPrompts(
     q?: string;
     status?: 'pending' | 'public' | 'private' | 'blocked' | 'deleted' | 'all';
     type?: 'image' | 'video';
+    tags?: string;
   },
 ): Promise<PromptPage> {
   const cursor = decodeDateCursor(input.cursor);
@@ -446,6 +447,19 @@ export async function listAdminPrompts(
   if (input.type) conditions.push(eq(prompts.type, input.type));
   if (input.q?.trim()) {
     conditions.push(sql`${prompts.searchText} ilike ${`%${normalizeTagKey(input.q)}%`}`);
+  }
+  if (input.tags?.trim()) {
+    const slugs = [
+      ...new Set(
+        input.tags
+          .split(',')
+          .map((value) => tagSlug(value.trim()))
+          .filter((value) => value.length > 0),
+      ),
+    ];
+    if (slugs.length > 0) {
+      conditions.push(inArray(prompts.id, tagFilterSubquery(slugs)));
+    }
   }
   if (cursor) {
     const pageCondition = or(

@@ -45,6 +45,7 @@ adminRouter.get('/prompts', requireAdminSession, async (req, res) => {
       q: query.q,
       status: query.status,
       type: query.type,
+      tags: query.tags,
     }),
   );
 });
