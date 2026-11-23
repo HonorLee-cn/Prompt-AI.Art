@@ -4,6 +4,7 @@ import { db } from '../db/client';
 import { prompts, users } from '../db/schema';
 import { AppError } from '../errors';
 import { mediaUrls } from '../media/signing';
+import { isUuid } from '../prompts/ids';
 import { listPublicPrompts, type ViewerContext } from '../prompts/service';
 
 export interface PublicProfileUser {
@@ -31,8 +32,24 @@ async function getActivePublicUserByUsername(username: string) {
   return user;
 }
 
-export async function getPublicUserProfile(username: string): Promise<{ user: PublicProfileUser }> {
-  const user = await getActivePublicUserByUsername(username);
+async function getActivePublicUserById(userId: string) {
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(and(eq(users.id, userId), eq(users.status, 'active'), isNull(users.deletedAt)))
+    .limit(1);
+  if (!user || user.role === 'system') throw new AppError('NOT_FOUND');
+  return user;
+}
+
+function resolveActivePublicUser(routeKey: string) {
+  return isUuid(routeKey)
+    ? getActivePublicUserById(routeKey)
+    : getActivePublicUserByUsername(routeKey);
+}
+
+export async function getPublicUserProfile(routeKey: string): Promise<{ user: PublicProfileUser }> {
+  const user = await resolveActivePublicUser(routeKey);
   const userId = user.id;
 
   const [{ value }] = await db
@@ -64,18 +81,8 @@ export async function getPublicUserProfile(username: string): Promise<{ user: Pu
   };
 }
 
-export async function resolveLegacyUserUsername(userId: string): Promise<{ username: string }> {
-  const [user] = await db
-    .select({ username: users.username })
-    .from(users)
-    .where(and(eq(users.id, userId), eq(users.status, 'active'), isNull(users.deletedAt)))
-    .limit(1);
-  if (!user) throw new AppError('NOT_FOUND');
-  return { username: user.username };
-}
-
 export async function listUserPublicPrompts(
-  username: string,
+  routeKey: string,
   input: {
     cursor?: string;
     limit: number;
@@ -85,7 +92,7 @@ export async function listUserPublicPrompts(
     viewer: ViewerContext | null;
   },
 ) {
-  const user = await getActivePublicUserByUsername(username);
+  const user = await resolveActivePublicUser(routeKey);
   return listPublicPrompts({
     ...input,
     ownerId: user.id,

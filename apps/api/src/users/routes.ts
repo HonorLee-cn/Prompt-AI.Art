@@ -1,24 +1,17 @@
 import { Router } from 'express';
-import { requireUuidParam } from '../lib/params';
 import { actorOf } from '../prompts/routes';
-import { requireUsernameParam } from './params';
-import { getPublicUserProfile, listUserPublicPrompts, resolveLegacyUserUsername } from './service';
+import { parsePublicUserRouteKey } from './params';
+import { getPublicUserProfile, listUserPublicPrompts } from './service';
 import { userPromptsQuerySchema } from './schemas';
 
 export const usersRouter = Router();
 
-usersRouter.get('/legacy/:id/username', async (req, res) => {
-  const id = requireUuidParam(req.params.id);
-  const payload = await resolveLegacyUserUsername(id);
-  res.json(payload);
-});
-
 usersRouter.get('/:username/prompts', async (req, res) => {
-  const username = requireUsernameParam(req.params.username);
+  const routeKey = parsePublicUserRouteKey(req.params.username);
   const query = userPromptsQuerySchema.parse(req.query);
   const actor = actorOf(req);
 
-  const page = await listUserPublicPrompts(username, {
+  const page = await listUserPublicPrompts(routeKey, {
     cursor: query.cursor,
     limit: query.limit,
     type: query.type,
@@ -37,7 +30,7 @@ usersRouter.get('/:username/prompts', async (req, res) => {
 });
 
 usersRouter.get('/:username', async (req, res) => {
-  const username = requireUsernameParam(req.params.username);
-  const profile = await getPublicUserProfile(username);
+  const routeKey = parsePublicUserRouteKey(req.params.username);
+  const profile = await getPublicUserProfile(routeKey);
   res.json(profile);
 });

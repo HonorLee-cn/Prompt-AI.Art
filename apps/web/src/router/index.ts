@@ -33,7 +33,11 @@ const defs: RouteDef[] = [
     path: '/u/:username',
     name: 'user',
     component: () => import('../views/UserProfileView.vue'),
-    props: (route) => ({ username: route.params.username }),
+    props: (route) => {
+      const raw = route.params.username;
+      const username = (Array.isArray(raw) ? raw[0] : raw) ?? '';
+      return { username };
+    },
   },
   { path: '/search', name: 'search', component: () => import('../views/HomeView.vue') },
   { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },

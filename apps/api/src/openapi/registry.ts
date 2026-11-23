@@ -1538,28 +1538,10 @@ const publicProfileUser = z.object({
 
 registry.registerPath({
   method: 'get',
-  path: '/api/v1/users/legacy/{id}/username',
-  tags: ['users'],
-  summary: 'Resolve legacy user id to username',
-  request: { params: z.object({ id: z.string().uuid() }) },
-  responses: {
-    200: {
-      description: 'Username',
-      content: { 'application/json': { schema: z.object({ username: z.string() }) } },
-    },
-    404: {
-      description: 'Not found',
-      content: { 'application/json': { schema: errorResponse } },
-    },
-  },
-});
-
-registry.registerPath({
-  method: 'get',
   path: '/api/v1/users/{username}',
   tags: ['users'],
-  summary: 'Public user profile',
-  request: { params: z.object({ username: z.string().min(3).max(32) }) },
+  summary: 'Public user profile (username or legacy user id)',
+  request: { params: z.object({ username: z.string().min(3).max(36) }) },
   responses: {
     200: {
       description: 'Profile',
@@ -1576,9 +1558,9 @@ registry.registerPath({
   method: 'get',
   path: '/api/v1/users/{username}/prompts',
   tags: ['users'],
-  summary: 'Public prompts by user',
+  summary: 'Public prompts by user (username or legacy user id)',
   request: {
-    params: z.object({ username: z.string().min(3).max(32) }),
+    params: z.object({ username: z.string().min(3).max(36) }),
     query: z.object({
       cursor: z.string().optional(),
       limit: z.coerce.number().int().min(1).max(60).optional(),

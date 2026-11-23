@@ -120,35 +120,34 @@ usePageHead(() => ({
   description: profile.value?.bio || t('userProfile.subtitle', { name: displayName.value }),
 }));
 
-async function ensureCanonicalUsername(): Promise<string | null> {
-  if (!isUuid(props.username)) return props.username;
-  try {
-    const resolved = await api.resolveLegacyUserUsername(props.username);
-    const target = localePath(`/u/${resolved.username}`);
-    if (router.currentRoute.value.path !== target) {
-      await router.replace(target);
-    }
-    return resolved.username;
-  } catch {
-    return null;
+function routeProfileKey(): string {
+  return props.username.trim();
+}
+
+async function redirectToCanonicalUsername(canonical: string): Promise<void> {
+  const target = localePath(`/u/${canonical}`);
+  if (router.currentRoute.value.path !== target) {
+    await router.replace(target);
   }
 }
 
 async function loadProfile(): Promise<void> {
+  const key = routeProfileKey();
+  if (!key) {
+    profile.value = null;
+    profileError.value = t('userProfile.notFound');
+    profileLoading.value = false;
+    return;
+  }
+
   profileLoading.value = true;
   profileError.value = '';
   try {
-    const username = await ensureCanonicalUsername();
-    if (!username) {
-      profile.value = null;
-      profileError.value = t('userProfile.notFound');
-      return;
-    }
-    const response = await api.getUserProfile(username);
+    const response = await api.getUserProfile(key);
     profile.value = response.user;
-    if (response.user.username !== props.username && !isUuid(props.username)) {
-      const target = localePath(`/u/${response.user.username}`);
-      if (router.currentRoute.value.path !== target) await router.replace(target);
+    const canonical = response.user.username;
+    if (isUuid(key) || key !== canonical) {
+      await redirectToCanonicalUsername(canonical);
     }
   } catch {
     profile.value = null;

@@ -176,12 +176,6 @@ export const api = {
     return request<{ user: PublicProfile }>(`/users/${encodeURIComponent(username)}`);
   },
 
-  resolveLegacyUserUsername(userId: string) {
-    return request<{ username: string }>(
-      `/users/legacy/${encodeURIComponent(userId)}/username`,
-    );
-  },
-
   getUserPrompts(username: string, params: PromptListParams = {}) {
     return request<PromptPage>(
       `/users/${encodeURIComponent(username)}/prompts${buildQuery({
