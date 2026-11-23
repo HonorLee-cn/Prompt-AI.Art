@@ -8,6 +8,7 @@ import {
   createShareLink,
   deleteShareLink,
   listAdminShareLinks,
+  reorderShareLinks,
   updateShareLink,
 } from '../share-links/service';
 
@@ -17,6 +18,7 @@ const linkFields = {
   description: z.string().max(4000).optional(),
   tags: z.array(z.string().trim().min(1).max(30)).max(30).optional(),
   active: z.boolean().optional(),
+  recommended: z.boolean().optional(),
 };
 
 const createSchema = z.object(linkFields);
@@ -27,6 +29,7 @@ const updateSchema = z
     description: linkFields.description,
     tags: linkFields.tags,
     active: linkFields.active,
+    recommended: linkFields.recommended,
   })
   .refine((value) => Object.keys(value).length > 0, { message: '至少提供一个字段。' });
 
@@ -40,6 +43,14 @@ adminShareLinksRouter.post('/', requireAdminSession, requireCsrf, async (req, re
   const parsed = createSchema.safeParse(req.body);
   if (!parsed.success) throw new AppError('VALIDATION_FAILED', undefined, parsed.error.flatten());
   res.status(201).json({ link: await createShareLink(parsed.data) });
+});
+
+adminShareLinksRouter.post('/reorder', requireAdminSession, requireCsrf, async (req, res) => {
+  const parsed = z
+    .object({ ids: z.array(z.string().uuid()).min(1).max(200) })
+    .safeParse(req.body);
+  if (!parsed.success) throw new AppError('VALIDATION_FAILED', undefined, parsed.error.flatten());
+  res.json({ links: await reorderShareLinks(parsed.data.ids) });
 });
 
 adminShareLinksRouter.patch('/:id', requireAdminSession, requireCsrf, async (req, res) => {

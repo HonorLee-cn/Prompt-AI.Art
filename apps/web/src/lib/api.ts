@@ -791,6 +791,7 @@ export const adminApi = {
     description?: string;
     tags?: string[];
     active?: boolean;
+    recommended?: boolean;
   }) {
     return request<{ link: AdminShareLink }>('/admin/share-links', {
       method: 'POST',
@@ -806,6 +807,7 @@ export const adminApi = {
       description?: string;
       tags?: string[];
       active?: boolean;
+      recommended?: boolean;
     },
   ) {
     return request<{ link: AdminShareLink }>(`/admin/share-links/${id}`, {
@@ -816,6 +818,13 @@ export const adminApi = {
 
   deleteShareLink(id: string) {
     return request<void>(`/admin/share-links/${id}`, { method: 'DELETE' });
+  },
+
+  reorderShareLinks(ids: string[]) {
+    return request<{ links: AdminShareLink[] }>('/admin/share-links/reorder', {
+      method: 'POST',
+      body: { ids },
+    });
   },
 
   translationConfig() {

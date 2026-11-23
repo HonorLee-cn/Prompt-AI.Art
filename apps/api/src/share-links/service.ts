@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { asc, desc, eq, max } from 'drizzle-orm';
 import { db } from '../db/client';
 import { shareLinks } from '../db/schema';
 import { AppError } from '../errors';
@@ -10,6 +10,7 @@ export interface ShareLinkInput {
   description?: string;
   tags?: string[];
   active?: boolean;
+  recommended?: boolean;
 }
 
 export interface PublicShareLink {
@@ -19,6 +20,7 @@ export interface PublicShareLink {
   description: string;
   tags: string[];
   faviconUrl: string | null;
+  recommended: boolean;
 }
 
 export interface ShareLinkTagCount {
@@ -33,6 +35,7 @@ export interface PublicShareLinks {
 
 export interface AdminShareLink extends PublicShareLink {
   active: boolean;
+  sortOrder: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -149,6 +152,7 @@ function toPublic(row: typeof shareLinks.$inferSelect): PublicShareLink {
     description: row.description,
     tags: row.tags,
     faviconUrl: row.faviconUrl,
+    recommended: row.recommended,
   };
 }
 
@@ -156,6 +160,7 @@ function toAdmin(row: typeof shareLinks.$inferSelect): AdminShareLink {
   return {
     ...toPublic(row),
     active: row.active,
+    sortOrder: row.sortOrder,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -166,7 +171,7 @@ export async function listPublicShareLinks(tag?: string): Promise<PublicShareLin
     .select()
     .from(shareLinks)
     .where(eq(shareLinks.active, true))
-    .orderBy(desc(shareLinks.createdAt));
+    .orderBy(asc(shareLinks.sortOrder), desc(shareLinks.createdAt));
 
   const counts = new Map<string, { name: string; count: number }>();
   for (const row of rows) {
@@ -192,7 +197,10 @@ export async function listPublicShareLinks(tag?: string): Promise<PublicShareLin
 }
 
 export async function listAdminShareLinks(): Promise<AdminShareLink[]> {
-  const rows = await db.select().from(shareLinks).orderBy(desc(shareLinks.createdAt));
+  const rows = await db
+    .select()
+    .from(shareLinks)
+    .orderBy(asc(shareLinks.sortOrder), desc(shareLinks.createdAt));
   return rows.map(toAdmin);
 }
 
@@ -200,6 +208,10 @@ export async function createShareLink(input: ShareLinkInput): Promise<AdminShare
   const url = await normalizeShareUrl(input.url);
   const parsed = new URL(url);
   const meta = await discoverPageMeta(parsed);
+  const [maxRow] = await db
+    .select({ value: max(shareLinks.sortOrder) })
+    .from(shareLinks);
+  const maxOrder = maxRow?.value ?? 0;
   const [row] = await db
     .insert(shareLinks)
     .values({
@@ -209,6 +221,8 @@ export async function createShareLink(input: ShareLinkInput): Promise<AdminShare
       tags: normalizeShareTags(input.tags),
       faviconUrl: meta.faviconUrl || null,
       active: input.active ?? true,
+      recommended: input.recommended ?? false,
+      sortOrder: maxOrder + 1,
     })
     .returning();
   if (!row) throw new AppError('INTERNAL_ERROR', '创建分享链接失败。');
@@ -243,6 +257,7 @@ export async function updateShareLink(
       tags: input.tags !== undefined ? normalizeShareTags(input.tags) : existing.tags,
       faviconUrl: meta?.faviconUrl || existing.faviconUrl,
       active: input.active ?? existing.active,
+      recommended: input.recommended ?? existing.recommended,
       updatedAt: new Date(),
     })
     .where(eq(shareLinks.id, id))
@@ -257,4 +272,28 @@ export async function deleteShareLink(id: string): Promise<void> {
     .where(eq(shareLinks.id, id))
     .returning({ id: shareLinks.id });
   if (result.length === 0) throw new AppError('NOT_FOUND', '分享链接不存在。');
+}
+
+
+export async function reorderShareLinks(ids: string[]): Promise<AdminShareLink[]> {
+  const rows = await db.select({ id: shareLinks.id }).from(shareLinks);
+  const known = new Set(rows.map((row) => row.id));
+  if (
+    ids.length !== rows.length ||
+    new Set(ids).size !== ids.length ||
+    ids.some((id) => !known.has(id))
+  ) {
+    throw new AppError('VALIDATION_FAILED', '排序列表必须包含全部分享链接。');
+  }
+
+  await db.transaction(async (tx) => {
+    for (const [index, id] of ids.entries()) {
+      await tx
+        .update(shareLinks)
+        .set({ sortOrder: index, updatedAt: new Date() })
+        .where(eq(shareLinks.id, id));
+    }
+  });
+
+  return listAdminShareLinks();
 }

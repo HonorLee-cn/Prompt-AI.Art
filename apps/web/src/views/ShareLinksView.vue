@@ -152,10 +152,21 @@ watch(selectedTag, () => void load());
               <span v-else>{{ fallbackLetter(link) }}</span>
             </span>
             <div class="min-w-0 flex-1">
-              <h2 class="truncate text-base font-medium text-neutral-100 transition group-hover:text-white">
-                {{ link.title }}
-              </h2>
-              <p class="mt-1 truncate text-xs text-neutral-600">{{ hostOf(link.url) }}</p>
+              <div class="flex min-w-0 items-center gap-1.5">
+                <h2 class="truncate text-base font-medium text-neutral-100 transition group-hover:text-white">
+                  {{ link.title }}
+                </h2>
+                <span
+                  v-if="link.recommended"
+                  class="shrink-0 text-amber-300"
+                  title="推荐"
+                  aria-label="推荐"
+                >
+                  <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
+                    <path d="M5 3.75A1.75 1.75 0 0 1 6.75 2h9.5A1.75 1.75 0 0 1 18 3.75v16.5l-6.5-3.25L5 20.25V3.75Z" />
+                  </svg>
+                </span>
+              </div>
             </div>
             <span class="text-neutral-600 transition group-hover:text-sky-300" aria-hidden="true">↗</span>
           </div>

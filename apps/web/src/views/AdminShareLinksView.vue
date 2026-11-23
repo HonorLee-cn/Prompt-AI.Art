@@ -18,10 +18,18 @@ const form = ref({
   description: '',
   tagsText: '',
   active: true,
+  recommended: false,
 });
 
 function resetForm(): void {
-  form.value = { url: '', title: '', description: '', tagsText: '', active: true };
+  form.value = {
+    url: '',
+    title: '',
+    description: '',
+    tagsText: '',
+    active: true,
+    recommended: false,
+  };
   editingId.value = null;
 }
 
@@ -39,6 +47,7 @@ function openEdit(link: AdminShareLink): void {
     description: link.description,
     tagsText: link.tags.join(', '),
     active: link.active,
+    recommended: link.recommended,
   };
   modalOpen.value = true;
   error.value = '';
@@ -83,6 +92,7 @@ async function save(): Promise<void> {
       description: form.value.description.trim(),
       tags: parseTags(),
       active: form.value.active,
+      recommended: form.value.recommended,
     };
     if (editingId.value) {
       await adminApi.updateShareLink(editingId.value, payload);
@@ -98,6 +108,20 @@ async function save(): Promise<void> {
     error.value = err instanceof Error ? err.message : '保存失败';
   } finally {
     saving.value = false;
+  }
+}
+
+async function moveLink(index: number, direction: -1 | 1): Promise<void> {
+  const target = index + direction;
+  if (target < 0 || target >= links.value.length) return;
+  const ids = links.value.map((link) => link.id);
+  [ids[index], ids[target]] = [ids[target]!, ids[index]!];
+  try {
+    links.value = (await adminApi.reorderShareLinks(ids)).links;
+    message.value = '排序已更新';
+  } catch {
+    message.value = '排序更新失败';
+    await load();
   }
 }
 
@@ -195,6 +219,9 @@ onMounted(() => void load());
             >
               {{ link.active ? '展示中' : '已隐藏' }}
             </span>
+            <span v-if="link.recommended" class="rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] text-amber-300">
+              推荐
+            </span>
           </div>
           <a :href="link.url" target="_blank" rel="noopener noreferrer" class="mt-1 block truncate text-xs text-sky-300/70 hover:text-sky-200">
             {{ hostOf(link.url) }}
@@ -210,6 +237,24 @@ onMounted(() => void load());
         </div>
 
         <div class="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            class="grid h-8 w-8 place-items-center rounded-full border border-white/10 text-xs text-neutral-500 hover:text-neutral-200 disabled:opacity-30"
+            :disabled="link === links[0]"
+            title="上移"
+            @click="moveLink(links.indexOf(link), -1)"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            class="grid h-8 w-8 place-items-center rounded-full border border-white/10 text-xs text-neutral-500 hover:text-neutral-200 disabled:opacity-30"
+            :disabled="link === links[links.length - 1]"
+            title="下移"
+            @click="moveLink(links.indexOf(link), 1)"
+          >
+            ↓
+          </button>
           <button type="button" class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-neutral-400 hover:text-neutral-200" @click="toggleActive(link)">
             {{ link.active ? '隐藏' : '展示' }}
           </button>
@@ -281,10 +326,16 @@ onMounted(() => void load());
               <span class="block text-[11px] text-neutral-600">独立标签，不会影响图档标签库。</span>
             </label>
 
-            <label class="flex items-center gap-2 text-xs text-neutral-400">
-              <input v-model="form.active" type="checkbox" class="h-4 w-4 rounded border-white/20 bg-white/5" />
-              在前台展示
-            </label>
+            <div class="flex flex-wrap gap-5">
+              <label class="flex items-center gap-2 text-xs text-neutral-400">
+                <input v-model="form.active" type="checkbox" class="h-4 w-4 rounded border-white/20 bg-white/5" />
+                在前台展示
+              </label>
+              <label class="flex items-center gap-2 text-xs text-neutral-400">
+                <input v-model="form.recommended" type="checkbox" class="h-4 w-4 rounded border-white/20 bg-white/5" />
+                推荐链接
+              </label>
+            </div>
           </div>
 
           <p v-if="error" class="mt-3 text-xs text-rose-300">{{ error }}</p>

@@ -275,6 +275,7 @@ export interface PublicShareLink {
   description: string;
   tags: string[];
   faviconUrl: string | null;
+  recommended: boolean;
 }
 
 export interface ShareLinkTagCount {
@@ -289,6 +290,7 @@ export interface PublicShareLinks {
 
 export interface AdminShareLink extends PublicShareLink {
   active: boolean;
+  sortOrder: number;
   createdAt: string;
   updatedAt: string;
 }
