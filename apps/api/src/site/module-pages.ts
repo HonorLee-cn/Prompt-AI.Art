@@ -4,6 +4,7 @@ export type ModulePageKey = 'chrome' | 'comfyui';
 
 export interface ModulePageConfig {
   downloadUrl: string | null;
+  version: string | null;
   githubUrl: string | null;
   descriptionZh: string | null;
   descriptionEn: string | null;
@@ -13,6 +14,7 @@ export interface ModulePageConfig {
 export interface ModulePagePublic {
   key: ModulePageKey;
   downloadUrl: string | null;
+  version: string | null;
   githubUrl: string | null;
   descriptionZh: string | null;
   descriptionEn: string | null;
@@ -22,6 +24,7 @@ export interface ModulePagePublic {
 export function defaultModulePageConfig(): ModulePageConfig {
   return {
     downloadUrl: null,
+    version: null,
     githubUrl: null,
     descriptionZh: null,
     descriptionEn: null,
@@ -58,6 +61,10 @@ export function normalizeModulePageConfig(
     typeof raw['downloadUrl'] === 'string' && raw['downloadUrl'].trim()
       ? raw['downloadUrl'].trim().slice(0, 2048)
       : null;
+  const version =
+    typeof raw['version'] === 'string' && raw['version'].trim()
+      ? raw['version'].trim().slice(0, 40)
+      : null;
   const github =
     typeof raw['githubUrl'] === 'string' && raw['githubUrl'].trim()
       ? raw['githubUrl'].trim().slice(0, 2048)
@@ -80,6 +87,7 @@ export function normalizeModulePageConfig(
 
   return {
     downloadUrl: download,
+    version,
     githubUrl: github,
     descriptionZh,
     descriptionEn,
@@ -106,6 +114,7 @@ export function toPublicModulePage(
   return {
     key,
     downloadUrl: config.downloadUrl,
+    version: config.version,
     githubUrl: config.githubUrl,
     descriptionZh: config.descriptionZh,
     descriptionEn: config.descriptionEn,

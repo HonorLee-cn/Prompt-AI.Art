@@ -128,8 +128,14 @@ watch(() => props.kind, () => void load());
             </svg>
           </span>
           <span class="min-w-0 flex-1">
-            <span class="block font-mono text-[10px] tracking-[0.18em] text-sky-300/60">
-              {{ props.kind === 'chrome' ? 'CRX' : 'ZIP' }}
+            <span class="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.18em] text-sky-300/60">
+              <span>{{ props.kind === 'chrome' ? 'CRX' : 'ZIP' }}</span>
+              <span
+                v-if="page.version"
+                class="rounded-md border border-sky-400/20 bg-sky-400/10 px-1.5 py-0.5 tracking-normal text-sky-200"
+              >
+                {{ page.version }}
+              </span>
             </span>
             <span class="mt-1 block truncate text-base font-medium text-neutral-100 transition group-hover:text-white">
               {{ downloadLabel }}

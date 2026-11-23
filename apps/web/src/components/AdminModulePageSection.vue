@@ -4,6 +4,7 @@ import { adminApi } from '../lib/api';
 
 export interface ModulePageForm {
   downloadUrl: string;
+  version: string;
   githubUrl: string;
   descriptionZh: string;
   descriptionEn: string;
@@ -68,6 +69,16 @@ async function removePreview(key: string, index: number): Promise<void> {
           type="text"
           inputmode="url"
           placeholder="https://..."
+          class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+        />
+      </label>
+      <label class="space-y-1.5 text-xs text-neutral-500 sm:col-span-2">
+        版本号（显示在下载按钮）
+        <input
+          v-model="model.version"
+          type="text"
+          maxlength="40"
+          placeholder="例如：v1.2.0"
           class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
         />
       </label>

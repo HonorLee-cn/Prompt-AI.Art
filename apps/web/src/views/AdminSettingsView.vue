@@ -31,6 +31,7 @@ const form = reactive({
 
 const moduleChrome = reactive({
   downloadUrl: '',
+  version: '',
   githubUrl: '',
   descriptionZh: '',
   descriptionEn: '',
@@ -40,6 +41,7 @@ const moduleChrome = reactive({
 
 const moduleComfyui = reactive({
   downloadUrl: '',
+  version: '',
   githubUrl: '',
   descriptionZh: '',
   descriptionEn: '',
@@ -49,6 +51,7 @@ const moduleComfyui = reactive({
 
 function applyModulePage(target: typeof moduleChrome, source: ModulePageSettings): void {
   target.downloadUrl = source.downloadUrl ?? '';
+  target.version = source.version ?? '';
   target.githubUrl = source.githubUrl ?? '';
   target.descriptionZh = source.descriptionZh ?? '';
   target.descriptionEn = source.descriptionEn ?? '';
@@ -59,6 +62,7 @@ function applyModulePage(target: typeof moduleChrome, source: ModulePageSettings
 function modulePagePayload(target: typeof moduleChrome) {
   return {
     downloadUrl: target.downloadUrl.trim() || null,
+    version: target.version.trim() || null,
     githubUrl: target.githubUrl.trim() || null,
     descriptionZh: target.descriptionZh.trim() || null,
     descriptionEn: target.descriptionEn.trim() || null,

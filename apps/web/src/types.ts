@@ -261,6 +261,7 @@ export interface LlmAdminConfig {
 
 export interface ModulePageSettings {
   downloadUrl: string | null;
+  version: string | null;
   githubUrl: string | null;
   descriptionZh: string | null;
   descriptionEn: string | null;
@@ -298,6 +299,7 @@ export interface AdminShareLink extends PublicShareLink {
 export interface PublicModulePage {
   key: 'chrome' | 'comfyui';
   downloadUrl: string | null;
+  version: string | null;
   githubUrl: string | null;
   descriptionZh: string | null;
   descriptionEn: string | null;
