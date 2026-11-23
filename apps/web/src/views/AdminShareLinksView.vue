@@ -11,6 +11,8 @@ const modalOpen = ref(false);
 const editingId = ref<string | null>(null);
 const message = ref('');
 const error = ref('');
+const dragId = ref<string | null>(null);
+const dragOverId = ref<string | null>(null);
 
 const form = ref({
   url: '',
@@ -111,18 +113,36 @@ async function save(): Promise<void> {
   }
 }
 
-async function moveLink(index: number, direction: -1 | 1): Promise<void> {
-  const target = index + direction;
-  if (target < 0 || target >= links.value.length) return;
-  const ids = links.value.map((link) => link.id);
-  [ids[index], ids[target]] = [ids[target]!, ids[index]!];
-  try {
-    links.value = (await adminApi.reorderShareLinks(ids)).links;
-    message.value = '排序已更新';
-  } catch {
-    message.value = '排序更新失败';
-    await load();
-  }
+function onDragStart(id: string): void {
+  dragId.value = id;
+}
+
+function onDrop(targetId: string): void {
+  const sourceId = dragId.value;
+  dragId.value = null;
+  dragOverId.value = null;
+  if (!sourceId || sourceId === targetId) return;
+
+  const current = [...links.value];
+  const from = current.findIndex((link) => link.id === sourceId);
+  const to = current.findIndex((link) => link.id === targetId);
+  if (from < 0 || to < 0) return;
+
+  const [moved] = current.splice(from, 1);
+  if (!moved) return;
+  current.splice(to, 0, moved);
+  links.value = current;
+
+  void adminApi
+    .reorderShareLinks(current.map((link) => link.id))
+    .then((response) => {
+      links.value = response.links;
+      message.value = '排序已更新';
+    })
+    .catch(() => {
+      message.value = '排序更新失败';
+      void load();
+    });
 }
 
 async function toggleActive(link: AdminShareLink): Promise<void> {
@@ -195,9 +215,22 @@ onMounted(() => void load());
       <article
         v-for="link in links"
         :key="link.id"
-        class="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:flex-row sm:items-start"
-        :class="link.active ? '' : 'opacity-55'"
+        class="flex flex-col gap-4 rounded-2xl border bg-white/[0.025] p-4 transition-colors sm:flex-row sm:items-start"
+        :class="[
+          link.active ? '' : 'opacity-55',
+          dragOverId === link.id ? 'border-sky-400/60' : 'border-white/10',
+        ]"
+        @dragover.prevent="dragOverId = link.id"
+        @dragleave="dragOverId = null"
+        @drop.prevent="onDrop(link.id)"
       >
+        <span
+          class="mt-1 cursor-grab select-none text-lg leading-none text-neutral-600 hover:text-neutral-300"
+          draggable="true"
+          title="拖动排序"
+          @dragstart="onDragStart(link.id)"
+          @dragend="dragId = null; dragOverId = null"
+        >≡</span>
         <span class="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-white/10 bg-neutral-950/70 text-sm font-semibold text-sky-200">
           <img
             v-if="link.faviconUrl"
@@ -237,24 +270,6 @@ onMounted(() => void load());
         </div>
 
         <div class="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            class="grid h-8 w-8 place-items-center rounded-full border border-white/10 text-xs text-neutral-500 hover:text-neutral-200 disabled:opacity-30"
-            :disabled="link === links[0]"
-            title="上移"
-            @click="moveLink(links.indexOf(link), -1)"
-          >
-            ↑
-          </button>
-          <button
-            type="button"
-            class="grid h-8 w-8 place-items-center rounded-full border border-white/10 text-xs text-neutral-500 hover:text-neutral-200 disabled:opacity-30"
-            :disabled="link === links[links.length - 1]"
-            title="下移"
-            @click="moveLink(links.indexOf(link), 1)"
-          >
-            ↓
-          </button>
           <button type="button" class="rounded-full border border-white/10 px-3 py-1.5 text-xs text-neutral-400 hover:text-neutral-200" @click="toggleActive(link)">
             {{ link.active ? '隐藏' : '展示' }}
           </button>
