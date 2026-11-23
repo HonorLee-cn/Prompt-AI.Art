@@ -398,7 +398,7 @@ const en = {
     enter: 'Enter',
     gallery: 'Prompt Gallery',
     reverse: 'Reverse Prompt',
-    share: 'Curated Links',
+    share: "Curator's Collection",
     chrome: 'Chrome Collector',
     comfyui: 'ComfyUI Selector',
   },
@@ -410,7 +410,7 @@ const en = {
     back: 'Back to gallery',
   },
   share: {
-    title: 'Curated links',
+    title: "Curator's Collection",
     subtitle: 'A hand-picked collection of useful sites, tools and inspiration',
     count: '{count} links',
     all: 'All',
