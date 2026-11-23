@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePageHead } from '../composables/useHead';
 import { api } from '../lib/api';
@@ -13,8 +13,6 @@ const selectedTag = ref('');
 const loading = ref(true);
 const error = ref('');
 const failedFavicons = ref<Record<string, boolean>>({});
-
-const countLabel = computed(() => t('share.count', { count: links.value.length }));
 
 usePageHead(() => ({
   title: t('share.title'),
@@ -76,9 +74,6 @@ watch(selectedTag, () => void load());
         </h1>
         <p class="mx-auto mt-3 max-w-xl text-sm leading-6 text-neutral-500">
           {{ t('share.subtitle') }}
-        </p>
-        <p v-if="!loading && !error" class="mt-2 text-xs text-neutral-600">
-          {{ countLabel }}
         </p>
       </header>
 
