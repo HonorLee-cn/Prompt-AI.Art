@@ -1,5 +1,5 @@
 import { withAdminApiPath } from './adminPath';
-import type { LlmAdminConfig, AdminReport, AiJob, AiModelList, ReverseQuota, AdminMediaOverview, AdminSettings, AdminStats, AdminBatchUpdateInput, AdminBatchUpdateResult, AdminUser, ApiKey, FavoriteFolder, MediaUpload, MeResponse, Prompt, PromptListParams, PromptRevision, PromptPage, PublicModulePage, PublicProfile, MediaMigrationJob, TranslationAdminConfig, TranslationPromptPreview, TranslationMode, TranslationProvider, TranslationScope, TranslationStreamEvent, Tag, User, ReasoningEffortList } from '../types';
+import type { LlmAdminConfig, AdminReport, AiJob, AiModelList, ReverseQuota, AdminMediaOverview, AdminSettings, AdminStats, AdminBatchUpdateInput, AdminBatchUpdateResult, AdminUser, ApiKey, FavoriteFolder, MediaUpload, MeResponse, Prompt, PromptListParams, PromptRevision, PromptPage, PublicModulePage, PublicShareLinks, AdminShareLink, PublicProfile, MediaMigrationJob, TranslationAdminConfig, TranslationPromptPreview, TranslationMode, TranslationProvider, TranslationScope, TranslationStreamEvent, Tag, User, ReasoningEffortList } from '../types';
 
 const BASE = '/api/v1';
 
@@ -180,6 +180,11 @@ export const api = {
 
   getModulePage(key: 'chrome' | 'comfyui') {
     return request<{ page: PublicModulePage }>(`/site/module-pages/${key}`);
+  },
+
+  shareLinks(tag?: string) {
+    const query = tag ? `?tag=${encodeURIComponent(tag)}` : '';
+    return request<PublicShareLinks>(`/share-links${query}`);
   },
 
   getUserTags(username: string, limit = 40) {
@@ -774,6 +779,43 @@ export const adminApi = {
       method: 'DELETE',
       body: { module, key },
     });
+  },
+
+  shareLinks() {
+    return request<{ links: AdminShareLink[] }>('/admin/share-links');
+  },
+
+  createShareLink(input: {
+    url: string;
+    title?: string;
+    description?: string;
+    tags?: string[];
+    active?: boolean;
+  }) {
+    return request<{ link: AdminShareLink }>('/admin/share-links', {
+      method: 'POST',
+      body: input,
+    });
+  },
+
+  updateShareLink(
+    id: string,
+    input: {
+      url?: string;
+      title?: string;
+      description?: string;
+      tags?: string[];
+      active?: boolean;
+    },
+  ) {
+    return request<{ link: AdminShareLink }>(`/admin/share-links/${id}`, {
+      method: 'PATCH',
+      body: input,
+    });
+  },
+
+  deleteShareLink(id: string) {
+    return request<void>(`/admin/share-links/${id}`, { method: 'DELETE' });
   },
 
   translationConfig() {

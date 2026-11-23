@@ -268,6 +268,31 @@ export interface ModulePageSettings {
   previewImages: string[];
 }
 
+export interface PublicShareLink {
+  id: string;
+  url: string;
+  title: string;
+  description: string;
+  tags: string[];
+  faviconUrl: string | null;
+}
+
+export interface ShareLinkTagCount {
+  name: string;
+  count: number;
+}
+
+export interface PublicShareLinks {
+  links: PublicShareLink[];
+  tags: ShareLinkTagCount[];
+}
+
+export interface AdminShareLink extends PublicShareLink {
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PublicModulePage {
   key: 'chrome' | 'comfyui';
   downloadUrl: string | null;

@@ -12,6 +12,7 @@ interface RouteDef {
 const defs: RouteDef[] = [
   { path: '/', name: 'landing', component: () => import('../views/LandingView.vue') },
   { path: '/gallery', name: 'gallery', component: () => import('../views/HomeView.vue') },
+  { path: '/share', name: 'share', component: () => import('../views/ShareLinksView.vue') },
   {
     path: '/p/:slug',
     name: 'prompt',
@@ -107,6 +108,11 @@ const defs: RouteDef[] = [
     path: adminPath('/media'),
     name: 'admin-media',
     component: () => import('../views/AdminMediaView.vue'),
+  },
+  {
+    path: adminPath('/share-links'),
+    name: 'admin-share-links',
+    component: () => import('../views/AdminShareLinksView.vue'),
   },
   {
     path: adminPath('/ai'),

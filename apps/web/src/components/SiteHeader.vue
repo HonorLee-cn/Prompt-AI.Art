@@ -65,6 +65,13 @@ async function logout(): Promise<void> {
         </RouterLink>
 
         <RouterLink
+          :to="localePath('/share')"
+          class="hidden rounded-full px-3 py-1.5 text-sm text-neutral-400 transition hover:bg-white/5 hover:text-white sm:block"
+        >
+          {{ t('nav.share') }}
+        </RouterLink>
+
+        <RouterLink
           :to="localePath('/chrome-extension')"
           class="hidden rounded-full px-3 py-1.5 text-sm text-neutral-400 transition hover:bg-white/5 hover:text-white md:block"
         >

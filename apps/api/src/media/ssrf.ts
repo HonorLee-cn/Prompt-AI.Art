@@ -207,6 +207,18 @@ async function requestOnce(url: URL): Promise<FetchResult> {
   });
 }
 
+export async function assertPublicHttpUrl(rawUrl: string): Promise<URL> {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new AppError('VALIDATION_FAILED', 'Invalid URL.');
+  }
+  assertProtocol(url);
+  await resolvePublicHost(url.hostname);
+  return url;
+}
+
 export async function downloadRemoteImage(
   rawUrl: string,
 ): Promise<{ buffer: Buffer; finalUrl: string; contentType?: string }> {

@@ -19,6 +19,7 @@ const links = [
   { path: adminPath('/content'), label: '内容' },
   { path: adminPath('/tags'), label: '标签' },
   { path: adminPath('/users'), label: '用户' },
+  { path: adminPath('/share-links'), label: '分享链接' },
   { path: adminPath('/media'), label: '资源迁移' },
   { path: adminPath('/ai'), label: '模型配置' },
   { path: adminPath('/settings'), label: '设置' },
