@@ -209,7 +209,7 @@ watch(() => props.kind, () => void load());
         class="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
         role="dialog"
         aria-modal="true"
-        @click.self="closePreview"
+        v-backdrop-close="closePreview"
       >
         <button
           type="button"

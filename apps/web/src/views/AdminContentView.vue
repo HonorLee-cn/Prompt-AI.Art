@@ -566,7 +566,7 @@ onBeforeUnmount(() => {
       <div
         v-if="batchOpen"
         class="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-        @click.self="closeBatch"
+        v-backdrop-close="closeBatch"
       >
         <div class="w-full max-w-md rounded-2xl border border-white/10 bg-[#101010] p-5 shadow-2xl">
           <div class="flex items-start justify-between gap-4">

@@ -54,7 +54,7 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <div
       class="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-2 backdrop-blur-md sm:p-6"
-      @click.self="emit('close')"
+      v-backdrop-close="() => emit('close')"
       @touchstart.passive="onTouchStart"
       @touchend.passive="onTouchEnd"
     >

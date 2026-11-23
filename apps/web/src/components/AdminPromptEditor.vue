@@ -1078,7 +1078,7 @@ onBeforeUnmount(() => {
     <div
       v-if="syncTarget"
       class="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-      @click.self="closeSyncConfirm"
+      v-backdrop-close="closeSyncConfirm"
     >
       <div
         class="w-full max-w-sm rounded-2xl border border-white/10 bg-neutral-950 p-5 shadow-2xl"
@@ -1137,7 +1137,7 @@ onBeforeUnmount(() => {
     <div
       v-if="pendingTranslation"
       class="fixed inset-0 z-[130] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-      @click.self="cancelPreviewTranslation"
+      v-backdrop-close="cancelPreviewTranslation"
     >
       <div
         class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-white/10 bg-neutral-950 shadow-2xl"
@@ -1234,7 +1234,7 @@ onBeforeUnmount(() => {
     <div
       v-if="translationProcess"
       class="fixed inset-0 z-[140] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-      @click.self="closeTranslationProcess"
+      v-backdrop-close="closeTranslationProcess"
     >
       <div
         class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-white/10 bg-neutral-950 shadow-2xl"

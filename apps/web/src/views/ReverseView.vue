@@ -511,7 +511,7 @@ onBeforeUnmount(() => {
       <div
         v-if="debugOpen && debugJob"
         class="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-        @click.self="debugOpen = false"
+        v-backdrop-close="() => (debugOpen = false)"
       >
         <div class="max-h-[86vh] w-full max-w-3xl overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 shadow-2xl">
           <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
