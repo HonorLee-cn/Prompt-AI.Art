@@ -92,6 +92,7 @@ export interface SiteSettings {
 
 export interface PublicModulePageSettings {
   downloadUrl: string | null;
+  version: string | null;
   githubUrl: string | null;
   descriptionZh: string | null;
   descriptionEn: string | null;
@@ -301,6 +302,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
 function publicModulePageSettings(config: ModulePageConfig): PublicModulePageSettings {
   return {
     downloadUrl: config.downloadUrl,
+    version: config.version,
     githubUrl: config.githubUrl,
     descriptionZh: config.descriptionZh,
     descriptionEn: config.descriptionEn,

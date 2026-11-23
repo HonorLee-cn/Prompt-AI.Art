@@ -49,6 +49,7 @@ const adminUpdateUserSchema = z
 
 const modulePageSettingsSchema = z.object({
   downloadUrl: z.string().trim().url('Invalid URL.').or(z.literal('')).nullable().optional(),
+  version: z.string().trim().max(40).nullable().optional(),
   githubUrl: z.string().trim().url('Invalid URL.').or(z.literal('')).nullable().optional(),
   descriptionZh: z.string().trim().max(5000).nullable().optional(),
   descriptionEn: z.string().trim().max(5000).nullable().optional(),
@@ -66,6 +67,7 @@ function normalizeModulePagePatch(patch: ModulePagePatch): ModulePagePatch {
     ...patch,
     downloadUrl:
       patch.downloadUrl === '' || patch.downloadUrl === undefined ? null : patch.downloadUrl,
+    version: patch.version === '' || patch.version === undefined ? null : patch.version,
     githubUrl: patch.githubUrl === '' || patch.githubUrl === undefined ? null : patch.githubUrl,
   };
 }
