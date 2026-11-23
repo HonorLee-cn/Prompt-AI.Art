@@ -6,7 +6,8 @@ import { AppError } from '../errors';
 import { mediaUrls } from '../media/signing';
 import { isUuid } from '../prompts/ids';
 import { userPublicTags, type PublicTag } from '../tags/service';
-import { listPublicPrompts, type ViewerContext } from '../prompts/service';
+import { listPublicPrompts } from '../prompts/service';
+import type { ViewerContext } from '../prompts/serializers';
 
 export interface PublicProfileUser {
   id: string;
@@ -53,7 +54,7 @@ export async function getPublicUserProfile(routeKey: string): Promise<{ user: Pu
   const user = await resolveActivePublicUser(routeKey);
   const userId = user.id;
 
-  const [{ value }] = await db
+  const [row] = await db
     .select({ value: count() })
     .from(prompts)
     .where(
@@ -77,7 +78,7 @@ export async function getPublicUserProfile(routeKey: string): Promise<{ user: Pu
       website: user.website,
       bio: user.bio,
       createdAt: user.createdAt.toISOString(),
-      publicPromptCount: Number(value),
+      publicPromptCount: Number(row?.value ?? 0),
     },
   };
 }
