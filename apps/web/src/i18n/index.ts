@@ -10,6 +10,8 @@ const zh = {
   },
   nav: {
     gallery: '画廊',
+    chrome: 'Chrome 插件',
+    comfyui: 'ComfyUI 节点',
     login: '登录',
     register: '注册',
     logout: '退出登录',
@@ -361,6 +363,8 @@ const en = {
   },
   nav: {
     gallery: 'Gallery',
+    chrome: 'Chrome extension',
+    comfyui: 'ComfyUI node',
     login: 'Log in',
     register: 'Sign up',
     logout: 'Log out',

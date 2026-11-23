@@ -63,6 +63,20 @@ async function logout(): Promise<void> {
           {{ t('nav.gallery') }}
         </RouterLink>
 
+        <RouterLink
+          :to="localePath('/chrome-extension')"
+          class="hidden rounded-full px-3 py-1.5 text-sm text-neutral-400 transition hover:bg-white/5 hover:text-white md:block"
+        >
+          {{ t('nav.chrome') }}
+        </RouterLink>
+
+        <RouterLink
+          :to="localePath('/comfyui')"
+          class="hidden rounded-full px-3 py-1.5 text-sm text-neutral-400 transition hover:bg-white/5 hover:text-white md:block"
+        >
+          {{ t('nav.comfyui') }}
+        </RouterLink>
+
         <button
           type="button"
           class="flex h-9 items-center gap-1 rounded-full border border-white/10 px-1.5 text-[11px] text-neutral-300 transition hover:border-sky-400/50"
