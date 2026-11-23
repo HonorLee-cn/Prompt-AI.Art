@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePageHead } from '../composables/useHead';
+import HeroArtBackground from '../components/HeroArtBackground.vue';
 import { api } from '../lib/api';
 import type { PublicShareLink, ShareLinkTagCount } from '../types';
 
@@ -64,9 +65,11 @@ watch(selectedTag, () => void load());
 
 <template>
   <section class="relative min-h-[80vh] overflow-hidden pb-20">
-    <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.09),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(168,85,247,0.08),transparent_50%)]" />
+    <div class="pointer-events-none absolute inset-x-0 top-0 z-0 h-[420px] overflow-hidden">
+      <HeroArtBackground />
+    </div>
 
-    <div class="mx-auto w-full max-w-5xl px-4 pt-14 sm:px-6">
+    <div class="relative z-10 mx-auto w-full max-w-5xl px-4 pt-14 sm:px-6">
       <header class="text-center">
         <p class="text-[10px] uppercase tracking-[0.35em] text-sky-300/70">PROMPT-AI.ART</p>
         <h1 class="mt-4 text-3xl font-semibold tracking-tight text-neutral-100 sm:text-4xl">
