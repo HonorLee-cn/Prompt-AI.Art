@@ -22,15 +22,23 @@ const links = [
   },
   {
     index: '03',
-    label: t('landing.chrome'),
-    caption: 'Web Collector',
-    to: localePath('/chrome-extension'),
+    label: t('landing.share'),
+    caption: 'Curated Links',
+    to: localePath('/share'),
   },
   {
     index: '04',
+    label: t('landing.chrome'),
+    caption: 'Web Collector',
+    to: localePath('/chrome-extension'),
+    wide: true,
+  },
+  {
+    index: '05',
     label: t('landing.comfyui'),
     caption: 'Node Plugin',
     to: localePath('/comfyui'),
+    wide: true,
   },
 ];
 
@@ -89,12 +97,13 @@ function toggleLanguage(): void {
         <span class="text-neutral-600"> · </span>{{ t('landing.subtitle') }}
       </p>
 
-      <nav class="mt-14 grid w-full max-w-5xl grid-cols-2 gap-3 lg:grid-cols-4">
+      <nav class="mt-14 grid w-full max-w-5xl grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-6">
         <RouterLink
           v-for="link in links"
           :key="link.index"
           :to="link.to"
           class="group relative flex min-h-36 flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-left backdrop-blur-sm transition hover:border-sky-400/40 hover:bg-sky-400/[0.06]"
+          :class="link.wide ? 'md:col-span-3' : 'md:col-span-2'"
         >
           <span class="relative z-10 flex items-center justify-between">
             <span class="font-mono text-[10px] tracking-[0.18em] text-sky-300/60">{{ link.index }}</span>
