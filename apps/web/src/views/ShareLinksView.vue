@@ -165,6 +165,15 @@ watch(selectedTag, () => void load());
                   </svg>
                 </span>
               </div>
+              <div v-if="link.tags.length > 0" class="mt-1.5 flex flex-wrap gap-1">
+                <span
+                  v-for="tag in link.tags"
+                  :key="tag"
+                  class="rounded-full bg-white/[0.04] px-1.5 py-0 text-[10px] text-neutral-500"
+                >
+                  #{{ tag }}
+                </span>
+              </div>
             </div>
             <span class="text-neutral-600 transition group-hover:text-sky-300" aria-hidden="true">↗</span>
           </div>
@@ -175,16 +184,6 @@ watch(selectedTag, () => void load());
           >
             {{ link.description }}
           </p>
-
-          <div v-if="link.tags.length > 0" class="mt-auto flex flex-wrap gap-1.5 pt-3">
-            <span
-              v-for="tag in link.tags"
-              :key="tag"
-              class="rounded-full bg-white/[0.04] px-2 py-0.5 text-[10px] text-neutral-500"
-            >
-              #{{ tag }}
-            </span>
-          </div>
         </a>
       </div>
     </div>
