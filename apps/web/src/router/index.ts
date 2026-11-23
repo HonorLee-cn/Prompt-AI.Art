@@ -137,13 +137,13 @@ const defs: RouteDef[] = [
   {
     path: '/chrome-extension',
     name: 'chrome-extension',
-    component: () => import('../views/ComingSoonView.vue'),
+    component: () => import('../views/ModulePageView.vue'),
     props: { kind: 'chrome' },
   },
   {
     path: '/comfyui',
     name: 'comfyui',
-    component: () => import('../views/ComingSoonView.vue'),
+    component: () => import('../views/ModulePageView.vue'),
     props: { kind: 'comfyui' },
   },
   {

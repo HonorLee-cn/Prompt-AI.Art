@@ -39,6 +39,13 @@ const zh = {
     comfyuiDesc: '节点界面正在准备中，后续将支持在 ComfyUI 内选择与保存提示词。',
     back: '返回画廊',
   },
+  modulePage: {
+    downloadChrome: '下载 CRX / ZIP',
+    downloadComfy: '下载节点包',
+    github: 'GitHub 开源',
+    previews: '界面预览',
+    closePreview: '关闭',
+  },
   home: {
     title: '提示词画廊',
     subtitle: '浏览公开收录的 AI 生图提示词与结果图',
@@ -379,6 +386,13 @@ const en = {
     comfyuiTitle: 'ComfyUI selector',
     comfyuiDesc: 'The node interface is being prepared. Prompt selection and saving in ComfyUI is coming.',
     back: 'Back to gallery',
+  },
+  modulePage: {
+    downloadChrome: 'Download CRX / ZIP',
+    downloadComfy: 'Download package',
+    github: 'GitHub',
+    previews: 'Previews',
+    closePreview: 'Close',
   },
   home: {
     title: 'Prompt gallery',

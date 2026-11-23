@@ -6,6 +6,13 @@ import { appMeta } from '../db/schema';
 import { logger } from '../lib/logger';
 import { decryptSecret, encryptSecret, maskSecret } from '../lib/crypto';
 import { config } from '../config/env';
+import {
+  defaultModulePages,
+  normalizeModulePageConfig,
+  normalizeModulePages,
+  type ModulePageKey,
+  type ModulePageConfig,
+} from '../site/module-pages';
 
 const SETTINGS_KEY = 'site.settings';
 
@@ -80,6 +87,16 @@ export interface SiteSettings {
   r2Bucket: string | null;
   r2AccessKeyIdEnc: string | null;
   r2SecretAccessKeyEnc: string | null;
+  modulePages: Record<ModulePageKey, ModulePageConfig>;
+}
+
+export interface PublicModulePageSettings {
+  downloadUrl: string | null;
+  githubUrl: string | null;
+  descriptionZh: string | null;
+  descriptionEn: string | null;
+  previewImageKeys: string[];
+  previewImages: string[];
 }
 
 export interface PublicSiteSettings {
@@ -99,6 +116,7 @@ export interface PublicSiteSettings {
   r2SecretAccessKeyMasked: string | null;
   r2Configured: boolean;
   localUploadPath: string;
+  modulePages: Record<ModulePageKey, PublicModulePageSettings>;
 }
 
 export const defaultSettings: SiteSettings = {
@@ -123,6 +141,7 @@ export const defaultSettings: SiteSettings = {
   r2Bucket: null,
   r2AccessKeyIdEnc: null,
   r2SecretAccessKeyEnc: null,
+  modulePages: defaultModulePages(),
 };
 
 export function normalizeTranslationMaxChars(value: unknown): number {
@@ -270,10 +289,24 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     if (!merged.reversePrompt && systemPrompt) {
       merged.reversePrompt = systemPrompt;
     }
+    merged.modulePages = normalizeModulePages(
+      (rest as { modulePages?: unknown }).modulePages,
+    );
     return merged;
   } catch {
     return { ...defaultSettings };
   }
+}
+
+function publicModulePageSettings(config: ModulePageConfig): PublicModulePageSettings {
+  return {
+    downloadUrl: config.downloadUrl,
+    githubUrl: config.githubUrl,
+    descriptionZh: config.descriptionZh,
+    descriptionEn: config.descriptionEn,
+    previewImageKeys: config.previewImageKeys,
+    previewImages: config.previewImageKeys.map((key) => `/media/${key}`),
+  };
 }
 
 function publicSettings(settings: SiteSettings): PublicSiteSettings {
@@ -345,6 +378,10 @@ function publicSettings(settings: SiteSettings): PublicSiteSettings {
       settings.r2Endpoint && settings.r2Bucket && accessKeyPresent && secretPresent,
     ),
     localUploadPath: config.uploadDir,
+    modulePages: {
+      chrome: publicModulePageSettings(settings.modulePages.chrome),
+      comfyui: publicModulePageSettings(settings.modulePages.comfyui),
+    },
   };
 }
 
@@ -393,6 +430,24 @@ export async function updateSiteSettings(
   if (patch.cdnBaseUrl !== undefined) next.cdnBaseUrl = patch.cdnBaseUrl;
   if (patch.r2Endpoint !== undefined) next.r2Endpoint = patch.r2Endpoint;
   if (patch.r2Bucket !== undefined) next.r2Bucket = patch.r2Bucket;
+
+  if (patch.modulePages !== undefined) {
+    const raw = patch.modulePages;
+    const mergedPages = { ...current.modulePages };
+    if (raw.chrome !== undefined) {
+      mergedPages.chrome = normalizeModulePageConfig(
+        { ...current.modulePages.chrome, ...raw.chrome },
+        'chrome',
+      );
+    }
+    if (raw.comfyui !== undefined) {
+      mergedPages.comfyui = normalizeModulePageConfig(
+        { ...current.modulePages.comfyui, ...raw.comfyui },
+        'comfyui',
+      );
+    }
+    next.modulePages = mergedPages;
+  }
 
   if (patch.clearR2Credentials) {
     next.r2AccessKeyIdEnc = null;

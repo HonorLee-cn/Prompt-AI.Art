@@ -20,6 +20,7 @@ import { hashPassword } from '../auth/passwords';
 import { emailSchema, passwordSchema, usernameSchema } from '../auth/schemas';
 import { getPublicSiteSettings, updateSiteSettings, type SiteSettings } from './settings';
 import { refreshMediaConfig } from '../media/config';
+import { modulePreviewUploadRouter } from './module-preview-upload';
 
 const usersQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
@@ -46,6 +47,39 @@ const adminUpdateUserSchema = z
     message: 'At least one field is required.',
   });
 
+const modulePageSettingsSchema = z.object({
+  downloadUrl: z.string().trim().url('Invalid URL.').or(z.literal('')).nullable().optional(),
+  githubUrl: z.string().trim().url('Invalid URL.').or(z.literal('')).nullable().optional(),
+  descriptionZh: z.string().trim().max(5000).nullable().optional(),
+  descriptionEn: z.string().trim().max(5000).nullable().optional(),
+  previewImageKeys: z.array(z.string().trim().max(256)).max(24).optional(),
+});
+
+type ModulePagePatch = z.infer<typeof modulePageSettingsSchema>;
+type ModulePagesPatch = {
+  chrome?: ModulePagePatch;
+  comfyui?: ModulePagePatch;
+};
+
+function normalizeModulePagePatch(patch: ModulePagePatch): ModulePagePatch {
+  return {
+    ...patch,
+    downloadUrl:
+      patch.downloadUrl === '' || patch.downloadUrl === undefined ? null : patch.downloadUrl,
+    githubUrl: patch.githubUrl === '' || patch.githubUrl === undefined ? null : patch.githubUrl,
+  };
+}
+
+function buildModulePagesPatch(
+  raw: ModulePagesPatch | undefined,
+): Partial<Record<'chrome' | 'comfyui', ModulePagePatch>> | undefined {
+  if (!raw) return undefined;
+  const out: Partial<Record<'chrome' | 'comfyui', ModulePagePatch>> = {};
+  if (raw.chrome !== undefined) out.chrome = normalizeModulePagePatch(raw.chrome);
+  if (raw.comfyui !== undefined) out.comfyui = normalizeModulePagePatch(raw.comfyui);
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 const settingsSchema = z
   .object({
     siteName: z.string().trim().min(1).max(100).optional(),
@@ -67,6 +101,12 @@ const settingsSchema = z
     r2AccessKeyId: z.string().trim().min(1).max(500).optional(),
     r2SecretAccessKey: z.string().trim().min(1).max(500).optional(),
     clearR2Credentials: z.boolean().optional(),
+    modulePages: z
+      .object({
+        chrome: modulePageSettingsSchema.optional(),
+        comfyui: modulePageSettingsSchema.optional(),
+      })
+      .optional(),
   })
   .refine((value) => Object.values(value).some((item) => item !== undefined), {
     message: 'At least one field is required.',
@@ -74,6 +114,7 @@ const settingsSchema = z
 
 export const adminUsersRouter = Router();
 export const adminSettingsRouter = Router();
+adminSettingsRouter.use(modulePreviewUploadRouter);
 
 async function countPromptsForUser(id: string): Promise<number> {
   const [row] = await db
@@ -336,7 +377,10 @@ adminSettingsRouter.patch(
       cdnBaseUrl?: string | null;
       r2Endpoint?: string | null;
       r2Bucket?: string | null;
+      modulePages?: ModulePagesPatch;
     } & Record<string, unknown>;
+
+    const modulePages = buildModulePagesPatch(input.modulePages);
 
     const settings = await updateSiteSettings(actor.user.id, {
       ...(input as object),
@@ -352,6 +396,7 @@ adminSettingsRouter.patch(
         input.r2Endpoint === '' || input.r2Endpoint === null ? null : input.r2Endpoint,
       r2Bucket:
         input.r2Bucket === '' || input.r2Bucket === null ? null : input.r2Bucket,
+      ...(modulePages !== undefined ? { modulePages } : {}),
     } as Partial<SiteSettings> & {
       r2AccessKeyId?: string;
       r2SecretAccessKey?: string;

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import AdminLayout from '../components/AdminLayout.vue';
-import { adminApi } from '../lib/api';
-import type { AdminSettings } from '../types';
+import AdminModulePageSection from '../components/AdminModulePageSection.vue';
+import { adminApi, ApiError } from '../lib/api';
+import type { AdminSettings, ModulePageSettings } from '../types';
 
 const loading = ref(true);
 const saving = ref(false);
@@ -28,6 +29,43 @@ const form = reactive({
   r2Bucket: '',
 });
 
+const moduleChrome = reactive({
+  downloadUrl: '',
+  githubUrl: '',
+  descriptionZh: '',
+  descriptionEn: '',
+  previewImageKeys: [] as string[],
+  previewImages: [] as string[],
+});
+
+const moduleComfyui = reactive({
+  downloadUrl: '',
+  githubUrl: '',
+  descriptionZh: '',
+  descriptionEn: '',
+  previewImageKeys: [] as string[],
+  previewImages: [] as string[],
+});
+
+function applyModulePage(target: typeof moduleChrome, source: ModulePageSettings): void {
+  target.downloadUrl = source.downloadUrl ?? '';
+  target.githubUrl = source.githubUrl ?? '';
+  target.descriptionZh = source.descriptionZh ?? '';
+  target.descriptionEn = source.descriptionEn ?? '';
+  target.previewImageKeys = [...source.previewImageKeys];
+  target.previewImages = [...source.previewImages];
+}
+
+function modulePagePayload(target: typeof moduleChrome) {
+  return {
+    downloadUrl: target.downloadUrl.trim() || null,
+    githubUrl: target.githubUrl.trim() || null,
+    descriptionZh: target.descriptionZh.trim() || null,
+    descriptionEn: target.descriptionEn.trim() || null,
+    previewImageKeys: [...target.previewImageKeys],
+  };
+}
+
 function apply(settings: AdminSettings): void {
   form.siteName = settings.siteName;
   form.siteDescription = settings.siteDescription;
@@ -44,6 +82,11 @@ function apply(settings: AdminSettings): void {
   r2AccessKeyId.value = '';
   r2SecretAccessKey.value = '';
   clearR2Credentials.value = false;
+  const pages = settings.modulePages;
+  if (pages) {
+    applyModulePage(moduleChrome, pages.chrome);
+    applyModulePage(moduleComfyui, pages.comfyui);
+  }
 }
 
 async function load(): Promise<void> {
@@ -86,11 +129,18 @@ async function save(): Promise<void> {
       ...(r2AccessKeyId.value ? { r2AccessKeyId: r2AccessKeyId.value } : {}),
       ...(r2SecretAccessKey.value ? { r2SecretAccessKey: r2SecretAccessKey.value } : {}),
       clearR2Credentials: clearR2Credentials.value,
+      modulePages: {
+        chrome: modulePagePayload(moduleChrome),
+        comfyui: modulePagePayload(moduleComfyui),
+      },
     });
     apply(response.settings);
     message.value = '设置已保存';
-  } catch {
-    message.value = '保存失败';
+  } catch (error) {
+    message.value =
+      error instanceof ApiError && error.message
+        ? `保存失败：${error.message}`
+        : '保存失败';
   } finally {
     saving.value = false;
   }
@@ -240,6 +290,17 @@ onMounted(() => void load());
           </div>
         </div>
       </section>
+
+      <AdminModulePageSection
+        v-model="moduleChrome"
+        title="Chrome 收录插件页"
+        module="chrome"
+      />
+      <AdminModulePageSection
+        v-model="moduleComfyui"
+        title="ComfyUI 提示词节点页"
+        module="comfyui"
+      />
 
       <div class="flex items-center gap-3">
         <button

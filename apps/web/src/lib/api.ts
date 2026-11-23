@@ -1,4 +1,4 @@
-import type { LlmAdminConfig, AdminReport, AiJob, AiModelList, ReverseQuota, AdminMediaOverview, AdminSettings, AdminStats, AdminBatchUpdateInput, AdminBatchUpdateResult, AdminUser, ApiKey, FavoriteFolder, MediaUpload, MeResponse, Prompt, PromptListParams, PromptRevision, PromptPage, PublicProfile, MediaMigrationJob, TranslationAdminConfig, TranslationPromptPreview, TranslationMode, TranslationProvider, TranslationScope, TranslationStreamEvent, Tag, User, ReasoningEffortList } from '../types';
+import type { LlmAdminConfig, AdminReport, AiJob, AiModelList, ReverseQuota, AdminMediaOverview, AdminSettings, AdminStats, AdminBatchUpdateInput, AdminBatchUpdateResult, AdminUser, ApiKey, FavoriteFolder, MediaUpload, MeResponse, Prompt, PromptListParams, PromptRevision, PromptPage, PublicModulePage, PublicProfile, MediaMigrationJob, TranslationAdminConfig, TranslationPromptPreview, TranslationMode, TranslationProvider, TranslationScope, TranslationStreamEvent, Tag, User, ReasoningEffortList } from '../types';
 
 const BASE = '/api/v1';
 
@@ -174,6 +174,10 @@ export const api = {
 
   getUserProfile(username: string) {
     return request<{ user: PublicProfile }>(`/users/${encodeURIComponent(username)}`);
+  },
+
+  getModulePage(key: 'chrome' | 'comfyui') {
+    return request<{ page: PublicModulePage }>(`/site/module-pages/${key}`);
   },
 
   getUserTags(username: string, limit = 40) {
@@ -729,6 +733,44 @@ export const adminApi = {
     return request<{ settings: AdminSettings }>('/admin/settings', {
       method: 'PATCH',
       body: input,
+    });
+  },
+
+  async uploadModulePreview(module: 'chrome' | 'comfyui', file: File) {
+    const headers = new Headers();
+    const csrf = readCookie('pa_csrf');
+    if (csrf) headers.set('x-csrf-token', csrf);
+
+    const form = new FormData();
+    form.append('file', file);
+    form.append('module', module);
+
+    const response = await fetch(`${BASE}/admin/settings/module-previews`, {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: form,
+    });
+
+    if (!response.ok) {
+      const payload = (await response.json().catch(() => null)) as {
+        error?: { code?: string; message?: string; details?: unknown };
+      } | null;
+      throw new ApiError(
+        payload?.error?.code ?? 'INTERNAL_ERROR',
+        payload?.error?.message ?? response.statusText,
+        response.status,
+        payload?.error?.details,
+      );
+    }
+
+    return (await response.json()) as { key: string; url: string };
+  },
+
+  deleteModulePreview(module: 'chrome' | 'comfyui', key: string) {
+    return request<void>('/admin/settings/module-previews', {
+      method: 'DELETE',
+      body: { module, key },
     });
   },
 

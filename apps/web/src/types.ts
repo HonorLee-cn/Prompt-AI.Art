@@ -259,11 +259,33 @@ export interface LlmAdminConfig {
   configs: LlmConfig[];
 }
 
+export interface ModulePageSettings {
+  downloadUrl: string | null;
+  githubUrl: string | null;
+  descriptionZh: string | null;
+  descriptionEn: string | null;
+  previewImageKeys: string[];
+  previewImages: string[];
+}
+
+export interface PublicModulePage {
+  key: 'chrome' | 'comfyui';
+  downloadUrl: string | null;
+  githubUrl: string | null;
+  descriptionZh: string | null;
+  descriptionEn: string | null;
+  previewImages: string[];
+}
+
 export interface AdminSettings {
   siteName: string;
   siteDescription: string;
   registrationEnabled: boolean;
   uploadMaxBytes: number;
+  modulePages: {
+    chrome: ModulePageSettings;
+    comfyui: ModulePageSettings;
+  };
   llmConfigs: LlmConfig[];
   reversePrompt: string | null;
   translationPrompt: string | null;
