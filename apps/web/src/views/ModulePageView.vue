@@ -35,6 +35,10 @@ const downloadLabel = computed(() =>
   props.kind === 'chrome' ? t('modulePage.downloadChrome') : t('modulePage.downloadComfy'),
 );
 
+const downloadHint = computed(() =>
+  props.kind === 'chrome' ? t('modulePage.downloadChromeHint') : t('modulePage.downloadComfyHint'),
+);
+
 usePageHead(() => ({
   title: title.value,
   description: description.value,
@@ -80,41 +84,89 @@ watch(() => props.kind, () => void load());
       </h1>
 
       <p v-if="loading" class="mt-6 h-16 animate-pulse rounded-xl bg-white/[0.04]" />
-      <p v-else class="mt-6 whitespace-pre-wrap text-sm leading-7 text-neutral-400">
-        {{ description }}
-      </p>
 
       <div
-        v-if="!loading && (page?.downloadUrl || page?.githubUrl)"
-        class="mt-10 flex flex-wrap items-center justify-center gap-3"
+        v-else-if="page?.downloadUrl || page?.githubUrl"
+        class="mt-8 grid gap-3 sm:grid-cols-2"
       >
         <a
           v-if="page?.downloadUrl"
           :href="page.downloadUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="group relative flex min-w-[11rem] flex-col items-start overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 text-left backdrop-blur-sm transition hover:border-sky-400/40 hover:bg-sky-400/[0.06]"
+          class="group flex min-h-[5.5rem] items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left backdrop-blur-sm transition hover:-translate-y-0.5 hover:border-sky-400/40 hover:bg-sky-400/[0.06]"
         >
-          <span class="font-mono text-[10px] tracking-[0.18em] text-sky-300/60">DL</span>
-          <span class="mt-3 block text-base font-medium text-neutral-100 transition group-hover:text-white">
-            {{ downloadLabel }}
+          <span
+            class="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-white/10 bg-neutral-950/70"
+          >
+            <svg
+              v-if="props.kind === 'chrome'"
+              viewBox="0 0 24 24"
+              class="h-6 w-6"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" fill="#fff" />
+              <path d="M12 2a10 10 0 0 1 8.66 5H12a5 5 0 0 0-4.33 2.5L4.7 5.4A10 10 0 0 1 12 2Z" fill="#ea4335" />
+              <path d="M2 12a10 10 0 0 0 5 8.66l4.33-7.5A5 5 0 0 1 7 12H2Z" fill="#34a853" />
+              <path d="M20.66 7A10 10 0 0 1 12 22l4.33-7.5A5 5 0 0 0 20.66 7Z" fill="#fbbc05" />
+              <circle cx="12" cy="12" r="4" fill="#1a73e8" />
+            </svg>
+            <svg
+              v-else
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="h-6 w-6 text-sky-300"
+              aria-hidden="true"
+            >
+              <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" />
+              <path d="M4 7.5 12 12l8-4.5M12 12v9" />
+              <path d="M8.5 5.5 16.5 10" />
+            </svg>
           </span>
-          <span class="mt-1 text-[10px] text-neutral-600 group-hover:text-sky-300/70">↗</span>
+          <span class="min-w-0 flex-1">
+            <span class="block font-mono text-[10px] tracking-[0.18em] text-sky-300/60">
+              {{ props.kind === 'chrome' ? 'CRX' : 'ZIP' }}
+            </span>
+            <span class="mt-1 block truncate text-base font-medium text-neutral-100 transition group-hover:text-white">
+              {{ downloadLabel }}
+            </span>
+            <span class="mt-0.5 block text-[11px] text-neutral-500">{{ downloadHint }}</span>
+          </span>
+          <span class="text-neutral-600 transition group-hover:text-sky-300/80" aria-hidden="true">↗</span>
         </a>
+
         <a
           v-if="page?.githubUrl"
           :href="page.githubUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="group relative flex min-w-[11rem] flex-col items-start overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 text-left backdrop-blur-sm transition hover:border-sky-400/40 hover:bg-sky-400/[0.06]"
+          class="group flex min-h-[5.5rem] items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left backdrop-blur-sm transition hover:-translate-y-0.5 hover:border-sky-400/40 hover:bg-sky-400/[0.06]"
         >
-          <span class="font-mono text-[10px] tracking-[0.18em] text-sky-300/60">GH</span>
-          <span class="mt-3 block text-base font-medium text-neutral-100 transition group-hover:text-white">
-            {{ t('modulePage.github') }}
+          <span
+            class="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-white/10 bg-neutral-950/70 text-neutral-200"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" class="h-6 w-6" aria-hidden="true">
+              <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.42c.58.1.79-.25.79-.56v-2.17c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.04 1.78 2.72 1.27 3.38.97.1-.75.4-1.27.73-1.56-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.19-3.11-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.11 0 4.45-2.72 5.44-5.31 5.72.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" />
+            </svg>
           </span>
-          <span class="mt-1 text-[10px] text-neutral-600 group-hover:text-sky-300/70">↗</span>
+          <span class="min-w-0 flex-1">
+            <span class="block font-mono text-[10px] tracking-[0.18em] text-neutral-500">GH</span>
+            <span class="mt-1 block truncate text-base font-medium text-neutral-100 transition group-hover:text-white">
+              {{ t('modulePage.github') }}
+            </span>
+            <span class="mt-0.5 block text-[11px] text-neutral-500">{{ t('modulePage.githubHint') }}</span>
+          </span>
+          <span class="text-neutral-600 transition group-hover:text-sky-300/80" aria-hidden="true">↗</span>
         </a>
       </div>
+
+      <p v-if="!loading" class="mt-7 whitespace-pre-wrap text-sm leading-7 text-neutral-400">
+        {{ description }}
+      </p>
 
       <div v-if="!loading && page?.previewImages?.length" class="mt-12 text-left">
         <p class="text-center text-xs uppercase tracking-[0.22em] text-neutral-500">
