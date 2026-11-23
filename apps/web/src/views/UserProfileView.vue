@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import PromptCard from '../components/PromptCard.vue';
 import PromptLightbox from '../components/PromptLightbox.vue';
 import ReportDialog from '../components/ReportDialog.vue';
+import HeroArtBackground from '../components/HeroArtBackground.vue';
 import TagBar from '../components/TagBar.vue';
 import { usePageHead } from '../composables/useHead';
 import { api } from '../lib/api';
@@ -429,7 +430,12 @@ watch(
 </script>
 
 <template>
-  <section class="relative mx-auto w-full max-w-[1400px] px-4 pb-20 pt-10 sm:px-6 lg:px-8">
+  <section class="relative mx-auto w-full px-4 pb-20 pt-0 sm:px-6 lg:px-8 2xl:px-12">
+    <div class="pointer-events-none absolute inset-x-0 top-0 z-0 h-[500px] overflow-hidden">
+      <HeroArtBackground />
+    </div>
+
+    <div class="relative z-20 mx-auto w-full max-w-[1400px] pt-10">
     <div v-if="profileLoading" class="animate-pulse space-y-6">
       <div class="flex gap-4">
         <div class="h-20 w-20 rounded-2xl bg-white/[0.05]" />
@@ -442,7 +448,7 @@ watch(
 
     <div
       v-else-if="profileNotFound"
-      class="mx-auto max-w-lg rounded-2xl border border-white/10 p-12 text-center"
+      class="relative z-10 mx-auto max-w-lg rounded-2xl border border-white/10 p-12 text-center"
     >
       <p class="text-lg text-neutral-300">{{ t('userProfile.notFound') }}</p>
       <RouterLink
@@ -594,7 +600,7 @@ watch(
 
       <p v-if="!auth.user" class="mt-3 text-xs text-neutral-600">{{ t('home.nsfwHint') }}</p>
 
-      <div v-if="loading" class="mt-8 grid grid-cols-3 gap-3 md:grid-cols-4 xl:grid-cols-6">
+      <div v-if="loading" class="relative z-10 mt-8 grid grid-cols-3 gap-3 md:grid-cols-4 xl:grid-cols-6">
         <div
           v-for="index in 8"
           :key="index"
@@ -606,7 +612,7 @@ watch(
 
       <div
         v-else-if="promptsLoadFailed"
-        class="mt-8 rounded-2xl border border-rose-400/20 bg-rose-500/5 p-8 text-center"
+        class="relative z-10 mt-8 rounded-2xl border border-rose-400/20 bg-rose-500/5 p-8 text-center"
       >
         <p class="text-sm text-rose-200">{{ t('home.error') }}</p>
         <button
@@ -620,7 +626,7 @@ watch(
 
       <div
         v-else-if="items.length === 0"
-        class="mt-8 rounded-2xl border border-white/10 p-12 text-center"
+        class="relative z-10 mt-8 rounded-2xl border border-white/10 p-12 text-center"
       >
         <p class="text-lg text-neutral-300">
           {{ listFiltered ? t('home.empty') : t('userProfile.empty') }}
@@ -628,7 +634,7 @@ watch(
         <p v-if="listFiltered" class="mt-2 text-sm text-neutral-500">{{ t('home.emptyHint') }}</p>
       </div>
 
-      <div v-else class="mt-8" :class="cardLayoutClass">
+      <div v-else class="relative z-10 mt-8" :class="cardLayoutClass">
         <div
           v-for="(prompt, index) in items"
           :key="prompt.id"
@@ -646,6 +652,8 @@ watch(
         {{ t('home.end') }}
       </p>
     </template>
+
+    </div>
 
     <PromptLightbox
       v-if="selectedPrompt"
