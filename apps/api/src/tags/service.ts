@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../db/client';
 import { promptTags, prompts, tagAliases, tags, users } from '../db/schema';
 import { AppError } from '../errors';
@@ -290,6 +290,42 @@ export async function listTags(input: {
 
 export async function popularTags(limit: number, nsfwAllowed = false): Promise<TagRecord[]> {
   return listTags({ limit, publicOnly: true, nsfwAllowed });
+}
+
+export async function userPublicTags(
+  ownerId: string,
+  limit: number,
+  nsfwAllowed = false,
+): Promise<PublicTag[]> {
+  const conditions: SQL[] = [
+    eq(prompts.ownerId, ownerId),
+    eq(prompts.visibility, 'public'),
+    eq(prompts.reviewStatus, 'approved'),
+    isNull(prompts.blockedAt),
+    isNull(prompts.deletedAt),
+    sql`${prompts.contentHash} = ${prompts.reviewedHash}`,
+    eq(tags.status, 'active'),
+  ];
+
+  if (!nsfwAllowed) {
+    conditions.push(
+      sql`greatest(${prompts.nsfwLevel}, coalesce(${prompts.adminNsfwLevel}, 0)) = 0`,
+    );
+  }
+
+  const usage = sql<number>`count(*)::int`;
+
+  const rows = await db
+    .select({ tag: tags, usage })
+    .from(promptTags)
+    .innerJoin(prompts, eq(promptTags.promptId, prompts.id))
+    .innerJoin(tags, eq(promptTags.tagId, tags.id))
+    .where(and(...conditions))
+    .groupBy(tags.id)
+    .orderBy(desc(usage), asc(tags.nameZh))
+    .limit(limit);
+
+  return rows.map(({ tag, usage: count }) => publicTag({ ...tag, usageCount: Number(count) }));
 }
 
 export async function getTagBySlug(

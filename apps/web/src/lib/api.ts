@@ -176,6 +176,12 @@ export const api = {
     return request<{ user: PublicProfile }>(`/users/${encodeURIComponent(username)}`);
   },
 
+  getUserTags(username: string, limit = 40) {
+    return request<{ data: Tag[] }>(
+      `/users/${encodeURIComponent(username)}/tags${buildQuery({ limit })}`,
+    );
+  },
+
   getUserPrompts(username: string, params: PromptListParams = {}) {
     return request<PromptPage>(
       `/users/${encodeURIComponent(username)}/prompts${buildQuery({

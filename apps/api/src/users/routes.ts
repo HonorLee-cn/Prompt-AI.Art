@@ -1,10 +1,29 @@
 import { Router } from 'express';
 import { actorOf } from '../prompts/routes';
 import { parsePublicUserRouteKey } from './params';
-import { getPublicUserProfile, listUserPublicPrompts } from './service';
-import { userPromptsQuerySchema } from './schemas';
+import { getPublicUserProfile, listUserPublicPrompts, listUserPublicTags } from './service';
+import { userPromptsQuerySchema, userTagsQuerySchema } from './schemas';
 
 export const usersRouter = Router();
+
+usersRouter.get('/:username/tags', async (req, res) => {
+  const routeKey = parsePublicUserRouteKey(req.params.username);
+  const query = userTagsQuerySchema.parse(req.query);
+  const actor = actorOf(req);
+
+  const data = await listUserPublicTags(routeKey, {
+    limit: query.limit,
+    viewer: actor
+      ? {
+          id: actor.id,
+          role: actor.role,
+          nsfwPref: req.auth?.user.nsfwPref ?? false,
+        }
+      : null,
+  });
+
+  res.json({ data });
+});
 
 usersRouter.get('/:username/prompts', async (req, res) => {
   const routeKey = parsePublicUserRouteKey(req.params.username);

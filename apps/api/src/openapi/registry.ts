@@ -1556,6 +1556,29 @@ registry.registerPath({
 
 registry.registerPath({
   method: 'get',
+  path: '/api/v1/users/{username}/tags',
+  tags: ['users'],
+  summary: 'Tags on user public prompts with per-user counts',
+  request: {
+    params: z.object({ username: z.string().min(3).max(36) }),
+    query: z.object({
+      limit: z.coerce.number().int().min(1).max(100).optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Tags',
+      content: { 'application/json': { schema: z.object({ data: z.array(tag) }) } },
+    },
+    404: {
+      description: 'Not found',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
   path: '/api/v1/users/{username}/prompts',
   tags: ['users'],
   summary: 'Public prompts by user (username or legacy user id)',

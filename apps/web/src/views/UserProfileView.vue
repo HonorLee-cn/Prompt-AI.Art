@@ -170,6 +170,7 @@ async function loadProfile(): Promise<void> {
     if (isUuid(key) || key !== canonical) {
       await redirectToCanonicalUsername(canonical);
     }
+    await loadUserTags();
   } catch {
     profile.value = null;
     profileNotFound.value = true;
@@ -188,9 +189,14 @@ function syncUrl(): void {
   void router.replace({ path: route.path, query });
 }
 
-async function loadTags(): Promise<void> {
+async function loadUserTags(): Promise<void> {
+  const key = profile.value?.username ?? props.username.trim();
+  if (!key) {
+    tags.value = [];
+    return;
+  }
   try {
-    tags.value = (await api.getPopularTags(30)).data;
+    tags.value = (await api.getUserTags(key, 50)).data;
   } catch {
     tags.value = [];
   }
@@ -203,15 +209,17 @@ function handleSearchInput(): void {
     void loadPrompts(true);
 
     if (q.value.trim().length >= 1) {
-      void api
-        .suggestTags(q.value.trim(), 6)
-        .then((response) => {
-          suggestions.value = response.data;
-          showSuggestions.value = response.data.length > 0;
+      const needle = q.value.trim().toLowerCase();
+      suggestions.value = tags.value
+        .filter((tag) => {
+          const zh = tag.nameZh.toLowerCase();
+          const en = (tag.nameEn ?? '').toLowerCase();
+          return (
+            zh.includes(needle) || en.includes(needle) || tag.slug.toLowerCase().includes(needle)
+          );
         })
-        .catch(() => {
-          suggestions.value = [];
-        });
+        .slice(0, 6);
+      showSuggestions.value = suggestions.value.length > 0;
     } else {
       suggestions.value = [];
       showSuggestions.value = false;
@@ -384,7 +392,6 @@ function onMountedObserver(): void {
 }
 
 onMounted(() => {
-  void loadTags();
   void loadProfile().then(() => {
     if (profile.value) void loadPrompts(true);
   });

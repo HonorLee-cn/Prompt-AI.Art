@@ -66,6 +66,9 @@ describe('users: public profile', () => {
     const list = await createAgent().get('/api/v1/users/profile-user/prompts').expect(200);
     expect(list.body.data).toHaveLength(1);
     expect(list.body.data[0].author.id).toBe(author.userId);
+
+    const tagList = await createAgent().get('/api/v1/users/profile-user/tags').expect(200);
+    expect(tagList.body.data).toEqual([]);
   });
 
   it('returns 404 for unknown or invalid username', async () => {

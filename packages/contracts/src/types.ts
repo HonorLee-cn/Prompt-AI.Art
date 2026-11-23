@@ -4512,6 +4512,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{username}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tags on user public prompts with per-user counts */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    username: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tags */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                nameZh: string;
+                                nameEn: string | null;
+                                category: string | null;
+                                /** @enum {string} */
+                                status: "active" | "hidden";
+                                usageCount: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{username}/prompts": {
         parameters: {
             query?: never;
@@ -4526,6 +4594,9 @@ export interface paths {
                     cursor?: string;
                     limit?: number;
                     type?: "image" | "video";
+                    q?: string;
+                    tags?: string;
+                    tagMode?: "any" | "all";
                     sort?: "newest" | "popular" | "random";
                     seed?: string;
                 };

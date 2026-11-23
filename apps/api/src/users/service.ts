@@ -5,6 +5,7 @@ import { prompts, users } from '../db/schema';
 import { AppError } from '../errors';
 import { mediaUrls } from '../media/signing';
 import { isUuid } from '../prompts/ids';
+import { userPublicTags, type PublicTag } from '../tags/service';
 import { listPublicPrompts, type ViewerContext } from '../prompts/service';
 
 export interface PublicProfileUser {
@@ -79,6 +80,17 @@ export async function getPublicUserProfile(routeKey: string): Promise<{ user: Pu
       publicPromptCount: Number(value),
     },
   };
+}
+
+export async function listUserPublicTags(
+  routeKey: string,
+  input: { limit: number; viewer: ViewerContext | null },
+): Promise<PublicTag[]> {
+  const user = await resolveActivePublicUser(routeKey);
+  const nsfwAllowed = Boolean(
+    input.viewer && (input.viewer.role === 'admin' || input.viewer.nsfwPref),
+  );
+  return userPublicTags(user.id, input.limit, nsfwAllowed);
 }
 
 export async function listUserPublicPrompts(
