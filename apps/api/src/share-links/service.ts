@@ -238,20 +238,28 @@ export async function updateShareLink(
 
   const url = input.url !== undefined ? await normalizeShareUrl(input.url) : existing.url;
   const parsed = new URL(url);
+  const fallback = fallbackTitle(parsed);
+  const inputTitle = input.title?.trim() ?? '';
+  const inputTitleIsAuto =
+    inputTitle.length === 0 || inputTitle.toLowerCase() === fallback.toLowerCase();
   const urlChanged = url !== existing.url;
-  const needsMeta = urlChanged || !existing.faviconUrl || !existing.title;
+  const needsMeta = urlChanged || !existing.faviconUrl || inputTitleIsAuto || !existing.title.trim();
   const meta = needsMeta ? await discoverPageMeta(parsed) : null;
+
+  let nextTitle = existing.title;
+  if (input.title !== undefined && !inputTitleIsAuto) {
+    nextTitle = cleanTitle(input.title, meta?.title ?? fallback);
+  } else if (meta?.title) {
+    nextTitle = meta.title;
+  } else if (input.title !== undefined || !existing.title.trim()) {
+    nextTitle = fallback;
+  }
 
   const [row] = await db
     .update(shareLinks)
     .set({
       url,
-      title:
-        input.title !== undefined
-          ? cleanTitle(input.title, meta?.title ?? fallbackTitle(parsed))
-          : needsMeta && meta?.title
-            ? meta.title
-            : existing.title,
+      title: nextTitle,
       description:
         input.description !== undefined ? cleanDescription(input.description) : existing.description,
       tags: input.tags !== undefined ? normalizeShareTags(input.tags) : existing.tags,

@@ -319,6 +319,9 @@ onMounted(() => void load());
                 placeholder="例如：Stable Diffusion 工具站"
                 class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50"
               />
+              <span class="block text-[11px] text-neutral-600">
+                留空或保持域名时，保存会尝试重新从网页获取标题。
+              </span>
             </label>
 
             <label class="block space-y-1.5 text-xs text-neutral-500">
