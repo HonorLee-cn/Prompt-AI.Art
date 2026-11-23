@@ -62,12 +62,6 @@ function toggleLanguage(): void {
       aria-hidden="true"
     />
 
-    <div class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" aria-hidden="true">
-      <div class="h-[34rem] w-[34rem] rounded-full border border-sky-300/[0.08] sm:h-[44rem] sm:w-[44rem]" />
-      <div class="absolute left-1/2 top-1/2 h-[24rem] w-[24rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-violet-300/[0.08] sm:h-[32rem] sm:w-[32rem]" />
-      <div class="absolute left-1/2 top-1/2 h-px w-[72vw] max-w-[64rem] -translate-x-1/2 bg-gradient-to-r from-transparent via-sky-300/20 to-transparent" />
-    </div>
-
     <header class="relative z-20 flex items-center justify-between px-6 py-6 sm:px-10 lg:px-16">
       <div class="flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-neutral-500">
         <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,.8)]" />
