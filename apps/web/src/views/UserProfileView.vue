@@ -25,7 +25,7 @@ const toast = useToastStore();
 
 const profile = ref<PublicProfile | null>(null);
 const profileLoading = ref(true);
-const profileError = ref('');
+const profileNotFound = ref(false);
 
 const sort = ref<SortMode>('newest');
 const sortOpen = ref(false);
@@ -46,7 +46,7 @@ const items = ref<Prompt[]>([]);
 const cursor = ref<string | null>(null);
 const loading = ref(false);
 const loadingMore = ref(false);
-const error = ref('');
+const promptsLoadFailed = ref(false);
 const hasMore = ref(true);
 const selectedIndex = ref<number | null>(null);
 const reportTarget = ref<string | null>(null);
@@ -135,13 +135,13 @@ async function loadProfile(): Promise<void> {
   const key = routeProfileKey();
   if (!key) {
     profile.value = null;
-    profileError.value = t('userProfile.notFound');
+    profileNotFound.value = true;
     profileLoading.value = false;
     return;
   }
 
   profileLoading.value = true;
-  profileError.value = '';
+  profileNotFound.value = false;
   try {
     const response = await api.getUserProfile(key);
     profile.value = response.user;
@@ -151,7 +151,7 @@ async function loadProfile(): Promise<void> {
     }
   } catch {
     profile.value = null;
-    profileError.value = t('userProfile.notFound');
+    profileNotFound.value = true;
   } finally {
     profileLoading.value = false;
   }
@@ -165,7 +165,7 @@ async function loadPrompts(reset = true): Promise<void> {
   const currentRequest = ++requestId;
   if (reset) {
     loading.value = true;
-    error.value = '';
+    promptsLoadFailed.value = false;
   } else {
     loadingMore.value = true;
   }
@@ -192,7 +192,7 @@ async function loadPrompts(reset = true): Promise<void> {
     if (page.seed) seed.value = page.seed;
   } catch {
     if (currentRequest === requestId && reset) {
-      error.value = t('home.error');
+      promptsLoadFailed.value = true;
       hasMore.value = false;
     }
   } finally {
@@ -330,10 +330,10 @@ watch(
     </div>
 
     <div
-      v-else-if="profileError"
+      v-else-if="profileNotFound"
       class="mx-auto max-w-lg rounded-2xl border border-white/10 p-12 text-center"
     >
-      <p class="text-lg text-neutral-300">{{ profileError }}</p>
+      <p class="text-lg text-neutral-300">{{ t('userProfile.notFound') }}</p>
       <RouterLink
         :to="localePath('/gallery')"
         class="mt-6 inline-block rounded-full bg-sky-500 px-5 py-2 text-sm font-medium text-neutral-950 hover:bg-sky-400"
@@ -462,10 +462,10 @@ watch(
       </div>
 
       <div
-        v-else-if="error"
+        v-else-if="promptsLoadFailed"
         class="mt-8 rounded-2xl border border-rose-400/20 bg-rose-500/5 p-8 text-center"
       >
-        <p class="text-sm text-rose-200">{{ error }}</p>
+        <p class="text-sm text-rose-200">{{ t('home.error') }}</p>
         <button
           type="button"
           class="mt-4 rounded-full border border-white/10 px-4 py-2 text-sm"
