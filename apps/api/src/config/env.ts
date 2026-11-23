@@ -13,6 +13,11 @@ const envSchema = z
     PORT: z.coerce.number().int().positive().max(65535).default(3000),
     APP_URL: z.string().url().default('http://localhost:5173'),
     API_URL: z.string().url().default('http://localhost:3000'),
+    ADMIN_PATH: z
+      .string()
+      .regex(/^\/[A-Za-z0-9][A-Za-z0-9/_-]*$/, 'ADMIN_PATH must be a URL path such as /admin')
+      .default('/admin')
+      .transform((value) => value.replace(/\/+$/, '') || '/admin'),
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
     SESSION_SECRET: z.string().min(16).default('dev-only-change-me-please-32-chars'),
     MEDIA_SECRET: z.string().min(16).optional(),

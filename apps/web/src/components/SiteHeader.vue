@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import { adminPath } from '../lib/adminPath';
 import { localePath, switchLocalePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
@@ -149,7 +150,7 @@ async function logout(): Promise<void> {
 
             <RouterLink
               v-if="auth.isAdmin"
-              :to="localePath('/admin')"
+              :to="localePath(adminPath())"
               class="block rounded-xl px-3 py-2 text-sm text-neutral-300 transition hover:bg-white/5"
             >
               {{ t('nav.admin') }}

@@ -113,7 +113,7 @@ export function createApp(): express.Express {
   return app;
 }
 
-const SPA_PREFIXES = ['/p/', '/i/', '/tags/', '/me', '/admin'];
+const SPA_PREFIXES = ['/p/', '/i/', '/tags/', '/me', config.ADMIN_PATH];
 
 function isSpaPath(pathname: string): boolean {
   if (pathname === '/' || pathname === '/en' || pathname === '/en/') return true;

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { adminPath } from '../lib/adminPath';
 import { localePath } from '../router';
 import { useAdminStore } from '../stores/admin';
 import { useAuthStore } from '../stores/auth';
@@ -14,21 +15,22 @@ const denied = ref(false);
 let timer: number | undefined;
 
 const links = [
-  { path: '/admin', label: '待审核' },
-  { path: '/admin/content', label: '内容' },
-  { path: '/admin/tags', label: '标签' },
-  { path: '/admin/users', label: '用户' },
-  { path: '/admin/media', label: '资源迁移' },
-  { path: '/admin/ai', label: '模型配置' },
-  { path: '/admin/settings', label: '设置' },
-  { path: '/admin/translation', label: '翻译配置' },
-  { path: '/admin/prompts/reverse', label: '反推提示词' },
-  { path: '/admin/prompts/translation', label: '翻译提示词' },
+  { path: adminPath(), label: '待审核' },
+  { path: adminPath('/content'), label: '内容' },
+  { path: adminPath('/tags'), label: '标签' },
+  { path: adminPath('/users'), label: '用户' },
+  { path: adminPath('/media'), label: '资源迁移' },
+  { path: adminPath('/ai'), label: '模型配置' },
+  { path: adminPath('/settings'), label: '设置' },
+  { path: adminPath('/translation'), label: '翻译配置' },
+  { path: adminPath('/prompts/reverse'), label: '反推提示词' },
+  { path: adminPath('/prompts/translation'), label: '翻译提示词' },
 ];
 
 function isActive(path: string): boolean {
-  if (path === '/admin') return route.path === '/admin' || route.path === '/en/admin';
-  return route.path.endsWith(path) || route.path.includes(`${path}/`);
+  const current = route.path.replace(/^\/en(?=\/|$)/, '') || '/';
+  if (path === adminPath()) return current === path;
+  return current === path || current.startsWith(`${path}/`);
 }
 
 onMounted(async () => {
@@ -86,7 +88,7 @@ onBeforeUnmount(() => window.clearInterval(timer));
         <RouterLink
           v-for="link in links"
           :key="link.path"
-          :to="link.path"
+          :to="localePath(link.path)"
           class="shrink-0 rounded-xl px-4 py-2 text-sm transition"
           :class="
             isActive(link.path)
@@ -96,7 +98,7 @@ onBeforeUnmount(() => window.clearInterval(timer));
         >
           {{ link.label }}
           <span
-            v-if="link.path === '/admin' && admin.stats.pending > 0"
+            v-if="link.path === adminPath() && admin.stats.pending > 0"
             class="ml-1 rounded-full bg-amber-500/20 px-1.5 text-[10px] text-amber-200"
           >
             {{ admin.stats.pending }}

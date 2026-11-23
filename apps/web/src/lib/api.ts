@@ -1,3 +1,4 @@
+import { withAdminApiPath } from './adminPath';
 import type { LlmAdminConfig, AdminReport, AiJob, AiModelList, ReverseQuota, AdminMediaOverview, AdminSettings, AdminStats, AdminBatchUpdateInput, AdminBatchUpdateResult, AdminUser, ApiKey, FavoriteFolder, MediaUpload, MeResponse, Prompt, PromptListParams, PromptRevision, PromptPage, PublicModulePage, PublicProfile, MediaMigrationJob, TranslationAdminConfig, TranslationPromptPreview, TranslationMode, TranslationProvider, TranslationScope, TranslationStreamEvent, Tag, User, ReasoningEffortList } from '../types';
 
 const BASE = '/api/v1';
@@ -41,6 +42,7 @@ interface RequestOptions {
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const resolvedPath = withAdminApiPath(path);
   const method = options.method ?? 'GET';
   const headers = new Headers();
 
@@ -50,7 +52,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     if (csrf) headers.set('x-csrf-token', csrf);
   }
 
-  const response = await fetch(`${BASE}${path}`, {
+  const response = await fetch(`${BASE}${resolvedPath}`, {
     method,
     credentials: 'include',
     headers,
@@ -91,7 +93,7 @@ async function readTranslationStream(
   const csrf = readCookie('pa_csrf');
   if (csrf) headers.set('x-csrf-token', csrf);
 
-  const response = await fetch(`${BASE}${path}`, {
+  const response = await fetch(`${BASE}${withAdminApiPath(path)}`, {
     method: 'POST',
     credentials: 'include',
     headers,
@@ -745,7 +747,7 @@ export const adminApi = {
     form.append('file', file);
     form.append('module', module);
 
-    const response = await fetch(`${BASE}/admin/settings/module-previews`, {
+    const response = await fetch(`${BASE}${withAdminApiPath('/admin/settings/module-previews')}`, {
       method: 'POST',
       credentials: 'include',
       headers,

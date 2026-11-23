@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import AdminLayout from '../components/AdminLayout.vue';
 import { adminApi } from '../lib/api';
+import { adminPath } from '../lib/adminPath';
 import type {
   TranslationAdminConfig,
   TranslationApiConfig,
@@ -397,7 +398,7 @@ onMounted(load);
 
         <p class="mt-4 text-xs text-neutral-600">
           “LLM API”使用
-          <RouterLink to="/admin/ai" class="text-sky-300 hover:text-sky-200">模型配置</RouterLink>
+          <RouterLink :to="adminPath('/ai')" class="text-sky-300 hover:text-sky-200">模型配置</RouterLink>
           中配置的模型。当前启用 {{ enabledCount }} 个 API，其中标题可用 {{ titleEnabledCount }} 个、提示词可用
           {{ promptEnabledCount }} 个。
         </p>

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import { i18n, type Locale } from '../i18n';
+import { adminPath } from '../lib/adminPath';
 
 interface RouteDef {
   path: string;
@@ -83,53 +84,53 @@ const defs: RouteDef[] = [
     component: () => import('../views/MeApiKeysView.vue'),
   },
   {
-    path: '/admin',
+    path: adminPath(''),
     name: 'admin',
     component: () => import('../views/AdminReviewView.vue'),
   },
   {
-    path: '/admin/content',
+    path: adminPath('/content'),
     name: 'admin-content',
     component: () => import('../views/AdminContentView.vue'),
   },
   {
-    path: '/admin/tags',
+    path: adminPath('/tags'),
     name: 'admin-tags',
     component: () => import('../views/AdminTagsView.vue'),
   },
   {
-    path: '/admin/users',
+    path: adminPath('/users'),
     name: 'admin-users',
     component: () => import('../views/AdminUsersView.vue'),
   },
   {
-    path: '/admin/media',
+    path: adminPath('/media'),
     name: 'admin-media',
     component: () => import('../views/AdminMediaView.vue'),
   },
   {
-    path: '/admin/ai',
+    path: adminPath('/ai'),
     name: 'admin-ai',
     component: () => import('../views/AdminAiView.vue'),
   },
   {
-    path: '/admin/settings',
+    path: adminPath('/settings'),
     name: 'admin-settings',
     component: () => import('../views/AdminSettingsView.vue'),
   },
   {
-    path: '/admin/translation',
+    path: adminPath('/translation'),
     name: 'admin-translation',
     component: () => import('../views/AdminTranslationView.vue'),
   },
   {
-    path: '/admin/prompts/reverse',
+    path: adminPath('/prompts/reverse'),
     name: 'admin-reverse-prompt',
     component: () => import('../views/AdminPromptSettingView.vue'),
     props: { kind: 'reverse' },
   },
   {
-    path: '/admin/prompts/translation',
+    path: adminPath('/prompts/translation'),
     name: 'admin-translation-prompt',
     component: () => import('../views/AdminPromptSettingView.vue'),
     props: { kind: 'translation' },
