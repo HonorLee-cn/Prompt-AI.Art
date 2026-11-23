@@ -65,7 +65,7 @@ watch(selectedTag, () => void load());
 
 <template>
   <section class="relative min-h-[80vh] overflow-hidden pb-20">
-    <div class="pointer-events-none absolute inset-x-0 top-0 z-0 h-[420px] overflow-hidden">
+    <div class="pointer-events-none absolute inset-x-0 top-0 z-0 h-[500px] overflow-hidden">
       <HeroArtBackground />
     </div>
 

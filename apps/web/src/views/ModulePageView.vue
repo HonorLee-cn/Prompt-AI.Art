@@ -73,11 +73,8 @@ watch(() => props.kind, () => void load());
 
 <template>
   <div class="relative min-h-[70vh] overflow-hidden pb-20">
-    <div class="pointer-events-none absolute inset-0 -z-10">
+    <div class="pointer-events-none absolute inset-x-0 top-0 z-0 h-[500px] overflow-hidden">
       <HeroArtBackground />
-      <div
-        class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(2,6,23,0.2)_0%,rgba(2,6,23,0.75)_72%,#05070d_100%)]"
-      />
     </div>
 
     <div class="relative z-10 mx-auto w-full max-w-3xl px-6 pt-14 text-center">
