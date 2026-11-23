@@ -4444,7 +4444,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/users/{id}": {
+    "/api/v1/users/{username}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4457,7 +4457,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    username: string;
                 };
                 cookie?: never;
             };
@@ -4512,7 +4512,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/{id}/prompts": {
+    "/api/v1/users/{username}/prompts": {
         parameters: {
             query?: never;
             header?: never;
@@ -4531,7 +4531,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    id: string;
+                    username: string;
                 };
                 cookie?: never;
             };

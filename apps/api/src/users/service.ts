@@ -1,4 +1,5 @@
 import { and, count, eq, isNull, sql } from 'drizzle-orm';
+import { normalizeUsername } from '../auth/service';
 import { db } from '../db/client';
 import { prompts, users } from '../db/schema';
 import { AppError } from '../errors';
@@ -17,18 +18,22 @@ export interface PublicProfileUser {
   publicPromptCount: number;
 }
 
-async function getActivePublicUserRow(userId: string) {
+async function getActivePublicUserByUsername(username: string) {
+  const normalized = normalizeUsername(username);
   const [user] = await db
     .select()
     .from(users)
-    .where(and(eq(users.id, userId), eq(users.status, 'active'), isNull(users.deletedAt)))
+    .where(
+      and(eq(users.username, normalized), eq(users.status, 'active'), isNull(users.deletedAt)),
+    )
     .limit(1);
   if (!user || user.role === 'system') throw new AppError('NOT_FOUND');
   return user;
 }
 
-export async function getPublicUserProfile(userId: string): Promise<{ user: PublicProfileUser }> {
-  const user = await getActivePublicUserRow(userId);
+export async function getPublicUserProfile(username: string): Promise<{ user: PublicProfileUser }> {
+  const user = await getActivePublicUserByUsername(username);
+  const userId = user.id;
 
   const [{ value }] = await db
     .select({ value: count() })
@@ -60,7 +65,7 @@ export async function getPublicUserProfile(userId: string): Promise<{ user: Publ
 }
 
 export async function listUserPublicPrompts(
-  userId: string,
+  username: string,
   input: {
     cursor?: string;
     limit: number;
@@ -70,9 +75,9 @@ export async function listUserPublicPrompts(
     viewer: ViewerContext | null;
   },
 ) {
-  await getActivePublicUserRow(userId);
+  const user = await getActivePublicUserByUsername(username);
   return listPublicPrompts({
     ...input,
-    ownerId: userId,
+    ownerId: user.id,
   });
 }

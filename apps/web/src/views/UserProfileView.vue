@@ -16,7 +16,7 @@ type SortMode = 'newest' | 'popular' | 'random';
 type LayoutMode = 'grid' | 'masonry';
 type CardSize = 's' | 'm' | 'l';
 
-const props = defineProps<{ uid: string }>();
+const props = defineProps<{ username: string }>();
 const { t, locale } = useI18n();
 const router = useRouter();
 const auth = useAuthStore();
@@ -123,7 +123,7 @@ async function loadProfile(): Promise<void> {
   profileLoading.value = true;
   profileError.value = '';
   try {
-    const response = await api.getUserProfile(props.uid);
+    const response = await api.getUserProfile(props.username);
     profile.value = response.user;
   } catch {
     profile.value = null;
@@ -158,7 +158,7 @@ async function loadPrompts(reset = true): Promise<void> {
   };
 
   try {
-    const page = await api.getUserPrompts(props.uid, params);
+    const page = await api.getUserPrompts(props.username, params);
     if (currentRequest !== requestId) return;
 
     items.value = reset ? page.data : [...items.value, ...page.data];
@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
 });
 
 watch(
-  () => props.uid,
+  () => props.username,
   () => {
     items.value = [];
     cursor.value = null;

@@ -172,13 +172,13 @@ export const api = {
     return request<{ prompt: Prompt }>(`/prompts/${encodeURIComponent(identifier)}`);
   },
 
-  getUserProfile(uid: string) {
-    return request<{ user: PublicProfile }>(`/users/${encodeURIComponent(uid)}`);
+  getUserProfile(username: string) {
+    return request<{ user: PublicProfile }>(`/users/${encodeURIComponent(username)}`);
   },
 
-  getUserPrompts(uid: string, params: PromptListParams = {}) {
+  getUserPrompts(username: string, params: PromptListParams = {}) {
     return request<PromptPage>(
-      `/users/${encodeURIComponent(uid)}/prompts${buildQuery({
+      `/users/${encodeURIComponent(username)}/prompts${buildQuery({
         cursor: params.cursor,
         limit: params.limit ?? 24,
         sort: params.sort,

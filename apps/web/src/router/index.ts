@@ -30,10 +30,10 @@ const defs: RouteDef[] = [
     props: (route) => ({ initialTag: route.params.slug }),
   },
   {
-    path: '/u/:uid',
+    path: '/u/:username',
     name: 'user',
     component: () => import('../views/UserProfileView.vue'),
-    props: (route) => ({ uid: route.params.uid }),
+    props: (route) => ({ username: route.params.username }),
   },
   { path: '/search', name: 'search', component: () => import('../views/HomeView.vue') },
   { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },

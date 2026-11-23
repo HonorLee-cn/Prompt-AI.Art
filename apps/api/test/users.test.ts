@@ -57,21 +57,19 @@ describe('users: public profile', () => {
       .set('x-csrf-token', admin.csrf)
       .expect(200);
 
-    const profile = await createAgent().get(`/api/v1/users/${author.userId}`).expect(200);
+    const profile = await createAgent().get('/api/v1/users/profile-user').expect(200);
     expect(profile.body.user.username).toBe('profile-user');
     expect(profile.body.user.nickname).toBe('展示名');
     expect(profile.body.user.publicPromptCount).toBe(1);
     expect(profile.body.user.email).toBeUndefined();
 
-    const list = await createAgent().get(`/api/v1/users/${author.userId}/prompts`).expect(200);
+    const list = await createAgent().get('/api/v1/users/profile-user/prompts').expect(200);
     expect(list.body.data).toHaveLength(1);
     expect(list.body.data[0].author.id).toBe(author.userId);
   });
 
-  it('returns 404 for unknown or invalid user id', async () => {
-    await createAgent().get('/api/v1/users/not-a-uuid').expect(404);
-    await createAgent()
-      .get('/api/v1/users/00000000-0000-4000-8000-000000000099')
-      .expect(404);
+  it('returns 404 for unknown or invalid username', async () => {
+    await createAgent().get('/api/v1/users/ab').expect(404);
+    await createAgent().get('/api/v1/users/no_such_user_404').expect(404);
   });
 });

@@ -13347,7 +13347,7 @@
         }
       }
     },
-    "/api/v1/users/{id}": {
+    "/api/v1/users/{username}": {
       "get": {
         "tags": [
           "users"
@@ -13357,10 +13357,11 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "minLength": 3,
+              "maxLength": 32
             },
             "required": true,
-            "name": "id",
+            "name": "username",
             "in": "path"
           }
         ],
@@ -13477,7 +13478,7 @@
         }
       }
     },
-    "/api/v1/users/{id}/prompts": {
+    "/api/v1/users/{username}/prompts": {
       "get": {
         "tags": [
           "users"
@@ -13487,10 +13488,11 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "minLength": 3,
+              "maxLength": 32
             },
             "required": true,
-            "name": "id",
+            "name": "username",
             "in": "path"
           },
           {

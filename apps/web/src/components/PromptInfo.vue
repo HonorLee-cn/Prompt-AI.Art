@@ -37,7 +37,7 @@ const activeNegative = computed(() =>
 const authorName = computed(() => props.prompt.author.nickname || props.prompt.author.username);
 
 const authorProfilePath = computed(() =>
-  props.prompt.author.id ? localePath(`/u/${props.prompt.author.id}`) : null,
+  props.prompt.author.id ? localePath(`/u/${props.prompt.author.username}`) : null,
 );
 
 const authorWebsite = computed(() => {
