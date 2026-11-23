@@ -15,6 +15,9 @@ usersRouter.get('/:username/prompts', async (req, res) => {
     cursor: query.cursor,
     limit: query.limit,
     type: query.type,
+    q: query.q,
+    tags: query.tags,
+    tagMode: query.tagMode,
     sort: query.sort,
     seed: query.seed,
     viewer: actor

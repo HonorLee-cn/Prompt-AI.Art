@@ -4444,62 +4444,6 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/users/legacy/{id}/username": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Resolve legacy user id to username */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Username */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            username: string;
-                        };
-                    };
-                };
-                /** @description Not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: {
-                                code: string;
-                                message: string;
-                                details?: unknown;
-                                requestId?: string;
-                            };
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/users/{username}": {
         parameters: {
             query?: never;
@@ -4507,7 +4451,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Public user profile */
+        /** Public user profile (username or legacy user id) */
         get: {
             parameters: {
                 query?: never;
@@ -4575,7 +4519,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Public prompts by user */
+        /** Public prompts by user (username or legacy user id) */
         get: {
             parameters: {
                 query?: {

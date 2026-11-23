@@ -87,6 +87,9 @@ export async function listUserPublicPrompts(
     cursor?: string;
     limit: number;
     type?: 'image' | 'video';
+    q?: string;
+    tags?: string;
+    tagMode?: 'any' | 'all';
     sort?: 'newest' | 'popular' | 'random';
     seed?: string;
     viewer: ViewerContext | null;

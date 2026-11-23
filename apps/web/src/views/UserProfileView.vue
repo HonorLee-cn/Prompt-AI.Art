@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import PromptCard from '../components/PromptCard.vue';
 import PromptLightbox from '../components/PromptLightbox.vue';
 import ReportDialog from '../components/ReportDialog.vue';
+import TagBar from '../components/TagBar.vue';
 import { usePageHead } from '../composables/useHead';
 import { api } from '../lib/api';
+import { localizedTagName } from '../lib/tagLabel';
 import { isUuid } from '../lib/uuid';
 import { localePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
-import type { Prompt, PromptListParams, PublicProfile } from '../types';
+import type { Prompt, PromptListParams, PublicProfile, Tag } from '../types';
 
 type SortMode = 'newest' | 'popular' | 'random';
 type LayoutMode = 'grid' | 'masonry';
@@ -19,9 +21,18 @@ type CardSize = 's' | 'm' | 'l';
 
 const props = defineProps<{ username: string }>();
 const { t, locale } = useI18n();
+const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
 const toast = useToastStore();
+
+const queryString = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+const q = ref(queryString(route.query.q));
+const tags = ref<Tag[]>([]);
+const selected = ref<string[]>(queryString(route.query.tags).split(',').filter(Boolean));
+const suggestions = ref<Tag[]>([]);
+const showSuggestions = ref(false);
 
 const profile = ref<PublicProfile | null>(null);
 const profileLoading = ref(true);
@@ -53,22 +64,12 @@ const reportTarget = ref<string | null>(null);
 const sentinel = ref<HTMLElement | null>(null);
 
 let observer: IntersectionObserver | null = null;
+let searchTimer: number | undefined;
 let requestId = 0;
 
 const displayName = computed(
   () => profile.value?.nickname || profile.value?.username || t('userProfile.title'),
 );
-
-const joinedLabel = computed(() => {
-  if (!profile.value) return '';
-  try {
-    return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(
-      new Date(profile.value.createdAt),
-    );
-  } catch {
-    return profile.value.createdAt;
-  }
-});
 
 const websiteLink = computed(() => {
   const raw = profile.value?.website?.trim();
@@ -115,6 +116,26 @@ const sortLabel = computed(
   () => sortOptions.value.find((option) => option.value === sort.value)?.label ?? '',
 );
 
+const tagOptions = computed(() => {
+  const merged = new Map(tags.value.map((tag) => [tag.slug, tag]));
+  for (const slug of selected.value) {
+    if (!merged.has(slug)) {
+      merged.set(slug, {
+        id: slug,
+        slug,
+        nameZh: slug,
+        nameEn: null,
+        category: null,
+        status: 'active',
+        usageCount: 0,
+      });
+    }
+  }
+  return [...merged.values()];
+});
+
+const listFiltered = computed(() => Boolean(q.value.trim() || selected.value.length > 0));
+
 usePageHead(() => ({
   title: `${displayName.value} · ${t('app.name')}`,
   description: profile.value?.bio || t('userProfile.subtitle', { name: displayName.value }),
@@ -157,6 +178,68 @@ async function loadProfile(): Promise<void> {
   }
 }
 
+function syncUrl(): void {
+  const query: Record<string, string> = {};
+  if (q.value) query.q = q.value;
+  if (selected.value.length > 0) query.tags = selected.value.join(',');
+  if (sort.value !== 'newest') query.sort = sort.value;
+  if (sort.value === 'random' && seed.value) query.seed = seed.value;
+
+  void router.replace({ path: route.path, query });
+}
+
+async function loadTags(): Promise<void> {
+  try {
+    tags.value = (await api.getPopularTags(30)).data;
+  } catch {
+    tags.value = [];
+  }
+}
+
+function handleSearchInput(): void {
+  window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(() => {
+    syncUrl();
+    void loadPrompts(true);
+
+    if (q.value.trim().length >= 1) {
+      void api
+        .suggestTags(q.value.trim(), 6)
+        .then((response) => {
+          suggestions.value = response.data;
+          showSuggestions.value = response.data.length > 0;
+        })
+        .catch(() => {
+          suggestions.value = [];
+        });
+    } else {
+      suggestions.value = [];
+      showSuggestions.value = false;
+    }
+  }, 300);
+}
+
+function pickSuggestion(tag: Tag): void {
+  q.value = localizedTagName(tag, locale.value);
+  showSuggestions.value = false;
+  syncUrl();
+  void loadPrompts(true);
+}
+
+function toggleTag(slug: string): void {
+  selected.value = selected.value.includes(slug)
+    ? selected.value.filter((item) => item !== slug)
+    : [...selected.value, slug];
+  syncUrl();
+  void loadPrompts(true);
+}
+
+function clearTags(): void {
+  selected.value = [];
+  syncUrl();
+  void loadPrompts(true);
+}
+
 async function loadPrompts(reset = true): Promise<void> {
   if (!profile.value) return;
   if (reset && loading.value) return;
@@ -177,6 +260,9 @@ async function loadPrompts(reset = true): Promise<void> {
   const params: PromptListParams = {
     limit: 24,
     cursor: reset ? undefined : (cursor.value ?? undefined),
+    q: q.value || undefined,
+    tags: selected.value.join(',') || undefined,
+    tagMode: 'any',
     sort: sort.value,
     seed: sort.value === 'random' ? seed.value : undefined,
   };
@@ -207,12 +293,26 @@ function setSort(value: string): void {
   sortOpen.value = false;
   sort.value = value === 'popular' || value === 'random' ? value : 'newest';
   if (sort.value === 'random') seed.value = Math.random().toString(36).slice(2, 10);
+  syncUrl();
   void loadPrompts(true);
 }
 
 function setLayout(value: LayoutMode): void {
+  const scrollY = window.scrollY;
   layout.value = value;
   localStorage.setItem('promptai.layout', value);
+  void nextTick(() => window.scrollTo({ top: scrollY }));
+}
+
+function setCardSize(value: CardSize): void {
+  const scrollY = window.scrollY;
+  cardSize.value = value;
+  localStorage.setItem('promptai.cardSize', value);
+  void nextTick(() => window.scrollTo({ top: scrollY }));
+}
+
+function onDocumentKeyDown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') sortOpen.value = false;
 }
 
 function openAt(index: number): void {
@@ -284,16 +384,20 @@ function onMountedObserver(): void {
 }
 
 onMounted(() => {
+  void loadTags();
   void loadProfile().then(() => {
     if (profile.value) void loadPrompts(true);
   });
   onMountedObserver();
   document.addEventListener('pointerdown', onDocumentPointerDown);
+  document.addEventListener('keydown', onDocumentKeyDown);
 });
 
 onBeforeUnmount(() => {
   observer?.disconnect();
+  window.clearTimeout(searchTimer);
   document.removeEventListener('pointerdown', onDocumentPointerDown);
+  document.removeEventListener('keydown', onDocumentKeyDown);
 });
 
 watch(
@@ -360,25 +464,9 @@ watch(
           </div>
 
           <div class="min-w-0 flex-1">
-            <p class="text-xs uppercase tracking-[0.25em] text-sky-300/70">
-              {{ t('userProfile.badge') }}
-            </p>
-            <h1 class="mt-2 text-3xl font-semibold text-neutral-100">{{ displayName }}</h1>
-            <p class="mt-1 text-sm text-neutral-500">@{{ profile.username }}</p>
-
-            <p v-if="profile.bio" class="mt-4 max-w-2xl text-sm leading-7 text-neutral-300">
-              {{ profile.bio }}
-            </p>
-
-            <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-neutral-500">
-              <span>{{ t('userProfile.joined', { date: joinedLabel }) }}</span>
-              <span>
-                {{
-                  t('userProfile.promptCount', {
-                    count: profile.publicPromptCount,
-                  })
-                }}
-              </span>
+            <h1 class="text-3xl font-semibold text-neutral-100">{{ displayName }}</h1>
+            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <span class="text-neutral-500">@{{ profile.username }}</span>
               <a
                 v-if="websiteLink"
                 :href="websiteLink.href"
@@ -390,63 +478,115 @@ watch(
                 <span class="text-[10px] text-neutral-600">↗</span>
               </a>
             </div>
+
+            <p v-if="profile.bio" class="mt-4 max-w-2xl text-sm leading-7 text-neutral-300">
+              {{ profile.bio }}
+            </p>
+
+            <p class="mt-3 text-xs text-neutral-500">
+              {{ t('userProfile.promptCount', { count: profile.publicPromptCount }) }}
+            </p>
           </div>
         </div>
       </header>
 
-      <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-sm font-medium text-neutral-300">{{ t('userProfile.listTitle') }}</h2>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <div ref="sortRef" class="relative">
-            <button
-              type="button"
-              class="flex h-10 min-w-[7.5rem] items-center justify-between gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 px-3 text-sm text-neutral-300 transition hover:border-white/20"
-              @click="sortOpen = !sortOpen"
-            >
-              <span>{{ sortLabel }}</span>
-              <span class="text-neutral-500">▾</span>
-            </button>
+      <div class="mt-8 space-y-4">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div class="relative flex-1">
+            <input
+              v-model="q"
+              type="search"
+              :placeholder="t('home.searchPlaceholder')"
+              class="h-11 w-full rounded-2xl border border-white/10 bg-white/[0.03] px-4 text-sm text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-sky-400/50"
+              @input="handleSearchInput"
+              @focus="showSuggestions = suggestions.length > 0"
+            />
             <div
-              v-if="sortOpen"
-              class="absolute right-0 z-40 mt-2 w-40 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 p-1.5 shadow-2xl"
+              v-if="showSuggestions && suggestions.length > 0"
+              class="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 shadow-2xl backdrop-blur"
             >
               <button
-                v-for="option in sortOptions"
-                :key="option.value"
+                v-for="tag in suggestions"
+                :key="tag.id"
                 type="button"
-                class="flex w-full rounded-xl px-3 py-2 text-left text-sm transition"
-                :class="
-                  sort === option.value
-                    ? 'bg-sky-400/10 text-sky-100'
-                    : 'text-neutral-400 hover:bg-white/5'
-                "
-                @click="setSort(option.value)"
+                class="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm text-neutral-300 transition hover:bg-white/5"
+                @mousedown.prevent="pickSuggestion(tag)"
               >
-                {{ option.label }}
+                <span>#{{ localizedTagName(tag, locale) }}</span>
+                <span class="text-xs text-neutral-600">{{ tag.usageCount }}</span>
               </button>
             </div>
           </div>
 
-          <div class="flex h-10 rounded-2xl border border-white/10 bg-neutral-900/80 p-[3px]">
-            <button
-              type="button"
-              class="h-9 rounded-xl px-3 text-xs transition"
-              :class="layout === 'grid' ? 'bg-sky-400/10 text-sky-100' : 'text-neutral-400'"
-              @click="setLayout('grid')"
+          <div class="flex flex-wrap items-center gap-2">
+            <div ref="sortRef" class="relative">
+              <button
+                type="button"
+                class="flex h-11 min-w-[7.5rem] items-center justify-between gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 px-3 text-sm text-neutral-300 transition hover:border-white/20"
+                @click="sortOpen = !sortOpen"
+              >
+                <span>{{ sortLabel }}</span>
+                <span class="text-neutral-500">▾</span>
+              </button>
+              <div
+                v-if="sortOpen"
+                class="absolute right-0 z-40 mt-2 w-40 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 p-1.5 shadow-2xl"
+              >
+                <button
+                  v-for="option in sortOptions"
+                  :key="option.value"
+                  type="button"
+                  class="flex w-full rounded-xl px-3 py-2 text-left text-sm transition"
+                  :class="
+                    sort === option.value
+                      ? 'bg-sky-400/10 text-sky-100'
+                      : 'text-neutral-400 hover:bg-white/5'
+                  "
+                  @click="setSort(option.value)"
+                >
+                  {{ option.label }}
+                </button>
+              </div>
+            </div>
+
+            <div class="flex h-11 rounded-2xl border border-white/10 bg-neutral-900/80 p-[3px]">
+              <button
+                type="button"
+                class="h-9 rounded-xl px-3 text-xs transition"
+                :class="layout === 'grid' ? 'bg-sky-400/10 text-sky-100' : 'text-neutral-400'"
+                @click="setLayout('grid')"
+              >
+                {{ t('home.grid') }}
+              </button>
+              <button
+                type="button"
+                class="h-9 rounded-xl px-3 text-xs transition"
+                :class="layout === 'masonry' ? 'bg-sky-400/10 text-sky-100' : 'text-neutral-400'"
+                @click="setLayout('masonry')"
+              >
+                {{ t('home.masonry') }}
+              </button>
+            </div>
+
+            <div
+              class="flex h-11 rounded-2xl border border-white/10 bg-neutral-900/80 p-[3px]"
+              :aria-label="t('home.layout')"
             >
-              {{ t('home.grid') }}
-            </button>
-            <button
-              type="button"
-              class="h-9 rounded-xl px-3 text-xs transition"
-              :class="layout === 'masonry' ? 'bg-sky-400/10 text-sky-100' : 'text-neutral-400'"
-              @click="setLayout('masonry')"
-            >
-              {{ t('home.masonry') }}
-            </button>
+              <button
+                v-for="size in (['s', 'm', 'l'] as const)"
+                :key="size"
+                type="button"
+                class="h-9 rounded-xl px-2.5 text-xs uppercase transition"
+                :class="cardSize === size ? 'bg-sky-400/10 text-sky-100' : 'text-neutral-400'"
+                @click="setCardSize(size)"
+              >
+                {{ size }}
+              </button>
+            </div>
           </div>
         </div>
+
+        <TagBar :tags="tagOptions" :selected="selected" @toggle="toggleTag" @clear="clearTags" />
       </div>
 
       <p v-if="!auth.user" class="mt-3 text-xs text-neutral-600">{{ t('home.nsfwHint') }}</p>
@@ -479,7 +619,10 @@ watch(
         v-else-if="items.length === 0"
         class="mt-8 rounded-2xl border border-white/10 p-12 text-center"
       >
-        <p class="text-neutral-400">{{ t('userProfile.empty') }}</p>
+        <p class="text-lg text-neutral-300">
+          {{ listFiltered ? t('home.empty') : t('userProfile.empty') }}
+        </p>
+        <p v-if="listFiltered" class="mt-2 text-sm text-neutral-500">{{ t('home.emptyHint') }}</p>
       </div>
 
       <div v-else class="mt-8" :class="cardLayoutClass">

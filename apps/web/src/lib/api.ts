@@ -181,6 +181,9 @@ export const api = {
       `/users/${encodeURIComponent(username)}/prompts${buildQuery({
         cursor: params.cursor,
         limit: params.limit ?? 24,
+        q: params.q,
+        tags: params.tags,
+        tagMode: params.tagMode,
         sort: params.sort,
         seed: params.seed,
         type: params.type,
