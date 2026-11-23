@@ -32,7 +32,7 @@ const zh = {
     enter: '进入',
     gallery: '提示词画廊',
     reverse: '提示词反推',
-    share: '站长分享',
+    share: '站长收藏',
     chrome: 'Chrome 收录插件',
     comfyui: 'ComfyUI 提示词节点',
   },
@@ -44,7 +44,7 @@ const zh = {
     back: '返回画廊',
   },
   share: {
-    title: '站长分享',
+    title: '站长收藏',
     subtitle: '实用网站、工具与灵感来源的精选收藏',
     count: '{count} 个链接',
     all: '全部',

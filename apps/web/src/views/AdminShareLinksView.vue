@@ -186,7 +186,7 @@ onMounted(() => void load());
       <div>
         <h2 class="text-xl font-semibold text-neutral-100">分享链接</h2>
         <p class="mt-1 text-xs text-neutral-500">
-          管理前台的「站长分享」页面。标签为独立标签，不会进入图档标签库。
+          管理前台的「站长收藏」页面。标签为独立标签，不会进入图档标签库。
         </p>
       </div>
       <button
