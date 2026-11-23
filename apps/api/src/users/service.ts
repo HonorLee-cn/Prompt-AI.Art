@@ -50,23 +50,30 @@ function resolveActivePublicUser(routeKey: string) {
     : getActivePublicUserByUsername(routeKey);
 }
 
-export async function getPublicUserProfile(routeKey: string): Promise<{ user: PublicProfileUser }> {
+export async function getPublicUserProfile(
+  routeKey: string,
+  viewer: ViewerContext | null = null,
+): Promise<{ user: PublicProfileUser }> {
   const user = await resolveActivePublicUser(routeKey);
   const userId = user.id;
+  const conditions: ReturnType<typeof and>[] = [
+    eq(prompts.ownerId, userId),
+    eq(prompts.visibility, 'public'),
+    eq(prompts.reviewStatus, 'approved'),
+    isNull(prompts.blockedAt),
+    isNull(prompts.deletedAt),
+    sql`${prompts.contentHash} = ${prompts.reviewedHash}`,
+  ];
+  if (!viewer?.nsfwPref) {
+    conditions.push(
+      sql`greatest(${prompts.nsfwLevel}, coalesce(${prompts.adminNsfwLevel}, 0)) = 0`,
+    );
+  }
 
   const [row] = await db
     .select({ value: count() })
     .from(prompts)
-    .where(
-      and(
-        eq(prompts.ownerId, userId),
-        eq(prompts.visibility, 'public'),
-        eq(prompts.reviewStatus, 'approved'),
-        isNull(prompts.blockedAt),
-        isNull(prompts.deletedAt),
-        sql`${prompts.contentHash} = ${prompts.reviewedHash}`,
-      ),
-    );
+    .where(and(...conditions));
 
   return {
     user: {
@@ -88,9 +95,7 @@ export async function listUserPublicTags(
   input: { limit: number; viewer: ViewerContext | null },
 ): Promise<PublicTag[]> {
   const user = await resolveActivePublicUser(routeKey);
-  const nsfwAllowed = Boolean(
-    input.viewer && (input.viewer.role === 'admin' || input.viewer.nsfwPref),
-  );
+  const nsfwAllowed = Boolean(input.viewer?.nsfwPref);
   return userPublicTags(user.id, input.limit, nsfwAllowed);
 }
 

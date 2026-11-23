@@ -53,6 +53,16 @@ usersRouter.get('/:username/prompts', async (req, res) => {
 
 usersRouter.get('/:username', async (req, res) => {
   const routeKey = parsePublicUserRouteKey(req.params.username);
-  const profile = await getPublicUserProfile(routeKey);
+  const actor = actorOf(req);
+  const profile = await getPublicUserProfile(
+    routeKey,
+    actor
+      ? {
+          id: actor.id,
+          role: actor.role,
+          nsfwPref: req.auth?.user.nsfwPref ?? false,
+        }
+      : null,
+  );
   res.json(profile);
 });

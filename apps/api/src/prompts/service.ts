@@ -552,9 +552,9 @@ export async function listPublicPrompts(input: {
   sort?: 'newest' | 'popular' | 'random';
   seed?: string;
 }): Promise<PromptPage> {
-  const nsfwAllowed = Boolean(
-    input.viewer && (input.viewer.role === 'admin' || input.viewer.nsfwPref),
-  );
+  // Admin accounts must still honor the public NSFW preference when browsing
+  // public galleries/profiles; moderation surfaces use separate queries.
+  const nsfwAllowed = Boolean(input.viewer?.nsfwPref);
 
   const conditions: SQL[] = [
     eq(prompts.visibility, 'public'),
