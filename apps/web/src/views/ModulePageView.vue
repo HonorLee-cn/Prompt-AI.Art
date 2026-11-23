@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import HeroArtBackground from '../components/HeroArtBackground.vue';
 import { usePageHead } from '../composables/useHead';
 import { api } from '../lib/api';
+import { renderMarkdown } from '../lib/markdown';
 import { localePath } from '../router';
 import type { PublicModulePage } from '../types';
 
@@ -30,6 +31,8 @@ const description = computed(() => {
   if (localized) return localized;
   return props.kind === 'chrome' ? t('comingSoon.chromeDesc') : t('comingSoon.comfyuiDesc');
 });
+
+const renderedDescription = computed(() => renderMarkdown(description.value));
 
 const downloadLabel = computed(() =>
   props.kind === 'chrome' ? t('modulePage.downloadChrome') : t('modulePage.downloadComfy'),
@@ -164,9 +167,11 @@ watch(() => props.kind, () => void load());
         </a>
       </div>
 
-      <p v-if="!loading" class="mt-7 whitespace-pre-wrap text-sm leading-7 text-neutral-400">
-        {{ description }}
-      </p>
+      <div
+        v-if="!loading"
+        class="markdown-body mt-7 text-left text-sm leading-7 text-neutral-400"
+        v-html="renderedDescription"
+      />
 
       <div v-if="!loading && page?.previewImages?.length" class="mt-12 text-left">
         <p class="text-center text-xs uppercase tracking-[0.22em] text-neutral-500">
@@ -218,3 +223,142 @@ watch(() => props.kind, () => void load());
     </Teleport>
   </div>
 </template>
+
+<style scoped>
+.markdown-body :deep(> :first-child) {
+  margin-top: 0;
+}
+
+.markdown-body :deep(> :last-child) {
+  margin-bottom: 0;
+}
+
+.markdown-body :deep(h1),
+.markdown-body :deep(h2),
+.markdown-body :deep(h3),
+.markdown-body :deep(h4) {
+  color: rgb(229 229 229);
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 1.5rem 0 0.65rem;
+}
+
+.markdown-body :deep(h1) {
+  font-size: 1.35rem;
+}
+
+.markdown-body :deep(h2) {
+  font-size: 1.15rem;
+}
+
+.markdown-body :deep(h3),
+.markdown-body :deep(h4) {
+  font-size: 1rem;
+}
+
+.markdown-body :deep(p) {
+  margin: 0.7rem 0;
+}
+
+.markdown-body :deep(ul),
+.markdown-body :deep(ol) {
+  margin: 0.7rem 0;
+  padding-left: 1.35rem;
+}
+
+.markdown-body :deep(ul) {
+  list-style: disc;
+}
+
+.markdown-body :deep(ol) {
+  list-style: decimal;
+}
+
+.markdown-body :deep(li) {
+  margin: 0.3rem 0;
+}
+
+.markdown-body :deep(li > ul),
+.markdown-body :deep(li > ol) {
+  margin: 0.3rem 0;
+}
+
+.markdown-body :deep(a) {
+  color: rgb(125 211 252);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.markdown-body :deep(a:hover) {
+  color: rgb(186 230 253);
+}
+
+.markdown-body :deep(strong) {
+  color: rgb(229 229 229);
+  font-weight: 600;
+}
+
+.markdown-body :deep(em) {
+  color: rgb(212 212 212);
+}
+
+.markdown-body :deep(blockquote) {
+  margin: 0.9rem 0;
+  border-left: 2px solid rgba(56, 189, 248, 0.45);
+  padding-left: 0.9rem;
+  color: rgb(163 163 163);
+}
+
+.markdown-body :deep(code) {
+  border-radius: 0.3rem;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0.12rem 0.35rem;
+  color: rgb(224 242 254);
+  font-size: 0.85em;
+}
+
+.markdown-body :deep(pre) {
+  margin: 0.9rem 0;
+  overflow-x: auto;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.75rem;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 0.85rem 1rem;
+}
+
+.markdown-body :deep(pre code) {
+  background: transparent;
+  padding: 0;
+  color: rgb(212 212 212);
+}
+
+.markdown-body :deep(hr) {
+  margin: 1.4rem 0;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.markdown-body :deep(img) {
+  margin: 0.9rem 0;
+  max-width: 100%;
+  border-radius: 0.75rem;
+}
+
+.markdown-body :deep(table) {
+  margin: 0.9rem 0;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.markdown-body :deep(th),
+.markdown-body :deep(td) {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+}
+
+.markdown-body :deep(th) {
+  background: rgba(255, 255, 255, 0.04);
+  color: rgb(229 229 229);
+}
+</style>

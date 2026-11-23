@@ -57,7 +57,7 @@ async function removePreview(key: string, index: number): Promise<void> {
   <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
     <h2 class="text-sm text-neutral-200">{{ title }}</h2>
   <p class="mt-1 text-xs text-neutral-500">
-    下载与 GitHub 链接、中英文说明与预览图（仅存本地上传目录，不走 R2）。
+    下载与 GitHub 链接、中英文说明（支持 Markdown）与预览图（仅存本地上传目录，不走 R2）。
   </p>
 
     <div class="mt-4 grid gap-4 sm:grid-cols-2">
