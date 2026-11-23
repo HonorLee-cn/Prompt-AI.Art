@@ -111,7 +111,7 @@ watch(selectedTag, () => void load());
         <div
           v-for="index in 4"
           :key="index"
-          class="h-40 animate-pulse rounded-2xl border border-white/5 bg-white/[0.03]"
+          class="h-32 animate-pulse rounded-2xl border border-white/5 bg-white/[0.03]"
         />
       </div>
 
@@ -122,24 +122,24 @@ watch(selectedTag, () => void load());
         <p class="mt-2 text-sm text-neutral-600">{{ t('share.emptyHint') }}</p>
       </div>
 
-      <div v-else class="mt-8 grid gap-4 sm:grid-cols-2">
+      <div v-else class="mt-7 grid gap-3 sm:grid-cols-2">
         <a
           v-for="link in links"
           :key="link.id"
           :href="link.url"
           target="_blank"
           rel="noopener noreferrer"
-          class="group flex min-h-40 flex-col rounded-2xl border border-white/10 bg-white/[0.025] p-5 transition hover:-translate-y-0.5 hover:border-sky-400/35 hover:bg-sky-400/[0.04]"
+          class="group flex flex-col rounded-2xl border border-white/10 bg-white/[0.025] p-4 transition hover:-translate-y-0.5 hover:border-sky-400/35 hover:bg-sky-400/[0.04]"
         >
           <div class="flex items-start gap-3">
             <span
-              class="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-white/10 bg-neutral-950/70 text-sm font-semibold text-sky-200"
+              class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-white/10 bg-neutral-950/70 text-sm font-semibold text-sky-200"
             >
               <img
                 v-if="faviconVisible(link)"
                 :src="link.faviconUrl ?? undefined"
                 alt=""
-                class="h-7 w-7 object-contain"
+                class="h-6 w-6 object-contain"
                 loading="lazy"
                 referrerpolicy="no-referrer"
                 @error="markFaviconFailed(link.id)"
@@ -148,7 +148,7 @@ watch(selectedTag, () => void load());
             </span>
             <div class="min-w-0 flex-1">
               <div class="flex min-w-0 items-center gap-1.5">
-                <h2 class="truncate text-base font-medium text-neutral-100 transition group-hover:text-white">
+                <h2 class="truncate text-sm font-medium text-neutral-100 transition group-hover:text-white">
                   {{ link.title }}
                 </h2>
                 <span
@@ -168,12 +168,12 @@ watch(selectedTag, () => void load());
 
           <p
             v-if="link.description"
-            class="mt-4 line-clamp-3 whitespace-pre-line text-sm leading-6 text-neutral-500"
+            class="mt-2.5 line-clamp-2 whitespace-pre-line text-xs leading-5 text-neutral-500"
           >
             {{ link.description }}
           </p>
 
-          <div v-if="link.tags.length > 0" class="mt-auto flex flex-wrap gap-1.5 pt-4">
+          <div v-if="link.tags.length > 0" class="mt-auto flex flex-wrap gap-1.5 pt-3">
             <span
               v-for="tag in link.tags"
               :key="tag"
