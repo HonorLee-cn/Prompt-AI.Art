@@ -101,7 +101,7 @@ function toggleLanguage(): void {
           v-for="link in links"
           :key="link.index"
           :to="link.to"
-          class="group relative flex min-h-36 flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-left backdrop-blur-sm transition hover:border-sky-400/40 hover:bg-sky-400/[0.06]"
+          class="group relative flex min-h-32 flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left backdrop-blur-sm transition hover:border-sky-400/40 hover:bg-sky-400/[0.06]"
           :class="[
             'md:col-span-2',
             link.stagger ? 'md:col-start-2' : '',
@@ -112,8 +112,8 @@ function toggleLanguage(): void {
             <span class="text-sm text-neutral-600 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-sky-300">↗</span>
           </span>
 
-          <span class="relative z-10 mt-8 block">
-            <span class="mb-3 block h-px w-8 bg-sky-300/30 transition-all duration-300 group-hover:w-14 group-hover:bg-sky-300/70" />
+          <span class="relative z-10 mt-6 block">
+            <span class="mb-2.5 block h-px w-8 bg-sky-300/30 transition-all duration-300 group-hover:w-14 group-hover:bg-sky-300/70" />
             <span class="block text-lg font-medium leading-snug tracking-[0.1em] text-neutral-100 transition group-hover:text-white">
               {{ link.label }}
             </span>
