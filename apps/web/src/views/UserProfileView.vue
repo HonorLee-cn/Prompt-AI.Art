@@ -251,7 +251,8 @@ function clearTags(): void {
 
 async function loadPrompts(reset = true): Promise<void> {
   if (!profile.value) return;
-  if (reset && loading.value) return;
+  // A filter/NSFW change must supersede an in-flight request instead of
+  // being ignored; requestId below discards the stale response.
   if (!reset && (loadingMore.value || !hasMore.value)) return;
 
   const currentRequest = ++requestId;
