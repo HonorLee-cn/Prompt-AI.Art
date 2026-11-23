@@ -1,10 +1,17 @@
 import { Router } from 'express';
+import { requireUuidParam } from '../lib/params';
 import { actorOf } from '../prompts/routes';
 import { requireUsernameParam } from './params';
-import { getPublicUserProfile, listUserPublicPrompts } from './service';
+import { getPublicUserProfile, listUserPublicPrompts, resolveLegacyUserUsername } from './service';
 import { userPromptsQuerySchema } from './schemas';
 
 export const usersRouter = Router();
+
+usersRouter.get('/legacy/:id/username', async (req, res) => {
+  const id = requireUuidParam(req.params.id);
+  const payload = await resolveLegacyUserUsername(id);
+  res.json(payload);
+});
 
 usersRouter.get('/:username/prompts', async (req, res) => {
   const username = requireUsernameParam(req.params.username);

@@ -72,4 +72,14 @@ describe('users: public profile', () => {
     await createAgent().get('/api/v1/users/ab').expect(404);
     await createAgent().get('/api/v1/users/no_such_user_404').expect(404);
   });
+
+  it('rejects uuid on public profile but resolves via legacy endpoint', async () => {
+    const author = await registerUser({ username: 'legacy-uid' });
+    const uuid = author.userId;
+
+    await createAgent().get(`/api/v1/users/${uuid}`).expect(404);
+
+    const legacy = await createAgent().get(`/api/v1/users/legacy/${uuid}/username`).expect(200);
+    expect(legacy.body.username).toBe('legacy-uid');
+  });
 });

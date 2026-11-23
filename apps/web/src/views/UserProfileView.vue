@@ -7,6 +7,7 @@ import PromptLightbox from '../components/PromptLightbox.vue';
 import ReportDialog from '../components/ReportDialog.vue';
 import { usePageHead } from '../composables/useHead';
 import { api } from '../lib/api';
+import { isUuid } from '../lib/uuid';
 import { localePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
@@ -119,12 +120,36 @@ usePageHead(() => ({
   description: profile.value?.bio || t('userProfile.subtitle', { name: displayName.value }),
 }));
 
+async function ensureCanonicalUsername(): Promise<string | null> {
+  if (!isUuid(props.username)) return props.username;
+  try {
+    const resolved = await api.resolveLegacyUserUsername(props.username);
+    const target = localePath(`/u/${resolved.username}`);
+    if (router.currentRoute.value.path !== target) {
+      await router.replace(target);
+    }
+    return resolved.username;
+  } catch {
+    return null;
+  }
+}
+
 async function loadProfile(): Promise<void> {
   profileLoading.value = true;
   profileError.value = '';
   try {
-    const response = await api.getUserProfile(props.username);
+    const username = await ensureCanonicalUsername();
+    if (!username) {
+      profile.value = null;
+      profileError.value = t('userProfile.notFound');
+      return;
+    }
+    const response = await api.getUserProfile(username);
     profile.value = response.user;
+    if (response.user.username !== props.username && !isUuid(props.username)) {
+      const target = localePath(`/u/${response.user.username}`);
+      if (router.currentRoute.value.path !== target) await router.replace(target);
+    }
   } catch {
     profile.value = null;
     profileError.value = t('userProfile.notFound');
@@ -158,7 +183,8 @@ async function loadPrompts(reset = true): Promise<void> {
   };
 
   try {
-    const page = await api.getUserPrompts(props.username, params);
+    const username = profile.value?.username ?? props.username;
+    const page = await api.getUserPrompts(username, params);
     if (currentRequest !== requestId) return;
 
     items.value = reset ? page.data : [...items.value, ...page.data];

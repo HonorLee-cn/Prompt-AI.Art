@@ -64,6 +64,16 @@ export async function getPublicUserProfile(username: string): Promise<{ user: Pu
   };
 }
 
+export async function resolveLegacyUserUsername(userId: string): Promise<{ username: string }> {
+  const [user] = await db
+    .select({ username: users.username })
+    .from(users)
+    .where(and(eq(users.id, userId), eq(users.status, 'active'), isNull(users.deletedAt)))
+    .limit(1);
+  if (!user) throw new AppError('NOT_FOUND');
+  return { username: user.username };
+}
+
 export async function listUserPublicPrompts(
   username: string,
   input: {
