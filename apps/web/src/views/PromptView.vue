@@ -37,10 +37,6 @@ usePageHead(() => ({
   canonical: `${window.location.origin}${localePath(`/p/${prompt.value?.slug ?? ''}`)}`,
 }));
 
-function filterByAuthor(name: string): void {
-  void router.push({ path: localePath('/gallery'), query: { q: name } });
-}
-
 async function load(): Promise<void> {
   loading.value = true;
   error.value = '';
@@ -138,7 +134,6 @@ watch(
           @favorite="toggleFavorite"
           @share="share"
           @report="reportTarget = prompt.id"
-          @filter-author="filterByAuthor"
         />
       </div>
     </div>

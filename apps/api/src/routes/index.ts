@@ -13,6 +13,7 @@ import { promptRouter } from '../prompts/routes';
 import { searchRouter } from '../search/routes';
 import { adminTagsRouter } from '../tags/admin-routes';
 import { tagsRouter } from '../tags/routes';
+import { usersRouter } from '../users/routes';
 import { adminRouter } from './admin';
 
 export const apiRouter = Router();
@@ -40,4 +41,5 @@ apiRouter.use('/admin/ai', adminAiRouter);
 apiRouter.use('/admin/tags', adminTagsRouter);
 apiRouter.use('/admin', adminRouter);
 apiRouter.use('/tags', tagsRouter);
+apiRouter.use('/users', usersRouter);
 apiRouter.use('/search', searchRouter);

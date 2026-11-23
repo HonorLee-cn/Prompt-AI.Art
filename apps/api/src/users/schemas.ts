@@ -1,0 +1,9 @@
+import { z } from 'zod';
+
+export const userPromptsQuerySchema = z.object({
+  cursor: z.string().trim().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(60).default(24),
+  type: z.enum(['image', 'video']).optional(),
+  sort: z.enum(['newest', 'popular', 'random']).default('newest'),
+  seed: z.string().trim().max(32).optional(),
+});

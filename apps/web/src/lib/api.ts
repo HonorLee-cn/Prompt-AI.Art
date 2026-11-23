@@ -1,4 +1,4 @@
-import type { LlmAdminConfig, AdminReport, AiJob, AiModelList, ReverseQuota, AdminMediaOverview, AdminSettings, AdminStats, AdminBatchUpdateInput, AdminBatchUpdateResult, AdminUser, ApiKey, FavoriteFolder, MediaUpload, MeResponse, Prompt, PromptListParams, PromptRevision, PromptPage, MediaMigrationJob, TranslationAdminConfig, TranslationPromptPreview, TranslationMode, TranslationProvider, TranslationScope, TranslationStreamEvent, Tag, User, ReasoningEffortList } from '../types';
+import type { LlmAdminConfig, AdminReport, AiJob, AiModelList, ReverseQuota, AdminMediaOverview, AdminSettings, AdminStats, AdminBatchUpdateInput, AdminBatchUpdateResult, AdminUser, ApiKey, FavoriteFolder, MediaUpload, MeResponse, Prompt, PromptListParams, PromptRevision, PromptPage, PublicProfile, MediaMigrationJob, TranslationAdminConfig, TranslationPromptPreview, TranslationMode, TranslationProvider, TranslationScope, TranslationStreamEvent, Tag, User, ReasoningEffortList } from '../types';
 
 const BASE = '/api/v1';
 
@@ -170,6 +170,22 @@ export const api = {
 
   getPrompt(identifier: string) {
     return request<{ prompt: Prompt }>(`/prompts/${encodeURIComponent(identifier)}`);
+  },
+
+  getUserProfile(uid: string) {
+    return request<{ user: PublicProfile }>(`/users/${encodeURIComponent(uid)}`);
+  },
+
+  getUserPrompts(uid: string, params: PromptListParams = {}) {
+    return request<PromptPage>(
+      `/users/${encodeURIComponent(uid)}/prompts${buildQuery({
+        cursor: params.cursor,
+        limit: params.limit ?? 24,
+        sort: params.sort,
+        seed: params.seed,
+        type: params.type,
+      })}`,
+    );
   },
 
   getRevisions(id: string) {

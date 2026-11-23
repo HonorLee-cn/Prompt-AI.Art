@@ -89,6 +89,18 @@ export interface PromptPage {
   seed?: string;
 }
 
+export interface PublicProfile {
+  id: string;
+  username: string;
+  nickname: string | null;
+  avatarMediaId: string | null;
+  avatarUrl: string | null;
+  website: string | null;
+  bio: string | null;
+  createdAt: string;
+  publicPromptCount: number;
+}
+
 export interface User {
   id: string;
   username: string;

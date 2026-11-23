@@ -841,7 +841,6 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
-                        expiresInDays?: number | null;
                     };
                 };
             };
@@ -1265,9 +1264,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -1304,6 +1305,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -1354,9 +1356,11 @@ export interface paths {
                         /** @enum {string} */
                         type?: "image";
                         title?: string;
+                        titleEn?: string;
                         promptZh?: string;
                         promptEn?: string;
                         negativePrompt?: string;
+                        negativePromptEn?: string;
                         nsfwLevel?: number;
                         mediaIds?: string[];
                         tags?: string[];
@@ -1388,9 +1392,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -1427,6 +1433,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -1532,9 +1539,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -1571,6 +1580,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -1676,9 +1686,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         title?: string;
+                        titleEn?: string;
                         promptZh?: string;
                         promptEn?: string;
                         negativePrompt?: string;
+                        negativePromptEn?: string;
                         nsfwLevel?: number;
                         mediaIds?: string[];
                         tags?: string[];
@@ -1708,9 +1720,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -1747,6 +1761,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -1818,9 +1833,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -1857,6 +1874,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -1932,9 +1950,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -1971,6 +1991,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -2202,9 +2223,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -2241,6 +2264,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -2319,9 +2343,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -2358,6 +2384,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -2758,7 +2785,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/settings/ai/test": {
+    "/api/v1/admin/ai/configs/{id}/test": {
         parameters: {
             query?: never;
             header?: never;
@@ -2767,12 +2794,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Test configured AI provider connectivity */
+        /** Test a configured LLM connectivity */
         post: {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -2785,6 +2814,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             ok: boolean;
+                            id: string;
+                            label: string;
                             model: string;
                             latencyMs: number;
                         };
@@ -2829,9 +2860,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -2868,6 +2901,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -2993,9 +3027,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -3032,6 +3068,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -3113,9 +3150,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -3152,6 +3191,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -3227,9 +3267,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -3266,6 +3308,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -3597,9 +3640,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -3636,6 +3681,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -3712,9 +3758,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -3751,6 +3799,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -3813,9 +3862,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -3852,6 +3903,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -3920,9 +3972,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -3959,6 +4013,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -4030,9 +4085,11 @@ export interface paths {
                                 shortCode: string;
                                 type: string;
                                 title: string | null;
+                                titleEn: string | null;
                                 promptZh: string | null;
                                 promptEn: string | null;
                                 negativePrompt: string | null;
+                                negativePromptEn: string | null;
                                 langPrimary: string | null;
                                 nsfwLevel: number;
                                 tags: {
@@ -4069,6 +4126,7 @@ export interface paths {
                                     nickname: string | null;
                                     /** Format: uuid */
                                     avatarMediaId: string | null;
+                                    website: string | null;
                                 };
                                 source: string;
                                 sourceUrl: string | null;
@@ -4302,12 +4360,22 @@ export interface paths {
                                 siteDescription: string;
                                 registrationEnabled: boolean;
                                 uploadMaxBytes: number;
-                                /** @enum {string} */
-                                aiProvider: "none" | "openai-compatible";
-                                aiBaseUrl: string | null;
-                                aiModel: string | null;
-                                aiApiKeyMasked: string | null;
-                                systemPrompt: string | null;
+                                llmConfigs: {
+                                    id: string;
+                                    label: string;
+                                    baseUrl: string;
+                                    model: string;
+                                    enabled: boolean;
+                                    reverse: boolean;
+                                    translate: boolean;
+                                    reasoningEffort: string | null;
+                                    maxTokens: number;
+                                    temperature: number;
+                                    apiKeyMasked: string | null;
+                                    hasKey: boolean;
+                                }[];
+                                reversePrompt: string | null;
+                                translationPrompt: string | null;
                             };
                         };
                     };
@@ -4319,7 +4387,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update site settings; AI key is write-only and encrypted */
+        /** Update site and storage settings */
         patch: {
             parameters: {
                 query?: never;
@@ -4334,13 +4402,8 @@ export interface paths {
                         siteDescription?: string;
                         registrationEnabled?: boolean;
                         uploadMaxBytes?: number;
-                        /** @enum {string} */
-                        aiProvider?: "none" | "openai-compatible";
-                        aiBaseUrl?: string | null;
-                        aiModel?: string | null;
-                        aiApiKey?: string;
-                        clearAiApiKey?: boolean;
-                        systemPrompt?: string | null;
+                        reversePrompt?: string | null;
+                        translationPrompt?: string | null;
                     };
                 };
             };
@@ -4357,18 +4420,236 @@ export interface paths {
                                 siteDescription: string;
                                 registrationEnabled: boolean;
                                 uploadMaxBytes: number;
-                                /** @enum {string} */
-                                aiProvider: "none" | "openai-compatible";
-                                aiBaseUrl: string | null;
-                                aiModel: string | null;
-                                aiApiKeyMasked: string | null;
-                                systemPrompt: string | null;
+                                llmConfigs: {
+                                    id: string;
+                                    label: string;
+                                    baseUrl: string;
+                                    model: string;
+                                    enabled: boolean;
+                                    reverse: boolean;
+                                    translate: boolean;
+                                    reasoningEffort: string | null;
+                                    maxTokens: number;
+                                    temperature: number;
+                                    apiKeyMasked: string | null;
+                                    hasKey: boolean;
+                                }[];
+                                reversePrompt: string | null;
+                                translationPrompt: string | null;
                             };
                         };
                     };
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public user profile */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            user: {
+                                /** Format: uuid */
+                                id: string;
+                                username: string;
+                                nickname: string | null;
+                                /** Format: uuid */
+                                avatarMediaId: string | null;
+                                avatarUrl: string | null;
+                                website: string | null;
+                                bio: string | null;
+                                createdAt: string;
+                                publicPromptCount: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public prompts by user */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                    type?: "image" | "video";
+                    sort?: "newest" | "popular" | "random";
+                    seed?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Prompt page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                shortCode: string;
+                                type: string;
+                                title: string | null;
+                                titleEn: string | null;
+                                promptZh: string | null;
+                                promptEn: string | null;
+                                negativePrompt: string | null;
+                                negativePromptEn: string | null;
+                                langPrimary: string | null;
+                                nsfwLevel: number;
+                                tags: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    slug: string;
+                                    nameZh: string;
+                                    nameEn: string | null;
+                                    category: string | null;
+                                    /** @enum {string} */
+                                    status: "active" | "hidden";
+                                    usageCount: number;
+                                }[];
+                                media: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    width: number;
+                                    height: number;
+                                    mime: string;
+                                    bytes: number;
+                                    blurhash: string | null;
+                                    /** @enum {string} */
+                                    role: "main" | "gallery";
+                                    sort: number;
+                                    url: string;
+                                    variants: {
+                                        [key: string]: string;
+                                    };
+                                }[];
+                                author: {
+                                    /** Format: uuid */
+                                    id: string | null;
+                                    username: string;
+                                    nickname: string | null;
+                                    /** Format: uuid */
+                                    avatarMediaId: string | null;
+                                    website: string | null;
+                                };
+                                source: string;
+                                sourceUrl: string | null;
+                                sourceSite: string | null;
+                                credit: string | null;
+                                featured: boolean;
+                                isPublic: boolean;
+                                isOwner: boolean;
+                                canEdit: boolean;
+                                favoritesCount: number;
+                                viewsCount: number;
+                                copiesCount: number;
+                                publishedAt: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                                favorited: boolean;
+                                review?: {
+                                    /** @enum {string} */
+                                    status: "none" | "pending" | "approved";
+                                    /** @enum {string} */
+                                    visibility: "private" | "public";
+                                    contentHash: string;
+                                    reviewedHash: string | null;
+                                    reviewedAt: string | null;
+                                    note: string | null;
+                                    blockedAt: string | null;
+                                    blockedReason: string | null;
+                                };
+                            }[];
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/tags": {
@@ -4616,6 +4897,7 @@ export interface paths {
                                 id: string;
                                 slug: string;
                                 title: string | null;
+                                titleEn: string | null;
                             }[];
                         };
                     };
@@ -4852,6 +5134,8 @@ export interface paths {
                         from?: "zh" | "en" | "auto";
                         /** @enum {string} */
                         to: "zh" | "en";
+                        /** @enum {string} */
+                        kind?: "title" | "prompt";
                     };
                 };
             };
@@ -5084,9 +5368,11 @@ export interface components {
             shortCode: string;
             type: string;
             title: string | null;
+            titleEn: string | null;
             promptZh: string | null;
             promptEn: string | null;
             negativePrompt: string | null;
+            negativePromptEn: string | null;
             langPrimary: string | null;
             nsfwLevel: number;
             tags: {
@@ -5123,6 +5409,7 @@ export interface components {
                 nickname: string | null;
                 /** Format: uuid */
                 avatarMediaId: string | null;
+                website: string | null;
             };
             source: string;
             sourceUrl: string | null;
@@ -5160,9 +5447,11 @@ export interface components {
                 shortCode: string;
                 type: string;
                 title: string | null;
+                titleEn: string | null;
                 promptZh: string | null;
                 promptEn: string | null;
                 negativePrompt: string | null;
+                negativePromptEn: string | null;
                 langPrimary: string | null;
                 nsfwLevel: number;
                 tags: {
@@ -5199,6 +5488,7 @@ export interface components {
                     nickname: string | null;
                     /** Format: uuid */
                     avatarMediaId: string | null;
+                    website: string | null;
                 };
                 source: string;
                 sourceUrl: string | null;

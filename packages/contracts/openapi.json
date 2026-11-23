@@ -637,6 +637,12 @@
               "null"
             ]
           },
+          "titleEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "promptZh": {
             "type": [
               "string",
@@ -650,6 +656,12 @@
             ]
           },
           "negativePrompt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "negativePromptEn": {
             "type": [
               "string",
               "null"
@@ -799,13 +811,20 @@
                   "null"
                 ],
                 "format": "uuid"
+              },
+              "website": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
               "id",
               "username",
               "nickname",
-              "avatarMediaId"
+              "avatarMediaId",
+              "website"
             ]
           },
           "source": {
@@ -935,9 +954,11 @@
           "shortCode",
           "type",
           "title",
+          "titleEn",
           "promptZh",
           "promptEn",
           "negativePrompt",
+          "negativePromptEn",
           "langPrimary",
           "nsfwLevel",
           "tags",
@@ -987,6 +1008,12 @@
                     "null"
                   ]
                 },
+                "titleEn": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "promptZh": {
                   "type": [
                     "string",
@@ -1000,6 +1027,12 @@
                   ]
                 },
                 "negativePrompt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "negativePromptEn": {
                   "type": [
                     "string",
                     "null"
@@ -1149,13 +1182,20 @@
                         "null"
                       ],
                       "format": "uuid"
+                    },
+                    "website": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "id",
                     "username",
                     "nickname",
-                    "avatarMediaId"
+                    "avatarMediaId",
+                    "website"
                   ]
                 },
                 "source": {
@@ -1285,9 +1325,11 @@
                 "shortCode",
                 "type",
                 "title",
+                "titleEn",
                 "promptZh",
                 "promptEn",
                 "negativePrompt",
+                "negativePromptEn",
                 "langPrimary",
                 "nsfwLevel",
                 "tags",
@@ -2858,14 +2900,6 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 50
-                  },
-                  "expiresInDays": {
-                    "type": [
-                      "integer",
-                      "null"
-                    ],
-                    "minimum": 1,
-                    "maximum": 3650
                   }
                 },
                 "required": [
@@ -3766,6 +3800,12 @@
                               "null"
                             ]
                           },
+                          "titleEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "promptZh": {
                             "type": [
                               "string",
@@ -3779,6 +3819,12 @@
                             ]
                           },
                           "negativePrompt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "negativePromptEn": {
                             "type": [
                               "string",
                               "null"
@@ -3928,13 +3974,20 @@
                                   "null"
                                 ],
                                 "format": "uuid"
+                              },
+                              "website": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
                               "id",
                               "username",
                               "nickname",
-                              "avatarMediaId"
+                              "avatarMediaId",
+                              "website"
                             ]
                           },
                           "source": {
@@ -4064,9 +4117,11 @@
                           "shortCode",
                           "type",
                           "title",
+                          "titleEn",
                           "promptZh",
                           "promptEn",
                           "negativePrompt",
+                          "negativePromptEn",
                           "langPrimary",
                           "nsfwLevel",
                           "tags",
@@ -4138,6 +4193,10 @@
                     "type": "string",
                     "maxLength": 200
                   },
+                  "titleEn": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
                   "promptZh": {
                     "type": "string",
                     "maxLength": 20000
@@ -4147,6 +4206,10 @@
                     "maxLength": 20000
                   },
                   "negativePrompt": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "negativePromptEn": {
                     "type": "string",
                     "maxLength": 20000
                   },
@@ -4237,6 +4300,12 @@
                             "null"
                           ]
                         },
+                        "titleEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "promptZh": {
                           "type": [
                             "string",
@@ -4250,6 +4319,12 @@
                           ]
                         },
                         "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePromptEn": {
                           "type": [
                             "string",
                             "null"
@@ -4399,13 +4474,20 @@
                                 "null"
                               ],
                               "format": "uuid"
+                            },
+                            "website": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "id",
                             "username",
                             "nickname",
-                            "avatarMediaId"
+                            "avatarMediaId",
+                            "website"
                           ]
                         },
                         "source": {
@@ -4535,9 +4617,11 @@
                         "shortCode",
                         "type",
                         "title",
+                        "titleEn",
                         "promptZh",
                         "promptEn",
                         "negativePrompt",
+                        "negativePromptEn",
                         "langPrimary",
                         "nsfwLevel",
                         "tags",
@@ -4685,6 +4769,12 @@
                             "null"
                           ]
                         },
+                        "titleEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "promptZh": {
                           "type": [
                             "string",
@@ -4698,6 +4788,12 @@
                           ]
                         },
                         "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePromptEn": {
                           "type": [
                             "string",
                             "null"
@@ -4847,13 +4943,20 @@
                                 "null"
                               ],
                               "format": "uuid"
+                            },
+                            "website": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "id",
                             "username",
                             "nickname",
-                            "avatarMediaId"
+                            "avatarMediaId",
+                            "website"
                           ]
                         },
                         "source": {
@@ -4983,9 +5086,11 @@
                         "shortCode",
                         "type",
                         "title",
+                        "titleEn",
                         "promptZh",
                         "promptEn",
                         "negativePrompt",
+                        "negativePromptEn",
                         "langPrimary",
                         "nsfwLevel",
                         "tags",
@@ -5089,6 +5194,10 @@
                     "type": "string",
                     "maxLength": 200
                   },
+                  "titleEn": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
                   "promptZh": {
                     "type": "string",
                     "maxLength": 20000
@@ -5098,6 +5207,10 @@
                     "maxLength": 20000
                   },
                   "negativePrompt": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "negativePromptEn": {
                     "type": "string",
                     "maxLength": 20000
                   },
@@ -5178,6 +5291,12 @@
                             "null"
                           ]
                         },
+                        "titleEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "promptZh": {
                           "type": [
                             "string",
@@ -5191,6 +5310,12 @@
                           ]
                         },
                         "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePromptEn": {
                           "type": [
                             "string",
                             "null"
@@ -5340,13 +5465,20 @@
                                 "null"
                               ],
                               "format": "uuid"
+                            },
+                            "website": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "id",
                             "username",
                             "nickname",
-                            "avatarMediaId"
+                            "avatarMediaId",
+                            "website"
                           ]
                         },
                         "source": {
@@ -5476,9 +5608,11 @@
                         "shortCode",
                         "type",
                         "title",
+                        "titleEn",
                         "promptZh",
                         "promptEn",
                         "negativePrompt",
+                        "negativePromptEn",
                         "langPrimary",
                         "nsfwLevel",
                         "tags",
@@ -5597,6 +5731,12 @@
                             "null"
                           ]
                         },
+                        "titleEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "promptZh": {
                           "type": [
                             "string",
@@ -5610,6 +5750,12 @@
                           ]
                         },
                         "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePromptEn": {
                           "type": [
                             "string",
                             "null"
@@ -5759,13 +5905,20 @@
                                 "null"
                               ],
                               "format": "uuid"
+                            },
+                            "website": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "id",
                             "username",
                             "nickname",
-                            "avatarMediaId"
+                            "avatarMediaId",
+                            "website"
                           ]
                         },
                         "source": {
@@ -5895,9 +6048,11 @@
                         "shortCode",
                         "type",
                         "title",
+                        "titleEn",
                         "promptZh",
                         "promptEn",
                         "negativePrompt",
+                        "negativePromptEn",
                         "langPrimary",
                         "nsfwLevel",
                         "tags",
@@ -5986,6 +6141,12 @@
                             "null"
                           ]
                         },
+                        "titleEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "promptZh": {
                           "type": [
                             "string",
@@ -5999,6 +6160,12 @@
                           ]
                         },
                         "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePromptEn": {
                           "type": [
                             "string",
                             "null"
@@ -6148,13 +6315,20 @@
                                 "null"
                               ],
                               "format": "uuid"
+                            },
+                            "website": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "id",
                             "username",
                             "nickname",
-                            "avatarMediaId"
+                            "avatarMediaId",
+                            "website"
                           ]
                         },
                         "source": {
@@ -6284,9 +6458,11 @@
                         "shortCode",
                         "type",
                         "title",
+                        "titleEn",
                         "promptZh",
                         "promptEn",
                         "negativePrompt",
+                        "negativePromptEn",
                         "langPrimary",
                         "nsfwLevel",
                         "tags",
@@ -6624,6 +6800,12 @@
                               "null"
                             ]
                           },
+                          "titleEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "promptZh": {
                             "type": [
                               "string",
@@ -6637,6 +6819,12 @@
                             ]
                           },
                           "negativePrompt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "negativePromptEn": {
                             "type": [
                               "string",
                               "null"
@@ -6786,13 +6974,20 @@
                                   "null"
                                 ],
                                 "format": "uuid"
+                              },
+                              "website": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
                               "id",
                               "username",
                               "nickname",
-                              "avatarMediaId"
+                              "avatarMediaId",
+                              "website"
                             ]
                           },
                           "source": {
@@ -6922,9 +7117,11 @@
                           "shortCode",
                           "type",
                           "title",
+                          "titleEn",
                           "promptZh",
                           "promptEn",
                           "negativePrompt",
+                          "negativePromptEn",
                           "langPrimary",
                           "nsfwLevel",
                           "tags",
@@ -7038,6 +7235,12 @@
                               "null"
                             ]
                           },
+                          "titleEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "promptZh": {
                             "type": [
                               "string",
@@ -7051,6 +7254,12 @@
                             ]
                           },
                           "negativePrompt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "negativePromptEn": {
                             "type": [
                               "string",
                               "null"
@@ -7200,13 +7409,20 @@
                                   "null"
                                 ],
                                 "format": "uuid"
+                              },
+                              "website": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
                               "id",
                               "username",
                               "nickname",
-                              "avatarMediaId"
+                              "avatarMediaId",
+                              "website"
                             ]
                           },
                           "source": {
@@ -7336,9 +7552,11 @@
                           "shortCode",
                           "type",
                           "title",
+                          "titleEn",
                           "promptZh",
                           "promptEn",
                           "negativePrompt",
+                          "negativePromptEn",
                           "langPrimary",
                           "nsfwLevel",
                           "tags",
@@ -8255,15 +8473,25 @@
         }
       }
     },
-    "/api/v1/admin/settings/ai/test": {
+    "/api/v1/admin/ai/configs/{id}/test": {
       "post": {
         "tags": [
           "admin"
         ],
-        "summary": "Test configured AI provider connectivity",
+        "summary": "Test a configured LLM connectivity",
         "security": [
           {
             "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
           }
         ],
         "responses": {
@@ -8277,6 +8505,12 @@
                     "ok": {
                       "type": "boolean"
                     },
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
                     "model": {
                       "type": "string"
                     },
@@ -8286,6 +8520,8 @@
                   },
                   "required": [
                     "ok",
+                    "id",
+                    "label",
                     "model",
                     "latencyMs"
                   ]
@@ -8339,6 +8575,12 @@
                               "null"
                             ]
                           },
+                          "titleEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "promptZh": {
                             "type": [
                               "string",
@@ -8352,6 +8594,12 @@
                             ]
                           },
                           "negativePrompt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "negativePromptEn": {
                             "type": [
                               "string",
                               "null"
@@ -8501,13 +8749,20 @@
                                   "null"
                                 ],
                                 "format": "uuid"
+                              },
+                              "website": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
                               "id",
                               "username",
                               "nickname",
-                              "avatarMediaId"
+                              "avatarMediaId",
+                              "website"
                             ]
                           },
                           "source": {
@@ -8637,9 +8892,11 @@
                           "shortCode",
                           "type",
                           "title",
+                          "titleEn",
                           "promptZh",
                           "promptEn",
                           "negativePrompt",
+                          "negativePromptEn",
                           "langPrimary",
                           "nsfwLevel",
                           "tags",
@@ -8791,6 +9048,12 @@
                             "null"
                           ]
                         },
+                        "titleEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "promptZh": {
                           "type": [
                             "string",
@@ -8804,6 +9067,12 @@
                           ]
                         },
                         "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePromptEn": {
                           "type": [
                             "string",
                             "null"
@@ -8953,13 +9222,20 @@
                                 "null"
                               ],
                               "format": "uuid"
+                            },
+                            "website": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "id",
                             "username",
                             "nickname",
-                            "avatarMediaId"
+                            "avatarMediaId",
+                            "website"
                           ]
                         },
                         "source": {
@@ -9089,9 +9365,11 @@
                         "shortCode",
                         "type",
                         "title",
+                        "titleEn",
                         "promptZh",
                         "promptEn",
                         "negativePrompt",
+                        "negativePromptEn",
                         "langPrimary",
                         "nsfwLevel",
                         "tags",
@@ -9195,6 +9473,12 @@
                             "null"
                           ]
                         },
+                        "titleEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "promptZh": {
                           "type": [
                             "string",
@@ -9208,6 +9492,12 @@
                           ]
                         },
                         "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePromptEn": {
                           "type": [
                             "string",
                             "null"
@@ -9357,13 +9647,20 @@
                                 "null"
                               ],
                               "format": "uuid"
+                            },
+                            "website": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "id",
                             "username",
                             "nickname",
-                            "avatarMediaId"
+                            "avatarMediaId",
+                            "website"
                           ]
                         },
                         "source": {
@@ -9493,9 +9790,11 @@
                         "shortCode",
                         "type",
                         "title",
+                        "titleEn",
                         "promptZh",
                         "promptEn",
                         "negativePrompt",
+                        "negativePromptEn",
                         "langPrimary",
                         "nsfwLevel",
                         "tags",
@@ -9581,6 +9880,12 @@
                             "null"
                           ]
                         },
+                        "titleEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "promptZh": {
                           "type": [
                             "string",
@@ -9594,6 +9899,12 @@
                           ]
                         },
                         "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePromptEn": {
                           "type": [
                             "string",
                             "null"
@@ -9743,13 +10054,20 @@
                                 "null"
                               ],
                               "format": "uuid"
+                            },
+                            "website": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "id",
                             "username",
                             "nickname",
-                            "avatarMediaId"
+                            "avatarMediaId",
+                            "website"
                           ]
                         },
                         "source": {
@@ -9879,9 +10197,11 @@
                         "shortCode",
                         "type",
                         "title",
+                        "titleEn",
                         "promptZh",
                         "promptEn",
                         "negativePrompt",
+                        "negativePromptEn",
                         "langPrimary",
                         "nsfwLevel",
                         "tags",
@@ -10509,6 +10829,12 @@
                               "null"
                             ]
                           },
+                          "titleEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "promptZh": {
                             "type": [
                               "string",
@@ -10522,6 +10848,12 @@
                             ]
                           },
                           "negativePrompt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "negativePromptEn": {
                             "type": [
                               "string",
                               "null"
@@ -10671,13 +11003,20 @@
                                   "null"
                                 ],
                                 "format": "uuid"
+                              },
+                              "website": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
                               "id",
                               "username",
                               "nickname",
-                              "avatarMediaId"
+                              "avatarMediaId",
+                              "website"
                             ]
                           },
                           "source": {
@@ -10807,9 +11146,11 @@
                           "shortCode",
                           "type",
                           "title",
+                          "titleEn",
                           "promptZh",
                           "promptEn",
                           "negativePrompt",
+                          "negativePromptEn",
                           "langPrimary",
                           "nsfwLevel",
                           "tags",
@@ -10903,6 +11244,12 @@
                             "null"
                           ]
                         },
+                        "titleEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "promptZh": {
                           "type": [
                             "string",
@@ -10916,6 +11263,12 @@
                           ]
                         },
                         "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePromptEn": {
                           "type": [
                             "string",
                             "null"
@@ -11065,13 +11418,20 @@
                                 "null"
                               ],
                               "format": "uuid"
+                            },
+                            "website": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "id",
                             "username",
                             "nickname",
-                            "avatarMediaId"
+                            "avatarMediaId",
+                            "website"
                           ]
                         },
                         "source": {
@@ -11201,9 +11561,11 @@
                         "shortCode",
                         "type",
                         "title",
+                        "titleEn",
                         "promptZh",
                         "promptEn",
                         "negativePrompt",
+                        "negativePromptEn",
                         "langPrimary",
                         "nsfwLevel",
                         "tags",
@@ -11298,6 +11660,12 @@
                             "null"
                           ]
                         },
+                        "titleEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "promptZh": {
                           "type": [
                             "string",
@@ -11311,6 +11679,12 @@
                           ]
                         },
                         "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePromptEn": {
                           "type": [
                             "string",
                             "null"
@@ -11460,13 +11834,20 @@
                                 "null"
                               ],
                               "format": "uuid"
+                            },
+                            "website": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "id",
                             "username",
                             "nickname",
-                            "avatarMediaId"
+                            "avatarMediaId",
+                            "website"
                           ]
                         },
                         "source": {
@@ -11596,9 +11977,11 @@
                         "shortCode",
                         "type",
                         "title",
+                        "titleEn",
                         "promptZh",
                         "promptEn",
                         "negativePrompt",
+                        "negativePromptEn",
                         "langPrimary",
                         "nsfwLevel",
                         "tags",
@@ -11682,6 +12065,12 @@
                             "null"
                           ]
                         },
+                        "titleEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "promptZh": {
                           "type": [
                             "string",
@@ -11695,6 +12084,12 @@
                           ]
                         },
                         "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePromptEn": {
                           "type": [
                             "string",
                             "null"
@@ -11844,13 +12239,20 @@
                                 "null"
                               ],
                               "format": "uuid"
+                            },
+                            "website": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "id",
                             "username",
                             "nickname",
-                            "avatarMediaId"
+                            "avatarMediaId",
+                            "website"
                           ]
                         },
                         "source": {
@@ -11980,9 +12382,11 @@
                         "shortCode",
                         "type",
                         "title",
+                        "titleEn",
                         "promptZh",
                         "promptEn",
                         "negativePrompt",
+                        "negativePromptEn",
                         "langPrimary",
                         "nsfwLevel",
                         "tags",
@@ -12068,6 +12472,12 @@
                             "null"
                           ]
                         },
+                        "titleEn": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "promptZh": {
                           "type": [
                             "string",
@@ -12081,6 +12491,12 @@
                           ]
                         },
                         "negativePrompt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "negativePromptEn": {
                           "type": [
                             "string",
                             "null"
@@ -12230,13 +12646,20 @@
                                 "null"
                               ],
                               "format": "uuid"
+                            },
+                            "website": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "id",
                             "username",
                             "nickname",
-                            "avatarMediaId"
+                            "avatarMediaId",
+                            "website"
                           ]
                         },
                         "source": {
@@ -12366,9 +12789,11 @@
                         "shortCode",
                         "type",
                         "title",
+                        "titleEn",
                         "promptZh",
                         "promptEn",
                         "negativePrompt",
+                        "negativePromptEn",
                         "langPrimary",
                         "nsfwLevel",
                         "tags",
@@ -12658,32 +13083,77 @@
                         "uploadMaxBytes": {
                           "type": "number"
                         },
-                        "aiProvider": {
-                          "type": "string",
-                          "enum": [
-                            "none",
-                            "openai-compatible"
-                          ]
+                        "llmConfigs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "baseUrl": {
+                                "type": "string"
+                              },
+                              "model": {
+                                "type": "string"
+                              },
+                              "enabled": {
+                                "type": "boolean"
+                              },
+                              "reverse": {
+                                "type": "boolean"
+                              },
+                              "translate": {
+                                "type": "boolean"
+                              },
+                              "reasoningEffort": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "maxTokens": {
+                                "type": "number"
+                              },
+                              "temperature": {
+                                "type": "number"
+                              },
+                              "apiKeyMasked": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "hasKey": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label",
+                              "baseUrl",
+                              "model",
+                              "enabled",
+                              "reverse",
+                              "translate",
+                              "reasoningEffort",
+                              "maxTokens",
+                              "temperature",
+                              "apiKeyMasked",
+                              "hasKey"
+                            ]
+                          }
                         },
-                        "aiBaseUrl": {
+                        "reversePrompt": {
                           "type": [
                             "string",
                             "null"
                           ]
                         },
-                        "aiModel": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "aiApiKeyMasked": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "systemPrompt": {
+                        "translationPrompt": {
                           "type": [
                             "string",
                             "null"
@@ -12695,11 +13165,9 @@
                         "siteDescription",
                         "registrationEnabled",
                         "uploadMaxBytes",
-                        "aiProvider",
-                        "aiBaseUrl",
-                        "aiModel",
-                        "aiApiKeyMasked",
-                        "systemPrompt"
+                        "llmConfigs",
+                        "reversePrompt",
+                        "translationPrompt"
                       ]
                     }
                   },
@@ -12716,7 +13184,7 @@
         "tags": [
           "admin"
         ],
-        "summary": "Update site settings; AI key is write-only and encrypted",
+        "summary": "Update site and storage settings",
         "security": [
           {
             "cookieAuth": []
@@ -12741,32 +13209,13 @@
                   "uploadMaxBytes": {
                     "type": "integer"
                   },
-                  "aiProvider": {
-                    "type": "string",
-                    "enum": [
-                      "none",
-                      "openai-compatible"
-                    ]
-                  },
-                  "aiBaseUrl": {
+                  "reversePrompt": {
                     "type": [
                       "string",
                       "null"
                     ]
                   },
-                  "aiModel": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "aiApiKey": {
-                    "type": "string"
-                  },
-                  "clearAiApiKey": {
-                    "type": "boolean"
-                  },
-                  "systemPrompt": {
+                  "translationPrompt": {
                     "type": [
                       "string",
                       "null"
@@ -12800,32 +13249,77 @@
                         "uploadMaxBytes": {
                           "type": "number"
                         },
-                        "aiProvider": {
-                          "type": "string",
-                          "enum": [
-                            "none",
-                            "openai-compatible"
-                          ]
+                        "llmConfigs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "baseUrl": {
+                                "type": "string"
+                              },
+                              "model": {
+                                "type": "string"
+                              },
+                              "enabled": {
+                                "type": "boolean"
+                              },
+                              "reverse": {
+                                "type": "boolean"
+                              },
+                              "translate": {
+                                "type": "boolean"
+                              },
+                              "reasoningEffort": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "maxTokens": {
+                                "type": "number"
+                              },
+                              "temperature": {
+                                "type": "number"
+                              },
+                              "apiKeyMasked": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "hasKey": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label",
+                              "baseUrl",
+                              "model",
+                              "enabled",
+                              "reverse",
+                              "translate",
+                              "reasoningEffort",
+                              "maxTokens",
+                              "temperature",
+                              "apiKeyMasked",
+                              "hasKey"
+                            ]
+                          }
                         },
-                        "aiBaseUrl": {
+                        "reversePrompt": {
                           "type": [
                             "string",
                             "null"
                           ]
                         },
-                        "aiModel": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "aiApiKeyMasked": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "systemPrompt": {
+                        "translationPrompt": {
                           "type": [
                             "string",
                             "null"
@@ -12837,16 +13331,642 @@
                         "siteDescription",
                         "registrationEnabled",
                         "uploadMaxBytes",
-                        "aiProvider",
-                        "aiBaseUrl",
-                        "aiModel",
-                        "aiApiKeyMasked",
-                        "systemPrompt"
+                        "llmConfigs",
+                        "reversePrompt",
+                        "translationPrompt"
                       ]
                     }
                   },
                   "required": [
                     "settings"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Public user profile",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "nickname": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "avatarMediaId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "avatarUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "website": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "bio": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "publicPromptCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "username",
+                        "nickname",
+                        "avatarMediaId",
+                        "avatarUrl",
+                        "website",
+                        "bio",
+                        "createdAt",
+                        "publicPromptCount"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "user"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}/prompts": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Public prompts by user",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video"
+              ]
+            },
+            "required": false,
+            "name": "type",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "newest",
+                "popular",
+                "random"
+              ]
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "required": false,
+            "name": "seed",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Prompt page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "shortCode": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "titleEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "promptZh": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "promptEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "negativePrompt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "negativePromptEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "langPrimary": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "nsfwLevel": {
+                            "type": "number"
+                          },
+                          "tags": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "slug": {
+                                  "type": "string"
+                                },
+                                "nameZh": {
+                                  "type": "string"
+                                },
+                                "nameEn": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "category": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "active",
+                                    "hidden"
+                                  ]
+                                },
+                                "usageCount": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "slug",
+                                "nameZh",
+                                "nameEn",
+                                "category",
+                                "status",
+                                "usageCount"
+                              ]
+                            }
+                          },
+                          "media": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "width": {
+                                  "type": "number"
+                                },
+                                "height": {
+                                  "type": "number"
+                                },
+                                "mime": {
+                                  "type": "string"
+                                },
+                                "bytes": {
+                                  "type": "number"
+                                },
+                                "blurhash": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "role": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "gallery"
+                                  ]
+                                },
+                                "sort": {
+                                  "type": "number"
+                                },
+                                "url": {
+                                  "type": "string"
+                                },
+                                "variants": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "width",
+                                "height",
+                                "mime",
+                                "bytes",
+                                "blurhash",
+                                "role",
+                                "sort",
+                                "url",
+                                "variants"
+                              ]
+                            }
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "username": {
+                                "type": "string"
+                              },
+                              "nickname": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "avatarMediaId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "website": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "username",
+                              "nickname",
+                              "avatarMediaId",
+                              "website"
+                            ]
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sourceSite": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "credit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "featured": {
+                            "type": "boolean"
+                          },
+                          "isPublic": {
+                            "type": "boolean"
+                          },
+                          "isOwner": {
+                            "type": "boolean"
+                          },
+                          "canEdit": {
+                            "type": "boolean"
+                          },
+                          "favoritesCount": {
+                            "type": "number"
+                          },
+                          "viewsCount": {
+                            "type": "number"
+                          },
+                          "copiesCount": {
+                            "type": "number"
+                          },
+                          "publishedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "favorited": {
+                            "type": "boolean"
+                          },
+                          "review": {
+                            "type": "object",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "none",
+                                  "pending",
+                                  "approved"
+                                ]
+                              },
+                              "visibility": {
+                                "type": "string",
+                                "enum": [
+                                  "private",
+                                  "public"
+                                ]
+                              },
+                              "contentHash": {
+                                "type": "string"
+                              },
+                              "reviewedHash": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reviewedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "blockedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "blockedReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "visibility",
+                              "contentHash",
+                              "reviewedHash",
+                              "reviewedAt",
+                              "note",
+                              "blockedAt",
+                              "blockedReason"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "shortCode",
+                          "type",
+                          "title",
+                          "titleEn",
+                          "promptZh",
+                          "promptEn",
+                          "negativePrompt",
+                          "negativePromptEn",
+                          "langPrimary",
+                          "nsfwLevel",
+                          "tags",
+                          "media",
+                          "author",
+                          "source",
+                          "sourceUrl",
+                          "sourceSite",
+                          "credit",
+                          "featured",
+                          "isPublic",
+                          "isOwner",
+                          "canEdit",
+                          "favoritesCount",
+                          "viewsCount",
+                          "copiesCount",
+                          "publishedAt",
+                          "createdAt",
+                          "updatedAt",
+                          "favorited"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
                   ]
                 }
               }
@@ -13313,12 +14433,19 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "titleEn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "id",
                           "slug",
-                          "title"
+                          "title",
+                          "titleEn"
                         ]
                       }
                     }
@@ -13555,6 +14682,13 @@
                     "enum": [
                       "zh",
                       "en"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "title",
+                      "prompt"
                     ]
                   }
                 },

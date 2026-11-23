@@ -545,6 +545,7 @@ export async function listPublicPrompts(input: {
   limit: number;
   type?: 'image' | 'video';
   viewer: ViewerContext | null;
+  ownerId?: string;
   q?: string;
   tags?: string;
   tagMode?: 'any' | 'all';
@@ -564,6 +565,7 @@ export async function listPublicPrompts(input: {
   ];
 
   if (input.type) conditions.push(eq(prompts.type, input.type));
+  if (input.ownerId) conditions.push(eq(prompts.ownerId, input.ownerId));
   if (!nsfwAllowed) {
     conditions.push(
       sql`greatest(${prompts.nsfwLevel}, coalesce(${prompts.adminNsfwLevel}, 0)) = 0`,

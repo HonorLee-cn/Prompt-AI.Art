@@ -13,7 +13,6 @@ const emit = defineEmits<{
   favorite: [];
   report: [];
   share: [];
-  filterAuthor: [name: string];
 }>();
 const { t, locale } = useI18n();
 const toast = useToastStore();
@@ -37,9 +36,9 @@ const activeNegative = computed(() =>
 
 const authorName = computed(() => props.prompt.author.nickname || props.prompt.author.username);
 
-function filterByAuthor(): void {
-  if (authorName.value) emit('filterAuthor', authorName.value);
-}
+const authorProfilePath = computed(() =>
+  props.prompt.author.id ? localePath(`/u/${props.prompt.author.id}`) : null,
+);
 
 const authorWebsite = computed(() => {
   const raw = props.prompt.author.website?.trim();
@@ -125,13 +124,14 @@ async function copyText(value: string | null | undefined): Promise<void> {
           </h1>
           <p class="mt-1 text-xs text-neutral-500">
             {{ t('detail.author') }}
-            <button
-              type="button"
+            <RouterLink
+              v-if="authorProfilePath"
+              :to="authorProfilePath"
               class="font-medium text-neutral-300 underline-offset-2 transition hover:text-sky-300 hover:underline"
-              @click="filterByAuthor"
             >
               {{ authorName }}
-            </button>
+            </RouterLink>
+            <span v-else class="font-medium text-neutral-300">{{ authorName }}</span>
             · {{ published }}
           </p>
         </div>

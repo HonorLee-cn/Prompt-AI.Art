@@ -1,0 +1,499 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import PromptCard from '../components/PromptCard.vue';
+import PromptLightbox from '../components/PromptLightbox.vue';
+import ReportDialog from '../components/ReportDialog.vue';
+import { usePageHead } from '../composables/useHead';
+import { api } from '../lib/api';
+import { localePath } from '../router';
+import { useAuthStore } from '../stores/auth';
+import { useToastStore } from '../stores/toast';
+import type { Prompt, PromptListParams, PublicProfile } from '../types';
+
+type SortMode = 'newest' | 'popular' | 'random';
+type LayoutMode = 'grid' | 'masonry';
+type CardSize = 's' | 'm' | 'l';
+
+const props = defineProps<{ uid: string }>();
+const { t, locale } = useI18n();
+const router = useRouter();
+const auth = useAuthStore();
+const toast = useToastStore();
+
+const profile = ref<PublicProfile | null>(null);
+const profileLoading = ref(true);
+const profileError = ref('');
+
+const sort = ref<SortMode>('newest');
+const sortOpen = ref(false);
+const sortRef = ref<HTMLElement | null>(null);
+const layout = ref<LayoutMode>(
+  localStorage.getItem('promptai.layout') === 'grid' ? 'grid' : 'masonry',
+);
+const cardSize = ref<CardSize>(
+  (['s', 'm', 'l'] as const).includes(
+    localStorage.getItem('promptai.cardSize') as CardSize,
+  )
+    ? (localStorage.getItem('promptai.cardSize') as CardSize)
+    : 'm',
+);
+const seed = ref<string | undefined>(undefined);
+
+const items = ref<Prompt[]>([]);
+const cursor = ref<string | null>(null);
+const loading = ref(false);
+const loadingMore = ref(false);
+const error = ref('');
+const hasMore = ref(true);
+const selectedIndex = ref<number | null>(null);
+const reportTarget = ref<string | null>(null);
+const sentinel = ref<HTMLElement | null>(null);
+
+let observer: IntersectionObserver | null = null;
+let requestId = 0;
+
+const displayName = computed(
+  () => profile.value?.nickname || profile.value?.username || t('userProfile.title'),
+);
+
+const joinedLabel = computed(() => {
+  if (!profile.value) return '';
+  try {
+    return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(
+      new Date(profile.value.createdAt),
+    );
+  } catch {
+    return profile.value.createdAt;
+  }
+});
+
+const websiteLink = computed(() => {
+  const raw = profile.value?.website?.trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    return {
+      href: url.toString(),
+      label: url.hostname.replace(/^www\./, ''),
+    };
+  } catch {
+    return null;
+  }
+});
+
+const selectedPrompt = computed(() =>
+  selectedIndex.value === null ? null : (items.value[selectedIndex.value] ?? null),
+);
+
+const cardLayoutClass = computed(() => {
+  const gap = cardSize.value === 's' ? 'gap-2' : cardSize.value === 'l' ? 'gap-4' : 'gap-3';
+  if (layout.value === 'masonry') {
+    if (cardSize.value === 's') return `columns-4 ${gap} md:columns-5 xl:columns-7 2xl:columns-8`;
+    if (cardSize.value === 'l') return `columns-2 ${gap} md:columns-3 xl:columns-4 2xl:columns-5`;
+    return `columns-3 ${gap} md:columns-4 xl:columns-6 2xl:columns-7`;
+  }
+  if (cardSize.value === 's') {
+    return `grid grid-cols-4 ${gap} md:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8`;
+  }
+  if (cardSize.value === 'l') {
+    return `grid grid-cols-2 ${gap} md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5`;
+  }
+  return `grid grid-cols-3 ${gap} md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7`;
+});
+
+const sortOptions = computed<Array<{ value: SortMode; label: string }>>(() => [
+  { value: 'newest', label: t('home.newest') },
+  { value: 'popular', label: t('home.popular') },
+  { value: 'random', label: t('home.random') },
+]);
+
+const sortLabel = computed(
+  () => sortOptions.value.find((option) => option.value === sort.value)?.label ?? '',
+);
+
+usePageHead(() => ({
+  title: `${displayName.value} · ${t('app.name')}`,
+  description: profile.value?.bio || t('userProfile.subtitle', { name: displayName.value }),
+}));
+
+async function loadProfile(): Promise<void> {
+  profileLoading.value = true;
+  profileError.value = '';
+  try {
+    const response = await api.getUserProfile(props.uid);
+    profile.value = response.user;
+  } catch {
+    profile.value = null;
+    profileError.value = t('userProfile.notFound');
+  } finally {
+    profileLoading.value = false;
+  }
+}
+
+async function loadPrompts(reset = true): Promise<void> {
+  if (!profile.value) return;
+  if (reset && loading.value) return;
+  if (!reset && (loadingMore.value || !hasMore.value)) return;
+
+  const currentRequest = ++requestId;
+  if (reset) {
+    loading.value = true;
+    error.value = '';
+  } else {
+    loadingMore.value = true;
+  }
+
+  if (sort.value === 'random' && !seed.value) {
+    seed.value = Math.random().toString(36).slice(2, 10);
+  }
+
+  const params: PromptListParams = {
+    limit: 24,
+    cursor: reset ? undefined : (cursor.value ?? undefined),
+    sort: sort.value,
+    seed: sort.value === 'random' ? seed.value : undefined,
+  };
+
+  try {
+    const page = await api.getUserPrompts(props.uid, params);
+    if (currentRequest !== requestId) return;
+
+    items.value = reset ? page.data : [...items.value, ...page.data];
+    cursor.value = page.nextCursor;
+    hasMore.value = Boolean(page.nextCursor);
+    if (page.seed) seed.value = page.seed;
+  } catch {
+    if (currentRequest === requestId && reset) {
+      error.value = t('home.error');
+      hasMore.value = false;
+    }
+  } finally {
+    if (currentRequest === requestId) {
+      loading.value = false;
+      loadingMore.value = false;
+    }
+  }
+}
+
+function setSort(value: string): void {
+  sortOpen.value = false;
+  sort.value = value === 'popular' || value === 'random' ? value : 'newest';
+  if (sort.value === 'random') seed.value = Math.random().toString(36).slice(2, 10);
+  void loadPrompts(true);
+}
+
+function setLayout(value: LayoutMode): void {
+  layout.value = value;
+  localStorage.setItem('promptai.layout', value);
+}
+
+function openAt(index: number): void {
+  selectedIndex.value = index;
+}
+
+function closeLightbox(): void {
+  selectedIndex.value = null;
+}
+
+function prevPrompt(): void {
+  if (selectedIndex.value === null) return;
+  if (selectedIndex.value > 0) selectedIndex.value -= 1;
+}
+
+function nextPrompt(): void {
+  if (selectedIndex.value === null) return;
+  if (selectedIndex.value < items.value.length - 1) selectedIndex.value += 1;
+}
+
+async function toggleFavorite(prompt: Prompt): Promise<void> {
+  if (!auth.user) {
+    await router.push(localePath('/login'));
+    return;
+  }
+
+  try {
+    if (prompt.favorited) {
+      await api.unfavorite(prompt.id);
+    } else {
+      await api.favorite(prompt.id);
+    }
+
+    prompt.favorited = !prompt.favorited;
+    prompt.favoritesCount += prompt.favorited ? 1 : -1;
+  } catch {
+    toast.push(t('auth.genericError'), 'error');
+  }
+}
+
+async function sharePrompt(prompt: Prompt): Promise<void> {
+  const url = `${window.location.origin}/i/${prompt.shortCode}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.push(t('detail.shareCopied'));
+  } catch {
+    toast.push(url);
+  }
+}
+
+function onDocumentPointerDown(event: PointerEvent): void {
+  if (!sortOpen.value) return;
+  const target = event.target;
+  if (target instanceof Node && sortRef.value?.contains(target)) return;
+  sortOpen.value = false;
+}
+
+function onMountedObserver(): void {
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (entries[0]?.isIntersecting && hasMore.value && !loading.value && !loadingMore.value) {
+        void loadPrompts(false);
+      }
+    },
+    { rootMargin: '600px' },
+  );
+
+  if (sentinel.value) observer.observe(sentinel.value);
+}
+
+onMounted(() => {
+  void loadProfile().then(() => {
+    if (profile.value) void loadPrompts(true);
+  });
+  onMountedObserver();
+  document.addEventListener('pointerdown', onDocumentPointerDown);
+});
+
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  document.removeEventListener('pointerdown', onDocumentPointerDown);
+});
+
+watch(
+  () => props.uid,
+  () => {
+    items.value = [];
+    cursor.value = null;
+    hasMore.value = true;
+    selectedIndex.value = null;
+    void loadProfile().then(() => {
+      if (profile.value) void loadPrompts(true);
+    });
+  },
+);
+
+watch(
+  () => [auth.user?.id, auth.user?.nsfwPref],
+  () => {
+    if (profile.value) void loadPrompts(true);
+  },
+);
+</script>
+
+<template>
+  <section class="relative mx-auto w-full max-w-[1400px] px-4 pb-20 pt-10 sm:px-6 lg:px-8">
+    <div v-if="profileLoading" class="animate-pulse space-y-6">
+      <div class="flex gap-4">
+        <div class="h-20 w-20 rounded-2xl bg-white/[0.05]" />
+        <div class="flex-1 space-y-3 pt-2">
+          <div class="h-6 w-48 rounded bg-white/[0.05]" />
+          <div class="h-3 w-64 rounded bg-white/[0.04]" />
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-else-if="profileError"
+      class="mx-auto max-w-lg rounded-2xl border border-white/10 p-12 text-center"
+    >
+      <p class="text-lg text-neutral-300">{{ profileError }}</p>
+      <RouterLink
+        :to="localePath('/gallery')"
+        class="mt-6 inline-block rounded-full bg-sky-500 px-5 py-2 text-sm font-medium text-neutral-950 hover:bg-sky-400"
+      >
+        {{ t('userProfile.backGallery') }}
+      </RouterLink>
+    </div>
+
+    <template v-else-if="profile">
+      <header
+        class="rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.04] via-transparent to-sky-500/[0.05] p-6 sm:p-8"
+      >
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
+          <div
+            class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-black/30 text-2xl font-semibold text-sky-200"
+          >
+            <img
+              v-if="profile.avatarUrl"
+              :src="profile.avatarUrl"
+              :alt="displayName"
+              class="h-full w-full object-cover"
+            />
+            <span v-else>{{ displayName.slice(0, 1).toUpperCase() }}</span>
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <p class="text-xs uppercase tracking-[0.25em] text-sky-300/70">
+              {{ t('userProfile.badge') }}
+            </p>
+            <h1 class="mt-2 text-3xl font-semibold text-neutral-100">{{ displayName }}</h1>
+            <p class="mt-1 text-sm text-neutral-500">@{{ profile.username }}</p>
+
+            <p v-if="profile.bio" class="mt-4 max-w-2xl text-sm leading-7 text-neutral-300">
+              {{ profile.bio }}
+            </p>
+
+            <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-neutral-500">
+              <span>{{ t('userProfile.joined', { date: joinedLabel }) }}</span>
+              <span>
+                {{
+                  t('userProfile.promptCount', {
+                    count: profile.publicPromptCount,
+                  })
+                }}
+              </span>
+              <a
+                v-if="websiteLink"
+                :href="websiteLink.href"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 text-sky-300/90 transition hover:text-sky-200"
+              >
+                {{ websiteLink.label }}
+                <span class="text-[10px] text-neutral-600">↗</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-sm font-medium text-neutral-300">{{ t('userProfile.listTitle') }}</h2>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div ref="sortRef" class="relative">
+            <button
+              type="button"
+              class="flex h-10 min-w-[7.5rem] items-center justify-between gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 px-3 text-sm text-neutral-300 transition hover:border-white/20"
+              @click="sortOpen = !sortOpen"
+            >
+              <span>{{ sortLabel }}</span>
+              <span class="text-neutral-500">▾</span>
+            </button>
+            <div
+              v-if="sortOpen"
+              class="absolute right-0 z-40 mt-2 w-40 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 p-1.5 shadow-2xl"
+            >
+              <button
+                v-for="option in sortOptions"
+                :key="option.value"
+                type="button"
+                class="flex w-full rounded-xl px-3 py-2 text-left text-sm transition"
+                :class="
+                  sort === option.value
+                    ? 'bg-sky-400/10 text-sky-100'
+                    : 'text-neutral-400 hover:bg-white/5'
+                "
+                @click="setSort(option.value)"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="flex h-10 rounded-2xl border border-white/10 bg-neutral-900/80 p-[3px]">
+            <button
+              type="button"
+              class="h-9 rounded-xl px-3 text-xs transition"
+              :class="layout === 'grid' ? 'bg-sky-400/10 text-sky-100' : 'text-neutral-400'"
+              @click="setLayout('grid')"
+            >
+              {{ t('home.grid') }}
+            </button>
+            <button
+              type="button"
+              class="h-9 rounded-xl px-3 text-xs transition"
+              :class="layout === 'masonry' ? 'bg-sky-400/10 text-sky-100' : 'text-neutral-400'"
+              @click="setLayout('masonry')"
+            >
+              {{ t('home.masonry') }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p v-if="!auth.user" class="mt-3 text-xs text-neutral-600">{{ t('home.nsfwHint') }}</p>
+
+      <div v-if="loading" class="mt-8 grid grid-cols-3 gap-3 md:grid-cols-4 xl:grid-cols-6">
+        <div
+          v-for="index in 8"
+          :key="index"
+          class="animate-pulse rounded-2xl border border-white/5 bg-white/[0.03]"
+        >
+          <div class="aspect-[4/3] rounded-t-2xl bg-white/[0.04]" />
+        </div>
+      </div>
+
+      <div
+        v-else-if="error"
+        class="mt-8 rounded-2xl border border-rose-400/20 bg-rose-500/5 p-8 text-center"
+      >
+        <p class="text-sm text-rose-200">{{ error }}</p>
+        <button
+          type="button"
+          class="mt-4 rounded-full border border-white/10 px-4 py-2 text-sm"
+          @click="loadPrompts(true)"
+        >
+          {{ t('home.retry') }}
+        </button>
+      </div>
+
+      <div
+        v-else-if="items.length === 0"
+        class="mt-8 rounded-2xl border border-white/10 p-12 text-center"
+      >
+        <p class="text-neutral-400">{{ t('userProfile.empty') }}</p>
+      </div>
+
+      <div v-else class="mt-8" :class="cardLayoutClass">
+        <div
+          v-for="(prompt, index) in items"
+          :key="prompt.id"
+          :class="layout === 'masonry' ? 'mb-4 break-inside-avoid' : ''"
+        >
+          <PromptCard :prompt="prompt" :masonry="layout === 'masonry'" @open="openAt(index)" />
+        </div>
+      </div>
+
+      <div ref="sentinel" class="h-10" />
+      <p v-if="loadingMore" class="py-6 text-center text-xs text-neutral-500">
+        {{ t('home.loading') }}
+      </p>
+      <p v-else-if="!hasMore && items.length > 0" class="py-8 text-center text-xs text-neutral-600">
+        {{ t('home.end') }}
+      </p>
+    </template>
+
+    <PromptLightbox
+      v-if="selectedPrompt"
+      :prompt="selectedPrompt"
+      :has-prev="(selectedIndex ?? 0) > 0"
+      :has-next="(selectedIndex ?? 0) < items.length - 1"
+      @close="closeLightbox"
+      @prev="prevPrompt"
+      @next="nextPrompt"
+      @favorite="toggleFavorite(selectedPrompt)"
+      @share="sharePrompt(selectedPrompt)"
+      @report="reportTarget = selectedPrompt.id"
+    />
+
+    <ReportDialog
+      v-if="reportTarget"
+      :prompt-id="reportTarget"
+      @close="reportTarget = null"
+      @submitted="reportTarget = null"
+    />
+  </section>
+</template>

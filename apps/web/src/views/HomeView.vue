@@ -283,14 +283,6 @@ function closeLightbox(): void {
   selectedIndex.value = null;
 }
 
-function filterByAuthor(name: string): void {
-  closeLightbox();
-  q.value = name;
-  selected.value = [];
-  syncUrl();
-  void load(true);
-}
-
 function prevPrompt(): void {
   if (selectedIndex.value === null) return;
   if (selectedIndex.value > 0) selectedIndex.value -= 1;
@@ -593,7 +585,6 @@ watch(
       @favorite="toggleFavorite(selectedPrompt)"
       @share="sharePrompt(selectedPrompt)"
       @report="reportTarget = selectedPrompt.id"
-      @filter-author="filterByAuthor"
     />
 
     <ReportDialog

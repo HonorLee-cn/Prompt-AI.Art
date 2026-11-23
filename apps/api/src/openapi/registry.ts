@@ -1524,6 +1524,63 @@ registry.registerPath({
 
 registry.register('Tag', tag);
 
+const publicProfileUser = z.object({
+  id: z.string().uuid(),
+  username: z.string(),
+  nickname: z.string().nullable(),
+  avatarMediaId: z.string().uuid().nullable(),
+  avatarUrl: z.string().nullable(),
+  website: z.string().nullable(),
+  bio: z.string().nullable(),
+  createdAt: z.string(),
+  publicPromptCount: z.number().int(),
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/users/{id}',
+  tags: ['users'],
+  summary: 'Public user profile',
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: {
+      description: 'Profile',
+      content: { 'application/json': { schema: z.object({ user: publicProfileUser }) } },
+    },
+    404: {
+      description: 'Not found',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/users/{id}/prompts',
+  tags: ['users'],
+  summary: 'Public prompts by user',
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    query: z.object({
+      cursor: z.string().optional(),
+      limit: z.coerce.number().int().min(1).max(60).optional(),
+      type: z.enum(['image', 'video']).optional(),
+      sort: z.enum(['newest', 'popular', 'random']).optional(),
+      seed: z.string().max(32).optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Prompt page',
+      content: { 'application/json': { schema: promptPage } },
+    },
+    404: {
+      description: 'Not found',
+      content: { 'application/json': { schema: errorResponse } },
+    },
+  },
+});
+
 registry.registerPath({
   method: 'get',
   path: '/api/v1/tags',
