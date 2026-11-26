@@ -34,7 +34,7 @@ export function verifyMediaSignature(
 ): boolean {
   const exp = Number(expRaw);
   if (!Number.isFinite(exp) || exp <= Math.floor(Date.now() / 1000)) return false;
-  if (typeof sigRaw !== 'string' || sigRaw.length !== 64) return false;
+  if (typeof sigRaw !== 'string' || !/^[0-9a-f]{64}$/i.test(sigRaw)) return false;
 
   const expected = sign(id, variant, exp);
   return timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(sigRaw, 'hex'));

@@ -59,6 +59,8 @@ describe('public site shell and SEO', () => {
     for (const path of ['/gallery', '/share', '/chrome-extension', '/comfyui']) {
       const page = await createAgent().get(path).expect(200);
       expect(page.text).toContain('hreflang="en"');
+      expect(page.headers['content-security-policy']).toContain("script-src 'self'");
+      expect(page.headers['x-frame-options']).toBe('SAMEORIGIN');
     }
 
     const nsfw = await author.agent

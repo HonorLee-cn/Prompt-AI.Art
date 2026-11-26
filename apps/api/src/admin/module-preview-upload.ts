@@ -3,10 +3,10 @@ import path from 'node:path';
 import { Router } from 'express';
 import multer from 'multer';
 import { AppError } from '../errors';
-import { config } from '../config/env';
 import { requireAdminSession } from '../middleware/auth';
 import { requireCsrf } from '../middleware/csrf';
 import { newModulePreviewKey, type ModulePageKey } from '../site/module-pages';
+import { absolutePath } from '../media/paths';
 import { getSiteSettings, updateSiteSettings } from './settings';
 
 const upload = multer({
@@ -45,7 +45,7 @@ modulePreviewUploadRouter.post(
     }
 
     const key = newModulePreviewKey(module, MIME_EXT[mime] ?? 'png');
-    const target = path.join(config.uploadDir, key);
+    const target = absolutePath(key);
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.writeFile(target, req.file.buffer);
 
@@ -91,7 +91,7 @@ modulePreviewUploadRouter.delete(
       },
     });
 
-    const target = path.join(config.uploadDir, key);
+    const target = absolutePath(key);
     await fs.unlink(target).catch(() => undefined);
 
     res.status(204).end();

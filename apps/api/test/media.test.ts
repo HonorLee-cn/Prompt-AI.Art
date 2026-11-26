@@ -55,6 +55,9 @@ describe('media upload', () => {
 
     const tampered = String(record.url).replace(/sig=[0-9a-f]+/, `sig=${'0'.repeat(64)}`);
     await createAgent().get(tampered).expect(404);
+
+    const malformed = String(record.url).replace(/sig=[0-9a-f]+/, `sig=${'z'.repeat(64)}`);
+    await createAgent().get(malformed).expect(404);
   });
 
   it('deduplicates identical images per owner', async () => {
