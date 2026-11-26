@@ -723,6 +723,7 @@ export async function listUserPrompts(
     type?: 'image' | 'video';
     q?: string;
     tags?: string;
+    nsfw?: boolean;
   },
 ): Promise<PromptPage> {
   const cursor = decodeDateCursor(input.cursor);
@@ -749,6 +750,11 @@ export async function listUserPrompts(
   if (input.status === 'approved') conditions.push(eq(prompts.reviewStatus, 'approved'));
   if (input.status === 'public') conditions.push(eq(prompts.visibility, 'public'));
   if (input.status === 'private') conditions.push(eq(prompts.visibility, 'private'));
+  if (input.nsfw === false) {
+    conditions.push(
+      sql`greatest(${prompts.nsfwLevel}, coalesce(${prompts.adminNsfwLevel}, 0)) = 0`,
+    );
+  }
 
   if (cursor) {
     const pageCondition = or(

@@ -37,6 +37,7 @@ libraryRouter.get('/prompts', requireAuth, async (req, res) => {
     type: query.type,
     q: query.q,
     tags: query.tags,
+    nsfw: req.auth?.kind === 'apiKey' ? query.nsfw : undefined,
   });
 
   res.json(page);

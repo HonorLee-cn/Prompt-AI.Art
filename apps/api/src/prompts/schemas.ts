@@ -155,6 +155,7 @@ export const listQuerySchema = z.object({
   tagMode: z.enum(['any', 'all']).default('any'),
   sort: z.enum(['newest', 'popular', 'random']).default('newest'),
   seed: z.string().trim().max(32).optional(),
+  nsfw: z.enum(['0', '1']).transform((value) => value === '1').optional(),
 });
 
 export type CreatePromptInput = z.infer<typeof createPromptSchema>;

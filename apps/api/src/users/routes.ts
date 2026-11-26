@@ -29,6 +29,10 @@ usersRouter.get('/:username/prompts', async (req, res) => {
   const routeKey = parsePublicUserRouteKey(req.params.username);
   const query = userPromptsQuerySchema.parse(req.query);
   const actor = actorOf(req);
+  const nsfwPref =
+    req.auth?.kind === 'apiKey' && query.nsfw !== undefined
+      ? query.nsfw
+      : req.auth?.user.nsfwPref ?? false;
 
   const page = await listUserPublicPrompts(routeKey, {
     cursor: query.cursor,
@@ -43,7 +47,7 @@ usersRouter.get('/:username/prompts', async (req, res) => {
       ? {
           id: actor.id,
           role: actor.role,
-          nsfwPref: req.auth?.user.nsfwPref ?? false,
+          nsfwPref,
         }
       : null,
   });

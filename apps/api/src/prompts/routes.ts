@@ -36,6 +36,10 @@ export const promptRouter = Router();
 promptRouter.get('/', async (req, res) => {
   const query = listQuerySchema.parse(req.query);
   const actor = actorOf(req);
+  const nsfwPref =
+    req.auth?.kind === 'apiKey' && query.nsfw !== undefined
+      ? query.nsfw
+      : req.auth?.user.nsfwPref ?? false;
 
   const page = await listPublicPrompts({
     cursor: query.cursor,
@@ -50,7 +54,7 @@ promptRouter.get('/', async (req, res) => {
       ? {
           id: actor.id,
           role: actor.role,
-          nsfwPref: req.auth?.user.nsfwPref ?? false,
+          nsfwPref,
         }
       : null,
   });
