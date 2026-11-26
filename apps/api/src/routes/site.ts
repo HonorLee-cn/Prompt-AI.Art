@@ -189,6 +189,48 @@ async function metaForPath(pathname: string): Promise<PageMeta> {
     }
   }
 
+  if (clean === '/gallery') {
+    return {
+      title: `${isEnglish ? 'Prompt gallery' : '提示词画廊'} · ${SITE.name}`,
+      description: isEnglish
+        ? 'Browse a curated public gallery of AI image prompts.'
+        : '浏览公开收录的 AI 生图提示词与结果图。',
+      canonical: `${isEnglish ? '/en' : ''}/gallery`,
+    };
+  }
+
+  if (clean === '/share') {
+    return {
+      title: `${isEnglish ? "Curator's collection" : '站长收藏'} · ${SITE.name}`,
+      description: isEnglish
+        ? 'Useful AI tools and websites curated by the site owner.'
+        : '站长收藏的实用 AI 工具与网站。',
+      canonical: `${isEnglish ? '/en' : ''}/share`,
+    };
+  }
+
+  if (clean === '/chrome-extension' || clean === '/comfyui') {
+    const module = clean === '/chrome-extension' ? 'Chrome extension' : 'ComfyUI node';
+    return {
+      title: `${module} · ${SITE.name}`,
+      description: isEnglish
+        ? `Download and read the ${module} documentation.`
+        : `下载并了解 ${module === 'Chrome extension' ? 'Chrome 插件' : 'ComfyUI 节点'}。`,
+      canonical: `${isEnglish ? '/en' : ''}${clean}`,
+    };
+  }
+
+  if (clean.startsWith('/u/')) {
+    const username = decodeURIComponent(clean.slice(3));
+    return {
+      title: `@${username} · ${SITE.name}`,
+      description: isEnglish
+        ? `Public prompt collection by @${username}.`
+        : `@${username} 的公开提示词收藏。`,
+      canonical: `${isEnglish ? '/en' : ''}/u/${username}`,
+    };
+  }
+
   return {
     title: `${SITE.name} · AI prompt library`,
     description:
@@ -206,8 +248,8 @@ siteRouter.get('/robots.txt', (_req, res) => {
       [
         'User-agent: *',
         'Allow: /',
-        `Disallow: /admin`,
-        `Disallow: /en/admin`,
+        `Disallow: ${config.ADMIN_PATH}`,
+        `Disallow: /en${config.ADMIN_PATH}`,
         `Disallow: /me`,
         `Disallow: /en/me`,
         `Disallow: ${API_PREFIX}`,
@@ -225,6 +267,7 @@ siteRouter.get('/sitemap.xml', async (_req, res) => {
     isNull(prompts.blockedAt),
     isNull(prompts.deletedAt),
     sql`${prompts.contentHash} = ${prompts.reviewedHash}`,
+    sql`greatest(${prompts.nsfwLevel}, coalesce(${prompts.adminNsfwLevel}, 0)) = 0`,
   );
 
   const promptRows = await db
@@ -243,6 +286,10 @@ siteRouter.get('/sitemap.xml', async (_req, res) => {
   const urls = [
     `<url><loc>${escapeHtml(absoluteUrl('/'))}</loc><changefreq>daily</changefreq></url>`,
     `<url><loc>${escapeHtml(absoluteUrl('/en'))}</loc><changefreq>daily</changefreq></url>`,
+    `<url><loc>${escapeHtml(absoluteUrl('/gallery'))}</loc><changefreq>daily</changefreq></url>`,
+    `<url><loc>${escapeHtml(absoluteUrl('/en/gallery'))}</loc><changefreq>daily</changefreq></url>`,
+    `<url><loc>${escapeHtml(absoluteUrl('/share'))}</loc><changefreq>weekly</changefreq></url>`,
+    `<url><loc>${escapeHtml(absoluteUrl('/en/share'))}</loc><changefreq>weekly</changefreq></url>`,
     ...promptRows.map(
       (row) =>
         `<url><loc>${escapeHtml(absoluteUrl(`/p/${row.slug}`))}</loc>${

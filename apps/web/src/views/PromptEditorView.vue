@@ -5,7 +5,6 @@ import { useRouter } from 'vue-router';
 import MeLayout from '../components/MeLayout.vue';
 import TagPicker from '../components/TagPicker.vue';
 import { ApiError, api } from '../lib/api';
-import { NEGATIVE_PROMPT_ENABLED } from '../lib/features';
 import { localePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';

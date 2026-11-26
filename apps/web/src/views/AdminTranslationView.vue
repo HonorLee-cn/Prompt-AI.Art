@@ -532,8 +532,8 @@ onMounted(load);
     <Teleport to="body">
       <div
         v-if="modalOpen"
-        class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 px-4 py-6 backdrop-blur-sm"
         v-backdrop-close="closeModal"
+        class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 px-4 py-6 backdrop-blur-sm"
       >
         <form
           class="max-h-[calc(100dvh-3rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-neutral-950 p-6 shadow-2xl"
@@ -559,8 +559,8 @@ onMounted(load);
             <select
               v-model="form.provider"
               :disabled="Boolean(editing)"
-              @change="onProviderChange"
               class="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-sm text-neutral-200 outline-none focus:border-sky-400/50 disabled:opacity-60"
+              @change="onProviderChange"
             >
               <option value="google">Google Translate</option>
               <option value="microsoft">Microsoft Translator</option>

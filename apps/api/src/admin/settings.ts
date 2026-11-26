@@ -312,12 +312,6 @@ function publicModulePageSettings(config: ModulePageConfig): PublicModulePageSet
 }
 
 function publicSettings(settings: SiteSettings): PublicSiteSettings {
-  let masked: string | null = null;
-  if (settings.aiApiKeyEnc) {
-    const plaintext = decryptSecret(settings.aiApiKeyEnc);
-    if (plaintext) masked = maskSecret(plaintext);
-  }
-
   let accessKeyMasked: string | null = null;
   let secretMasked: string | null = null;
   let accessKeyPresent = false;

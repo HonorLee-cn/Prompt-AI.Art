@@ -56,6 +56,32 @@ describe('public site shell and SEO', () => {
     const tag = await createAgent().get('/tags/metatag').expect(200);
     expect(tag.text).toContain('MetaTag');
 
+    for (const path of ['/gallery', '/share', '/chrome-extension', '/comfyui']) {
+      const page = await createAgent().get(path).expect(200);
+      expect(page.text).toContain('hreflang="en"');
+    }
+
+    const nsfw = await author.agent
+      .post('/api/v1/prompts')
+      .set('x-csrf-token', author.csrf)
+      .send({
+        title: 'NSFW sitemap exclusion',
+        promptZh: 'nsfw prompt',
+        nsfwLevel: 2,
+      })
+      .expect(201);
+    await author.agent
+      .post(`/api/v1/prompts/${nsfw.body.prompt.id}/publish`)
+      .set('x-csrf-token', author.csrf)
+      .expect(200);
+    await admin.agent
+      .post(`/api/v1/admin/prompts/${nsfw.body.prompt.id}/publish`)
+      .set('x-csrf-token', admin.csrf)
+      .expect(200);
+
+    const sitemapAfter = await createAgent().get('/sitemap.xml').expect(200);
+    expect(sitemapAfter.text).not.toContain(`/p/${nsfw.body.prompt.slug}`);
+
     await createAgent().get('/nope').expect(404);
   });
 });

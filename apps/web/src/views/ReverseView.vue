@@ -257,17 +257,6 @@ function collect(): void {
   void router.push(localePath('/me/prompts/new?reverse=1'));
 }
 
-function reset(): void {
-  clearForm();
-  stopPolling();
-  job.value = null;
-  media.value = null;
-  error.value = '';
-  file.value = null;
-  if (preview.value.startsWith('blob:')) URL.revokeObjectURL(preview.value);
-  preview.value = '';
-}
-
 async function loadQuota(): Promise<void> {
   try {
     quota.value = await aiApi.quota();
@@ -510,8 +499,8 @@ onBeforeUnmount(() => {
     <Teleport to="body">
       <div
         v-if="debugOpen && debugJob"
-        class="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
         v-backdrop-close="() => (debugOpen = false)"
+        class="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       >
         <div class="max-h-[86vh] w-full max-w-3xl overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 shadow-2xl">
           <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">

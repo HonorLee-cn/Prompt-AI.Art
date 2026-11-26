@@ -50,8 +50,12 @@ describe('tags and search', () => {
     expect(suggest.body.data[0].slug).toBe('cyberpunk');
 
     expect(
-      (await createAgent().get(`/api/v1/prompts?q=${encodeURIComponent('霓虹')}`)).body.data,
+      (await createAgent().get(`/api/v1/prompts?q=${encodeURIComponent('Neon Cat')}`)).body.data,
     ).toHaveLength(1);
+    // Prompt body is intentionally not indexed; only title/author/tags are searchable.
+    expect(
+      (await createAgent().get(`/api/v1/prompts?q=${encodeURIComponent('霓虹')}`)).body.data,
+    ).toHaveLength(0);
     expect((await createAgent().get('/api/v1/prompts?q=cyberpunk')).body.data).toHaveLength(1);
     expect((await createAgent().get('/api/v1/prompts?tags=neon')).body.data).toHaveLength(1);
 

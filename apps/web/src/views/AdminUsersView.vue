@@ -306,8 +306,8 @@ onBeforeUnmount(() => window.clearTimeout(timer));
     <Teleport to="body">
       <div
         v-if="editorOpen"
-        class="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
         v-backdrop-close="closeEditor"
+        class="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       >
         <div class="w-full max-w-lg rounded-2xl border border-white/10 bg-[#101010] p-5 shadow-2xl">
           <div class="flex items-start justify-between gap-4">

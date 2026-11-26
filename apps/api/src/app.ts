@@ -113,18 +113,26 @@ export function createApp(): express.Express {
   return app;
 }
 
-const SPA_PREFIXES = ['/p/', '/i/', '/tags/', '/me', config.ADMIN_PATH];
+const SPA_EXACT = [
+  '/gallery',
+  '/share',
+  '/chrome-extension',
+  '/comfyui',
+  '/search',
+  '/login',
+  '/register',
+  '/forgot',
+  '/reset',
+  '/verify',
+];
+const SPA_PREFIXES = ['/p/', '/i/', '/tags/', '/u/', '/me', config.ADMIN_PATH];
 
 function isSpaPath(pathname: string): boolean {
   if (pathname === '/' || pathname === '/en' || pathname === '/en/') return true;
-  if (['/search', '/login', '/register', '/forgot', '/reset', '/verify'].includes(pathname)) {
-    return true;
-  }
+  if (SPA_EXACT.includes(pathname)) return true;
   if (pathname === '/en' || pathname.startsWith('/en/')) {
     const stripped = pathname.replace(/^\/en/, '') || '/';
-    if (['/search', '/login', '/register', '/forgot', '/reset', '/verify'].includes(stripped)) {
-      return true;
-    }
+    if (SPA_EXACT.includes(stripped)) return true;
     return SPA_PREFIXES.some((prefix) => stripped.startsWith(prefix));
   }
   return SPA_PREFIXES.some((prefix) => pathname.startsWith(prefix));

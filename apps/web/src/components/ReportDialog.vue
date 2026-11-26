@@ -34,8 +34,8 @@ async function submit(): Promise<void> {
 <template>
   <Teleport to="body">
     <div
-      class="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       v-backdrop-close="() => emit('close')"
+      class="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
     >
       <div class="w-full max-w-md rounded-2xl border border-white/10 bg-neutral-900 p-6 shadow-2xl">
         <h2 class="text-lg font-medium text-neutral-100">{{ t('report.title') }}</h2>

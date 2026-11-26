@@ -64,30 +64,39 @@ describe('admin management', () => {
       .expect(200);
   });
 
-  it('masks AI keys and enforces the registration switch', async () => {
+  it('masks LLM keys and enforces the registration switch', async () => {
     const admin = await adminSession();
 
     const initial = await admin.agent.get('/api/v1/admin/settings').expect(200);
     expect(initial.body.settings.registrationEnabled).toBe(true);
-    expect(initial.body.settings.aiApiKeyEnc).toBeUndefined();
+    expect(initial.body.settings.llmConfigs).toEqual([]);
+
+    const created = await admin.agent
+      .post('/api/v1/admin/ai/configs')
+      .set('x-csrf-token', admin.csrf)
+      .send({
+        label: '测试模型',
+        baseUrl: 'https://api.example.com/v1',
+        model: 'gpt-test',
+        apiKey: 'sk-test-secret-1234',
+        reverse: true,
+        translate: true,
+      })
+      .expect(201);
+
+    expect(created.body.configs).toHaveLength(1);
+    expect(created.body.configs[0].apiKeyMasked).toBe('••••1234');
+    expect(created.body.configs[0].hasKey).toBe(true);
+    expect(JSON.stringify(created.body)).not.toContain('sk-test-secret-1234');
+    expect(created.body.configs[0].apiKeyEnc).toBeUndefined();
 
     const updated = await admin.agent
       .patch('/api/v1/admin/settings')
       .set('x-csrf-token', admin.csrf)
-      .send({
-        registrationEnabled: false,
-        aiProvider: 'openai-compatible',
-        aiBaseUrl: 'https://api.example.com/v1',
-        aiModel: 'gpt-test',
-        aiApiKey: 'sk-test-secret-1234',
-        systemPrompt: 'translate prompts',
-      })
+      .send({ registrationEnabled: false })
       .expect(200);
 
     expect(updated.body.settings.registrationEnabled).toBe(false);
-    expect(updated.body.settings.aiApiKeyMasked).toBe('••••1234');
-    expect(JSON.stringify(updated.body)).not.toContain('sk-test-secret-1234');
-    expect(updated.body.settings.aiApiKeyEnc).toBeUndefined();
 
     await createAgent()
       .post('/api/v1/auth/register')
@@ -98,12 +107,11 @@ describe('admin management', () => {
       })
       .expect(403);
 
-    const reopened = await admin.agent
+    await admin.agent
       .patch('/api/v1/admin/settings')
       .set('x-csrf-token', admin.csrf)
-      .send({ registrationEnabled: true, clearAiApiKey: true })
+      .send({ registrationEnabled: true })
       .expect(200);
-    expect(reopened.body.settings.aiApiKeyMasked).toBeNull();
 
     await createAgent()
       .post('/api/v1/auth/register')

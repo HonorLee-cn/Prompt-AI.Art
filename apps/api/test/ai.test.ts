@@ -59,17 +59,19 @@ describe('AI reverse prompt jobs', () => {
   it('runs a job, caches the same image and passes the admin connectivity test', async () => {
     const baseUrl = await startMockAi();
     const admin = await adminSession();
-    await admin.agent
-      .patch('/api/v1/admin/settings')
+    const createdConfig = await admin.agent
+      .post('/api/v1/admin/ai/configs')
       .set('x-csrf-token', admin.csrf)
       .send({
-        aiProvider: 'openai-compatible',
-        aiBaseUrl: baseUrl,
-        aiModel: 'mock-vision',
-        aiApiKey: 'sk-mock-1234',
-        systemPrompt: 'mock system prompt',
+        label: 'Mock Vision',
+        baseUrl,
+        model: 'mock-vision',
+        apiKey: 'sk-mock-1234',
+        reverse: true,
+        translate: false,
       })
-      .expect(200);
+      .expect(201);
+    const configId = createdConfig.body.configs[0].id as string;
 
     const user = await registerUser({ username: 'ai-user' });
     const image = await makeImage();
@@ -105,7 +107,7 @@ describe('AI reverse prompt jobs', () => {
     expect(second.body.job.result.title).toBe('Mock image');
 
     const test = await admin.agent
-      .post('/api/v1/admin/settings/ai/test')
+      .post(`/api/v1/admin/ai/configs/${configId}/test`)
       .set('x-csrf-token', admin.csrf)
       .expect(200);
     expect(test.body.ok).toBe(true);

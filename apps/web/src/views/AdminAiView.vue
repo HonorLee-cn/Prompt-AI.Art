@@ -432,8 +432,8 @@ onMounted(() => void load());
     <Teleport to="body">
       <div
         v-if="modalOpen"
-        class="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
         v-backdrop-close="closeModal"
+        class="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
       >
         <form
           class="my-auto w-full max-w-xl space-y-4 rounded-2xl border border-white/10 bg-neutral-950 p-5 shadow-2xl"

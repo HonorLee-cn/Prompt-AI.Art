@@ -45,8 +45,8 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <div
       v-if="open && prompt"
-      class="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-3 sm:p-6"
       v-backdrop-close="() => emit('close')"
+      class="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-3 sm:p-6"
     >
       <div
         class="flex max-h-[92vh] w-full max-w-[1100px] flex-col overflow-hidden rounded-3xl border border-white/15 bg-neutral-950 shadow-[0_30px_120px_rgba(0,0,0,0.65)]"

@@ -170,11 +170,13 @@ watch(() => props.kind, () => void load());
         </a>
       </div>
 
+      <!-- eslint-disable vue/no-v-html -- sanitized by renderMarkdown() -->
       <div
         v-if="!loading"
         class="markdown-body mt-7 text-left text-sm leading-7 text-neutral-400"
         v-html="renderedDescription"
       />
+      <!-- eslint-enable vue/no-v-html -->
 
       <div v-if="!loading && page?.previewImages?.length" class="mt-12 text-left">
         <p class="text-center text-xs uppercase tracking-[0.22em] text-neutral-500">
@@ -209,10 +211,10 @@ watch(() => props.kind, () => void load());
     <Teleport to="body">
       <div
         v-if="lightboxUrl"
+        v-backdrop-close="closePreview"
         class="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
         role="dialog"
         aria-modal="true"
-        v-backdrop-close="closePreview"
       >
         <button
           type="button"
