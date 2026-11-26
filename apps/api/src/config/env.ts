@@ -11,8 +11,8 @@ const envSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     HOST: z.string().min(1).default('0.0.0.0'),
     PORT: z.coerce.number().int().positive().max(65535).default(3000),
-    APP_URL: z.string().url().default('http://localhost:5173'),
-    API_URL: z.string().url().default('http://localhost:3000'),
+    APP_URL: z.string().url().default('https://prompt-ai.art'),
+    API_URL: z.string().url().default('https://prompt-ai.art'),
     ADMIN_PATH: z
       .string()
       .regex(/^\/[A-Za-z0-9][A-Za-z0-9/_-]*$/, 'ADMIN_PATH must be a URL path such as /admin')
@@ -21,7 +21,7 @@ const envSchema = z
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
     SESSION_SECRET: z.string().min(16).default('dev-only-change-me-please-32-chars'),
     MEDIA_SECRET: z.string().min(16).optional(),
-    CORS_ORIGINS: z.string().default('http://localhost:5173'),
+    CORS_ORIGINS: z.string().default('https://prompt-ai.art'),
     UPLOAD_DIR: z.string().default('upload'),
     MAIL_TRANSPORT: z.enum(['file', 'smtp']).default('file'),
     MAIL_FROM: z.string().default('Prompt-AI.ART <no-reply@prompt-ai.art>'),

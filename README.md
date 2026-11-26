@@ -29,7 +29,7 @@ pnpm dev                     # API :3000 + Web :5173
 - API 健康检查：`http://localhost:3000/healthz`
 - 前端：`http://localhost:5173`
 
-> **端口提醒**：`pnpm dev` 默认使用 API 3000 / Web 5173；当前 Chrome 扩展与 ComfyUI 节点源码默认硬编码为 3100 / 5174。两套启动方式必须统一，否则扩展/节点会连不上。验收环境使用 3100 / 5174，详见 `Plan/06-验收论证.md` §2。
+> **生产域名**：网站/API 为 `https://prompt-ai.art`；Chrome 扩展与 ComfyUI 节点源码默认也指向该域名。本地联调时，扩展需临时改 `src/config.ts`，节点可用 `PROMPT_AI_ART_API_BASE` / `PROMPT_AI_ART_WEB_BASE` 指向本地服务（默认 API 3000 / Web 5173；验收环境曾用 3100 / 5174）。
 - 上传目录：`Prompt-AI.Art/upload/`（gitignore，需备份）
 - 邮件（开发）：`Prompt-AI.Art/var/mail/*.eml`
 
