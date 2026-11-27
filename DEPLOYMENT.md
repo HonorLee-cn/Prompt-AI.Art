@@ -203,6 +203,107 @@ SSL/TLS → Edge Certificates：
 - 全部请求反向代理给 API
 - API 自己提供 `apps/web/dist` 和 SEO meta
 
+### 4.0 自定义编译安装路径（prefix=/usr/nginx）
+
+如果 Nginx 是自行编译安装的，且：
+
+```text
+prefix = /usr/nginx
+conf   = /usr/nginx/conf
+```
+
+则本文所有 `/etc/nginx/...` 路径都要替换：
+
+| 文档中的路径 | 你的路径 |
+|---|---|
+| `/etc/nginx/nginx.conf` | `/usr/nginx/conf/nginx.conf` |
+| `/etc/nginx/snippets/cloudflare-realip.conf` | `/usr/nginx/conf/snippets/cloudflare-realip.conf` |
+| `/etc/nginx/sites-available/prompt-ai.art` | `/usr/nginx/conf/sites-available/prompt-ai.art` |
+| `/etc/nginx/sites-enabled/prompt-ai.art` | `/usr/nginx/conf/sites-enabled/prompt-ai.art` |
+| `nginx -t` | `/usr/nginx/sbin/nginx -t -c /usr/nginx/conf/nginx.conf` |
+| `systemctl reload nginx` | `/usr/nginx/sbin/nginx -s reload` |
+
+先确认实际编译参数：
+
+```bash
+/usr/nginx/sbin/nginx -V
+```
+
+重点看输出里的：
+
+```text
+--prefix=/usr/nginx
+--conf-path=/usr/nginx/conf/nginx.conf
+--pid-path=/usr/nginx/logs/nginx.pid
+--error-log-path=/usr/nginx/logs/error.log
+```
+
+如果没有 `sites-enabled` 目录，可以自己创建：
+
+```bash
+sudo mkdir -p /usr/nginx/conf/sites-available
+sudo mkdir -p /usr/nginx/conf/sites-enabled
+sudo mkdir -p /usr/nginx/conf/snippets
+```
+
+并在 `/usr/nginx/conf/nginx.conf` 的 `http { ... }` 内加入：
+
+```nginx
+include /usr/nginx/conf/sites-enabled/*.conf;
+```
+
+Cloudflare realip 文件则生成到：
+
+```bash
+sudo mkdir -p /usr/nginx/conf/snippets
+
+{
+  echo "# Generated from Cloudflare IP ranges"
+  for ip in $(curl -fsS https://www.cloudflare.com/ips-v4) \
+            $(curl -fsS https://www.cloudflare.com/ips-v6); do
+    echo "set_real_ip_from $ip;"
+  done
+  echo "real_ip_header CF-Connecting-IP;"
+  echo "real_ip_recursive on;"
+} | sudo tee /usr/nginx/conf/snippets/cloudflare-realip.conf >/dev/null
+```
+
+站点配置中的 include 改为：
+
+```nginx
+include /usr/nginx/conf/snippets/cloudflare-realip.conf;
+```
+
+证书可以继续放在 `/etc/ssl/cloudflare/`，也可以放到：
+
+```text
+/usr/nginx/conf/ssl/prompt-ai.art.pem
+/usr/nginx/conf/ssl/prompt-ai.art.key
+```
+
+只要配置里的 `ssl_certificate` / `ssl_certificate_key` 指向真实路径即可。  
+Nginx master 进程通常以 root 启动，可以读取 `/etc/ssl` 下的私钥；worker 进程降权后不需要再次读取。
+
+如果 Nginx 版本低于 1.25.1，`http2 on;` 不兼容，请改用：
+
+```nginx
+listen 443 ssl http2;
+```
+
+检查配置并重载：
+
+```bash
+sudo /usr/nginx/sbin/nginx -t -c /usr/nginx/conf/nginx.conf
+sudo /usr/nginx/sbin/nginx -s reload
+```
+
+如果使用 systemd 管理这套自定义 Nginx，确认 unit 中的：
+
+```ini
+ExecStart=/usr/nginx/sbin/nginx -c /usr/nginx/conf/nginx.conf
+PIDFile=/usr/nginx/logs/nginx.pid
+```
+
 ### 4.1 生成 Cloudflare 真实 IP 配置
 
 Cloudflare 会通过 `CF-Connecting-IP` 传递客户端 IP。  
