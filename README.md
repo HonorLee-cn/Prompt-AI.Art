@@ -10,6 +10,28 @@ AI 生图提示词的收录、管理、分享与应用平台。三端共用一�
 >
 > 文档版本：**v0.8**（2026-11-26 验收基线）。全链路验收证据见 [`Plan/06-验收论证.md`](Plan/06-验收论证.md)，安全审查与残余风险见 [`Plan/07-安全审查.md`](Plan/07-安全审查.md)。
 
+## 首次安装 / 初始化数据库
+
+适用于新服务器或空数据库。安装器独立于 API/Web 服务运行，不会自动启动服务。
+
+```bash
+cd Prompt-AI.Art
+pnpm install
+pnpm run setup
+```
+
+安装器会：
+
+1. 交互式询问站点地址、API 地址、数据库连接、后台路径和管理员账号；
+2. 生成根目录 `.env`（权限 `0600`，已有文件会先备份）；
+3. 生成 `apps/web/.env.production` 中的 `VITE_ADMIN_PATH`，确保前后台路径一致；
+4. 测试 PostgreSQL；目标数据库不存在时尝试创建；
+5. 执行数据库迁移，并写入 system 用户、管理员和站点基础数据。
+
+`pnpm run setup` 的别名是 `pnpm run install:app`；`npm run setup` 也可用。管理员密码只用于本次 seed，不会写入 `.env`。
+
+> 修改后台路径或重新安装后，需要重新执行 `pnpm build` 再部署 Web。生产环境仍需在反向代理层配置 HTTPS。
+
 ## 快速开始
 
 前置：Node ≥ 22、pnpm 10+、PostgreSQL 15+（本地运行）。
@@ -63,6 +85,7 @@ R2 配置在后台填写并加密保存，支持「测试 R2 连接」。本地�
 | `pnpm build` | 构建全部包 |
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` | 质量检查 |
 | `pnpm db:generate` | 由 schema 生成迁移 |
+| `pnpm run setup` | 交互式初始化 `.env`、数据库、迁移和管理员 |
 | `pnpm db:migrate` / `db:seed` / `db:reset` | 迁移 / 种子 / 重建 |
 | `pnpm db:perf` | 1 万条搜索性能抽样（用完自动清理） |
 | `pnpm build:extension` | 构建 Chrome 扩展到 `Chrome-Extension/.../dist` |

@@ -16,6 +16,8 @@
     "format": "prettier --write .",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
+    "setup": "pnpm --filter @promptai/api run setup",
+    "install:app": "pnpm --filter @promptai/api run setup",
     "db:generate": "pnpm --filter @promptai/api db:generate",
     "db:migrate": "pnpm --filter @promptai/api db:migrate",
     "db:seed": "pnpm --filter @promptai/api db:seed",
