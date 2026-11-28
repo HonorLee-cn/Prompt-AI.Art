@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
+import GitHubIcon from '../components/GitHubIcon.vue';
 import HeroArtBackground from '../components/HeroArtBackground.vue';
 import { localePath, switchLocalePath } from '../router';
 
 const { t, locale } = useI18n();
 const route = useRoute();
+const githubUrl = 'https://github.com/HonorLee-cn/Prompt-AI.Art';
 
 const links = [
   {
@@ -123,9 +125,21 @@ function toggleLanguage(): void {
       </nav>
     </main>
 
-    <footer class="relative z-10 flex items-center justify-between px-6 pb-5 text-[10px] uppercase tracking-[0.2em] text-neutral-700 sm:px-10 lg:px-16">
+    <footer
+      class="relative z-10 grid grid-cols-3 items-center px-6 pb-5 text-[10px] uppercase tracking-[0.2em] text-neutral-700 sm:px-10 lg:px-16"
+    >
       <span>PROMPT-AI.ART</span>
-      <span>EST. 2026</span>
+      <a
+        :href="githubUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="mx-auto flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-neutral-500 transition hover:border-sky-400/50 hover:bg-sky-400/10 hover:text-sky-300"
+        aria-label="GitHub"
+        title="GitHub"
+      >
+        <GitHubIcon class="h-4 w-4" />
+      </a>
+      <span class="justify-self-end">EST. 2026</span>
     </footer>
   </div>
 </template>
