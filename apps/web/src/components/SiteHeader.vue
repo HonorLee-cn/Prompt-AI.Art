@@ -6,12 +6,14 @@ import { adminPath } from '../lib/adminPath';
 import { localePath, switchLocalePath } from '../router';
 import { useAuthStore } from '../stores/auth';
 import { useToastStore } from '../stores/toast';
+import GitHubIcon from './GitHubIcon.vue';
 
 const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
 const toast = useToastStore();
+const githubUrl = 'https://github.com/HonorLee-cn/Prompt-AI.Art';
 
 const isEnglish = computed(() => locale.value === 'en');
 const displayName = computed(() => auth.user?.nickname || auth.user?.username || '');
@@ -84,6 +86,17 @@ async function logout(): Promise<void> {
         >
           {{ t('nav.comfyui') }}
         </RouterLink>
+
+        <a
+          :href="githubUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-neutral-400 transition hover:border-sky-400/50 hover:bg-sky-400/10 hover:text-sky-300"
+          aria-label="GitHub"
+          title="GitHub"
+        >
+          <GitHubIcon class="h-4 w-4" />
+        </a>
 
         <button
           type="button"
